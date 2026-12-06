@@ -1,7 +1,7 @@
 defmodule Tax.CoreTest do
   use ExUnit.Case, async: true
   use ExUnitProperties
-  alias Tax.Core.{Admission, Delivery, Fence, Model, Session, Explorer}
+  alias Tax.Core.{Admission, Delivery, Explorer, Fence, Model, Session}
   alias Tax.Knowledge.Catalog
 
   property "arbitrary acquire and release sequences preserve the admission laws" do

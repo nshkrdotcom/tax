@@ -1,6 +1,6 @@
 defmodule Tax.Core.Model do
   @moduledoc "Explicit trusted model registry; never resolve user strings into atoms or modules."
-  alias Tax.Core.{Admission, Delivery, Fence, Raft, TwoPhase, Paxos}
+  alias Tax.Core.{Admission, Delivery, Fence, Paxos, Raft, TwoPhase}
 
   @models %{
     "admission" => Admission,
@@ -40,28 +40,28 @@ defmodule Tax.Core.Model do
       m ->
         {_, frames} =
           Enum.reduce(scenario["actions"], {initial.state, [initial]}, fn action, {state, acc} ->
-            case m.step(state, action) do
-              {:ok, next, fact} ->
-                frame =
-                  Map.merge(fact, %{state: next, laws: laws(id, next), provenance: "modeled"})
-
-                {next, [frame | acc]}
-
-              {:error, reason} ->
-                frame = %{
-                  node: nil,
-                  label: "Invalid action: #{reason}",
-                  state: state,
-                  laws: %{},
-                  provenance: "modeled"
-                }
-
-                {state, [frame | acc]}
-            end
+            append_frame(m.step(state, action), state, acc, id)
           end)
 
         Enum.reverse(frames)
     end
+  end
+
+  defp append_frame({:ok, next, fact}, _state, frames, id) do
+    frame = Map.merge(fact, %{state: next, laws: laws(id, next), provenance: "modeled"})
+    {next, [frame | frames]}
+  end
+
+  defp append_frame({:error, reason}, state, frames, _id) do
+    frame = %{
+      node: nil,
+      label: "Invalid action: #{reason}",
+      state: state,
+      laws: %{},
+      provenance: "modeled"
+    }
+
+    {state, [frame | frames]}
   end
 
   defp walkthrough(action),

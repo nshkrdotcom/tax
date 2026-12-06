@@ -22,9 +22,7 @@ defmodule Tax.Core.Raft do
 
   def step(s, %{"op" => "vote", "from" => from, "to" => to})
       when from in @members and to in @members do
-    if to not in s.candidates do
-      {:error, :invalid_action}
-    else
+    if to in s.candidates do
       votes = Map.put_new(s.votes, from, to)
       count = Enum.count(votes, fn {_, v} -> v == to end)
       term = Integer.to_string(s.term)
@@ -42,6 +40,8 @@ defmodule Tax.Core.Raft do
         true ->
           {:ok, %{s | votes: votes}, %{node: "candidate", label: "Vote recorded; no majority"}}
       end
+    else
+      {:error, :invalid_action}
     end
   end
 

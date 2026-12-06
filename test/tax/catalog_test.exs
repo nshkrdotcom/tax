@@ -1,6 +1,6 @@
 defmodule Tax.CatalogTest do
   use ExUnit.Case, async: true
-  alias Tax.Knowledge.{Catalog, Matcher, Extractor}
+  alias Tax.Knowledge.{Catalog, Extractor, Matcher}
 
   test "catalog IDs, source anchors and graph references are valid" do
     ids = Enum.map(Catalog.all(), & &1["id"])

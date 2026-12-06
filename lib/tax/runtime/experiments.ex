@@ -1,6 +1,6 @@
 defmodule Tax.Runtime.Experiments do
   @moduledoc "Allowlisted finite experiments on real local processes. Never evaluates source or shells."
-  alias Tax.Runtime.{Ledger, Observe, Delivery}
+  alias Tax.Runtime.{Delivery, Ledger, Observe}
   @runnable ~w(admission genserver delivery task supervisor registry pubsub)
   def runnable?(id), do: id in @runnable
 

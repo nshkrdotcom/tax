@@ -1,7 +1,7 @@
 defmodule Tax.RuntimeTest do
   use ExUnit.Case, async: false
-  alias Tax.Runtime.{Ledger, Experiments, Observe, Journal}
   alias Tax.Knowledge.Catalog
+  alias Tax.Runtime.{Experiments, Journal, Ledger, Observe}
 
   test "actual GenServer state checked independently of emitted events" do
     {:ok, pid} = start_supervised({Ledger, []})

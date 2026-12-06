@@ -1,7 +1,7 @@
 defmodule TaxWeb.WorkbenchLive do
   @moduledoc "Per-connection UI shell. It owns a cursor, not the canonical model or shared runtime."
   use Phoenix.LiveView, layout: false
-  alias Tax.Core.{Session, Projection, Explorer}
+  alias Tax.Core.{Explorer, Projection, Session}
   alias Tax.Knowledge.Catalog
   alias Tax.Runtime.{Experiments, Journal, Observe}
 

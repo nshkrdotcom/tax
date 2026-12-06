@@ -1,11 +1,18 @@
 defmodule Mix.Tasks.Tax.Run do
+  @moduledoc "Runs an allowlisted real fixture and prints observations."
   @shortdoc "Runs an allowlisted real fixture and prints observations"
   use Mix.Task
+
+  alias Tax.Knowledge.Catalog
+  alias Tax.Runtime.Experiments
+  alias Tax.Runtime.Journal
+  alias Tax.Runtime.Observe
+
   @impl true
   def run([id | rest]) do
     Mix.Task.run("app.start")
-    card = Tax.Knowledge.Catalog.get(id) || Mix.raise("Unknown mechanism")
-    if not Tax.Runtime.Experiments.runnable?(id), do: Mix.raise("No runtime adapter")
+    card = Catalog.get(id) || Mix.raise("Unknown mechanism")
+    if not Experiments.runnable?(id), do: Mix.raise("No runtime adapter")
 
     scenario =
       case rest do
@@ -19,11 +26,11 @@ defmodule Mix.Tasks.Tax.Run do
           Mix.raise("Usage: mix tax.run ID [SCENARIO]")
       end
 
-    run = Tax.Runtime.Observe.run_id()
-    result = Tax.Runtime.Experiments.execute(id, run, scenario["actions"])
+    run = Observe.run_id()
+    result = Experiments.execute(id, run, scenario["actions"])
 
     Mix.shell().info(
-      Jason.encode!(%{result: inspect(result), observation: Tax.Runtime.Journal.read(id, run)},
+      Jason.encode!(%{result: inspect(result), observation: Journal.read(id, run)},
         pretty: true
       )
     )

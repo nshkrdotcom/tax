@@ -1,10 +1,15 @@
 defmodule Mix.Tasks.Tax.Check do
+  @moduledoc "Explores a finite curated command alphabet against executable model laws."
   @shortdoc "Explores a finite curated command alphabet against executable model laws"
   use Mix.Task
+
+  alias Tax.Core.Explorer
+  alias Tax.Knowledge.Catalog
+
   @impl true
   def run([id | rest]) do
     Mix.Task.run("app.start")
-    card = Tax.Knowledge.Catalog.get(id) || Mix.raise("Unknown mechanism")
+    card = Catalog.get(id) || Mix.raise("Unknown mechanism")
 
     depth =
       case rest do
@@ -21,7 +26,7 @@ defmodule Mix.Tasks.Tax.Check do
           Mix.raise("Usage: mix tax.check ID [DEPTH]")
       end
 
-    result = Tax.Core.Explorer.check(card, depth, 2_000)
+    result = Explorer.check(card, depth, 2_000)
     Mix.shell().info(Jason.encode!(result, pretty: true))
     if result.status == "counterexample", do: Mix.raise("Counterexample found")
   end

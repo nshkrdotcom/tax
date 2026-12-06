@@ -60,37 +60,38 @@ defmodule Tax.Core.Explorer do
             search(rest, ctx)
 
           true ->
-            case expand(state, path, rest, ctx) do
-              {:ok, next, updated} -> search(next, updated)
-              {:limit, updated} -> summary(updated, "inconclusive")
-            end
+            state |> expand(path, rest, ctx) |> continue_search()
         end
     end
   end
 
+  defp continue_search({:ok, queue, ctx}), do: search(queue, ctx)
+  defp continue_search({:limit, ctx}), do: summary(ctx, "inconclusive")
+
   defp expand(state, path, queue, ctx) do
-    Enum.reduce_while(ctx.alphabet, {:ok, queue, ctx}, fn action, {:ok, q, c} ->
-      case c.model.step(state, action) do
+    Enum.reduce_while(ctx.alphabet, {:ok, queue, ctx}, fn action, {:ok, queue, ctx} ->
+      case ctx.model.step(state, action) do
         {:error, _} ->
-          {:cont, {:ok, q, c}}
+          {:cont, {:ok, queue, ctx}}
 
         {:ok, next, _fact} ->
-          c = %{c | transitions: c.transitions + 1}
-
-          cond do
-            MapSet.member?(c.visited, next) ->
-              {:cont, {:ok, q, c}}
-
-            MapSet.size(c.visited) >= c.limit ->
-              {:halt, {:limit, c}}
-
-            true ->
-              {:cont,
-               {:ok, :queue.in({next, [action | path]}, q),
-                %{c | visited: MapSet.put(c.visited, next)}}}
-          end
+          enqueue(next, [action | path], queue, %{ctx | transitions: ctx.transitions + 1})
       end
     end)
+  end
+
+  defp enqueue(state, path, queue, ctx) do
+    cond do
+      MapSet.member?(ctx.visited, state) ->
+        {:cont, {:ok, queue, ctx}}
+
+      MapSet.size(ctx.visited) >= ctx.limit ->
+        {:halt, {:limit, ctx}}
+
+      true ->
+        {:cont,
+         {:ok, :queue.in({state, path}, queue), %{ctx | visited: MapSet.put(ctx.visited, state)}}}
+    end
   end
 
   defp summary(c, status) do
