@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
   "project": "tax",
-  "revision": "sha256:ecfd6212f7254fc7b141cce94973e11c93403432ea49d85b9e15b6e358ca2a17",
+  "revision": "sha256:f3e01bd9ba22f48839e7765139ca553a8b51d9c14ed287b494a2c50f981eab2c",
   "mechanisms": [
     {
       "id": "admission",
@@ -1931,12 +1931,12 @@
         {
           "id": "observe",
           "path": "lib/tax/runtime/observe.ex",
-          "start": 29,
-          "end": 48,
-          "sha256": "337746ca700ceded4d116a4763c6279ac75a548ac0f3d737a35e6c69b5aa12f2",
+          "start": 30,
+          "end": 49,
+          "sha256": "5b036d5cca232343ad738994ad3b836d980bee809b6eb8f7ebab18a227c4ed4a",
           "excerpt": "  def emit(mechanism, run_id, node, label, fields \\\\ %{}, opts \\\\ []) do\n    with :ok <- reserve(),\n         true <- valid?(mechanism, run_id, node, label, fields),\n         true <- valid_options?(opts),\n         %{} = event <- append(mechanism, run_id, node, label, fields, opts) do\n      count(:accepted)\n      remember(event)\n      :telemetry.execute([:tax, :observation, :accepted], %{count: 1}, event)\n      event\n    else\n      _ ->\n        count(:dropped)\n        {:error, :observation_unavailable}\n    end\n  end\n\n  defp append(mechanism, run_id, node, label, fields, opts) do\n    :telemetry.execute([:tax, :observation], %{count: 1}, %{mechanism: mechanism})\n    card = Catalog.get(mechanism)\n    anchor_id = anchor(mechanism, run_id)",
-          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/observe.ex#L29-L48",
-          "revision": "sha256:337746ca700ceded4d116a4763c6279ac75a548ac0f3d737a35e6c69b5aa12f2"
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/observe.ex#L30-L49",
+          "revision": "sha256:5b036d5cca232343ad738994ad3b836d980bee809b6eb8f7ebab18a227c4ed4a"
         }
       ],
       "assumptions": [

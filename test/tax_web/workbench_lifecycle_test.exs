@@ -1,7 +1,7 @@
 defmodule TaxWeb.WorkbenchLifecycleTest do
   use ExUnit.Case, async: false
   alias Phoenix.LiveView.Socket
-  alias Tax.Runtime.RunWorker
+  alias Tax.Runtime.{Ledger, RunWorker}
   alias TaxWeb.WorkbenchLive
 
   setup do
@@ -96,7 +96,7 @@ defmodule TaxWeb.WorkbenchLifecycleTest do
       spawn(fn ->
         task =
           RunWorker.start(self(), fn ->
-            {:ok, child} = Tax.Runtime.Ledger.start_link([])
+            {:ok, child} = Ledger.start_link([])
             send(parent, {:owned, self(), child})
 
             receive do

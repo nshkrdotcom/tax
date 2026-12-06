@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "baseline_commit": "8a3cc32c8f3e33aff49eece19581fcc318c617bc",
   "kind": "local application closeout source inventory; not runtime evidence",
-  "revision": "sha256:ecfd6212f7254fc7b141cce94973e11c93403432ea49d85b9e15b6e358ca2a17",
+  "revision": "sha256:f3e01bd9ba22f48839e7765139ca553a8b51d9c14ed287b494a2c50f981eab2c",
   "files": [
     {
       "path": ".formatter.exs",
@@ -257,8 +257,8 @@
     },
     {
       "path": "lib/mix/tasks/tax.run.ex",
-      "bytes": 2652,
-      "sha256": "8ab64048cb610c1ae03286d4b40d194413585d79e708fdea89d145859a03f43f"
+      "bytes": 2674,
+      "sha256": "af6a5f594ffa2efecbe93f1c58e7e4704bbd06699cab62421cea129725e0b468"
     },
     {
       "path": "lib/tax/application.ex",
@@ -372,13 +372,13 @@
     },
     {
       "path": "lib/tax/runtime/observe.ex",
-      "bytes": 4600,
-      "sha256": "337746ca700ceded4d116a4763c6279ac75a548ac0f3d737a35e6c69b5aa12f2"
+      "bytes": 4606,
+      "sha256": "5b036d5cca232343ad738994ad3b836d980bee809b6eb8f7ebab18a227c4ed4a"
     },
     {
       "path": "lib/tax/runtime/run.ex",
-      "bytes": 5821,
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6"
+      "bytes": 5822,
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4"
     },
     {
       "path": "lib/tax/runtime/run_worker.ex",
@@ -428,17 +428,17 @@
     {
       "path": "preview/index.html",
       "bytes": 164753,
-      "sha256": "acee17fc3f0662190eba3e926632f759682895b0051a0b256bc22495784c45df"
+      "sha256": "c9453e6178eb9daa41f01e7444a7c158926287af79420f301dfe28a9d7fbfc80"
     },
     {
       "path": "priv/catalog/discovery.json",
-      "bytes": 297602,
-      "sha256": "3d5cc7972061aecfd82b60e5abe6fd3329eb1f8203aff80448c4bc6aba6af80f"
+      "bytes": 297577,
+      "sha256": "0b30475fc560ce374889d1643f22beba5d03ba381743583a5bf2176a93b4302c"
     },
     {
       "path": "priv/catalog/machinery.json",
       "bytes": 113248,
-      "sha256": "c50c85ff84c2c4dd92e8bce856bb1a81f98cb4f0a8308bebc47b2bb010f031ad"
+      "sha256": "abcb021124180e857ca0c7d7057dd3cb6effae68d7c7d26773bcfd2474b1f502"
     },
     {
       "path": "priv/catalog/rules.json",
@@ -552,8 +552,8 @@
     },
     {
       "path": "test/tax/application_acceptance_test.exs",
-      "bytes": 3510,
-      "sha256": "ccc344ea1c6941c5aaeb05f3380362ac4bb8eae469b5839a084ea877831ea8a1"
+      "bytes": 3559,
+      "sha256": "88fe7d416454b42c3d167fc2c088aaf71c571226e1f385b820dabd3fb2afe1a1"
     },
     {
       "path": "test/tax/catalog_test.exs",
@@ -577,8 +577,8 @@
     },
     {
       "path": "test/tax_web/workbench_lifecycle_test.exs",
-      "bytes": 4607,
-      "sha256": "93edfd67668332d8038395a8b1c45bdc0bef0c95b42f6c0a296173499f79912b"
+      "bytes": 4605,
+      "sha256": "eb8cde7100708e9b43ddf76400fdf3247152c6fe5e450734fd5d7d1cfadbe44b"
     },
     {
       "path": "test/tax_web/workbench_live_test.exs",

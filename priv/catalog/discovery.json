@@ -1,8 +1,8 @@
 {
   "schema_version": "1.0.0",
   "project": "tax",
-  "revision": "sha256:dd25ccb62df180c59ef09bcffa5264b39fd8df2c2a40a0f0f63118e542f32a74",
-  "catalog_revision": "sha256:ecfd6212f7254fc7b141cce94973e11c93403432ea49d85b9e15b6e358ca2a17",
+  "revision": "sha256:29e4b8bf5bddbb678b3f79930343dfa4d79017091b2fb1aad0acac511765cf9d",
+  "catalog_revision": "sha256:f3e01bd9ba22f48839e7765139ca553a8b51d9c14ed287b494a2c50f981eab2c",
   "files": [
     {
       "id": "7670c5ac7fc119758d2df31b",
@@ -31,8 +31,8 @@
     {
       "id": "38e47be3892752b2ccb4acc3",
       "path": "lib/mix/tasks/tax.run.ex",
-      "sha256": "8ab64048cb610c1ae03286d4b40d194413585d79e708fdea89d145859a03f43f",
-      "lines": 73
+      "sha256": "af6a5f594ffa2efecbe93f1c58e7e4704bbd06699cab62421cea129725e0b468",
+      "lines": 77
     },
     {
       "id": "85597194a73bab8aa8a66cdf",
@@ -169,14 +169,14 @@
     {
       "id": "b68ce24036d97ed1c3e0b599",
       "path": "lib/tax/runtime/observe.ex",
-      "sha256": "337746ca700ceded4d116a4763c6279ac75a548ac0f3d737a35e6c69b5aa12f2",
-      "lines": 130
+      "sha256": "5b036d5cca232343ad738994ad3b836d980bee809b6eb8f7ebab18a227c4ed4a",
+      "lines": 131
     },
     {
       "id": "d0740e8f756dd1bb98a61b99",
       "path": "lib/tax/runtime/run.ex",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
-      "lines": 197
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
+      "lines": 198
     },
     {
       "id": "7e6dbd2cb2c985888db70eae",
@@ -1010,8 +1010,8 @@
       "name": "Tax.Runtime.Observe.emit/6",
       "kind": "function",
       "parent_id": "24422952a35db137f347fbe1",
-      "start": 27,
-      "end": 29
+      "start": 28,
+      "end": 30
     },
     {
       "id": "3f7b9570c100d26c9156021a",
@@ -1063,8 +1063,8 @@
       "name": "Tax.Runtime.Run.capture/1",
       "kind": "function",
       "parent_id": "3f7b9570c100d26c9156021a",
-      "start": 93,
-      "end": 94
+      "start": 94,
+      "end": 95
     },
     {
       "id": "d36b1fd78b2164c5372fcf82",
@@ -1072,8 +1072,8 @@
       "name": "Tax.Runtime.Run.execute/2",
       "kind": "function",
       "parent_id": "3f7b9570c100d26c9156021a",
-      "start": 107,
-      "end": 108
+      "start": 108,
+      "end": 109
     },
     {
       "id": "34bc46c54bae6ad0722b53b1",
@@ -1805,7 +1805,7 @@
       "start": 1,
       "end": 1,
       "excerpt": "defmodule Mix.Tasks.Tax.Run do",
-      "sha256": "8ab64048cb610c1ae03286d4b40d194413585d79e708fdea89d145859a03f43f",
+      "sha256": "af6a5f594ffa2efecbe93f1c58e7e4704bbd06699cab62421cea129725e0b468",
       "provenance": "lexical"
     },
     {
@@ -1816,7 +1816,7 @@
       "start": 6,
       "end": 6,
       "excerpt": "  alias Tax.Core.Session",
-      "sha256": "8ab64048cb610c1ae03286d4b40d194413585d79e708fdea89d145859a03f43f",
+      "sha256": "af6a5f594ffa2efecbe93f1c58e7e4704bbd06699cab62421cea129725e0b468",
       "provenance": "lexical"
     },
     {
@@ -1827,7 +1827,7 @@
       "start": 7,
       "end": 7,
       "excerpt": "  alias Tax.Knowledge.Catalog",
-      "sha256": "8ab64048cb610c1ae03286d4b40d194413585d79e708fdea89d145859a03f43f",
+      "sha256": "af6a5f594ffa2efecbe93f1c58e7e4704bbd06699cab62421cea129725e0b468",
       "provenance": "lexical"
     },
     {
@@ -1838,7 +1838,7 @@
       "start": 4,
       "end": 4,
       "excerpt": "  use Mix.Task",
-      "sha256": "8ab64048cb610c1ae03286d4b40d194413585d79e708fdea89d145859a03f43f",
+      "sha256": "af6a5f594ffa2efecbe93f1c58e7e4704bbd06699cab62421cea129725e0b468",
       "provenance": "lexical"
     },
     {
@@ -1849,18 +1849,18 @@
       "start": 11,
       "end": 11,
       "excerpt": "  def run([id | rest]) do",
-      "sha256": "8ab64048cb610c1ae03286d4b40d194413585d79e708fdea89d145859a03f43f",
+      "sha256": "af6a5f594ffa2efecbe93f1c58e7e4704bbd06699cab62421cea129725e0b468",
       "provenance": "lexical"
     },
     {
-      "id": "731256f655c06ea1b89bac75",
+      "id": "57e277818914e8ce08010bdd",
       "symbol_id": "b846275f246e4ade64c5b299",
       "file_id": "38e47be3892752b2ccb4acc3",
       "feature": "callback:run/1",
-      "start": 36,
-      "end": 37,
+      "start": 40,
+      "end": 41,
       "excerpt": "\n  def run(_),",
-      "sha256": "8ab64048cb610c1ae03286d4b40d194413585d79e708fdea89d145859a03f43f",
+      "sha256": "af6a5f594ffa2efecbe93f1c58e7e4704bbd06699cab62421cea129725e0b468",
       "provenance": "lexical"
     },
     {
@@ -1871,7 +1871,7 @@
       "start": 12,
       "end": 12,
       "excerpt": "    Mix.Task.run(\"app.start\")",
-      "sha256": "8ab64048cb610c1ae03286d4b40d194413585d79e708fdea89d145859a03f43f",
+      "sha256": "af6a5f594ffa2efecbe93f1c58e7e4704bbd06699cab62421cea129725e0b468",
       "provenance": "lexical"
     },
     {
@@ -1882,7 +1882,7 @@
       "start": 13,
       "end": 13,
       "excerpt": "    card = Catalog.get(id) || Mix.raise(\"Unknown mechanism\")",
-      "sha256": "8ab64048cb610c1ae03286d4b40d194413585d79e708fdea89d145859a03f43f",
+      "sha256": "af6a5f594ffa2efecbe93f1c58e7e4704bbd06699cab62421cea129725e0b468",
       "provenance": "lexical"
     },
     {
@@ -1893,7 +1893,7 @@
       "start": 13,
       "end": 13,
       "excerpt": "    card = Catalog.get(id) || Mix.raise(\"Unknown mechanism\")",
-      "sha256": "8ab64048cb610c1ae03286d4b40d194413585d79e708fdea89d145859a03f43f",
+      "sha256": "af6a5f594ffa2efecbe93f1c58e7e4704bbd06699cab62421cea129725e0b468",
       "provenance": "lexical"
     },
     {
@@ -1904,7 +1904,7 @@
       "start": 14,
       "end": 14,
       "excerpt": "    unless Experiments.runnable?(id), do: Mix.raise(\"No runtime adapter\")",
-      "sha256": "8ab64048cb610c1ae03286d4b40d194413585d79e708fdea89d145859a03f43f",
+      "sha256": "af6a5f594ffa2efecbe93f1c58e7e4704bbd06699cab62421cea129725e0b468",
       "provenance": "lexical"
     },
     {
@@ -1915,7 +1915,7 @@
       "start": 14,
       "end": 14,
       "excerpt": "    unless Experiments.runnable?(id), do: Mix.raise(\"No runtime adapter\")",
-      "sha256": "8ab64048cb610c1ae03286d4b40d194413585d79e708fdea89d145859a03f43f",
+      "sha256": "af6a5f594ffa2efecbe93f1c58e7e4704bbd06699cab62421cea129725e0b468",
       "provenance": "lexical"
     },
     {
@@ -1926,7 +1926,7 @@
       "start": 17,
       "end": 17,
       "excerpt": "    run = Observe.run_id()",
-      "sha256": "8ab64048cb610c1ae03286d4b40d194413585d79e708fdea89d145859a03f43f",
+      "sha256": "af6a5f594ffa2efecbe93f1c58e7e4704bbd06699cab62421cea129725e0b468",
       "provenance": "lexical"
     },
     {
@@ -1937,7 +1937,7 @@
       "start": 18,
       "end": 18,
       "excerpt": "    manifest = Run.manifest(session, run, Run.epoch())",
-      "sha256": "8ab64048cb610c1ae03286d4b40d194413585d79e708fdea89d145859a03f43f",
+      "sha256": "af6a5f594ffa2efecbe93f1c58e7e4704bbd06699cab62421cea129725e0b468",
       "provenance": "lexical"
     },
     {
@@ -1948,7 +1948,7 @@
       "start": 18,
       "end": 18,
       "excerpt": "    manifest = Run.manifest(session, run, Run.epoch())",
-      "sha256": "8ab64048cb610c1ae03286d4b40d194413585d79e708fdea89d145859a03f43f",
+      "sha256": "af6a5f594ffa2efecbe93f1c58e7e4704bbd06699cab62421cea129725e0b468",
       "provenance": "lexical"
     },
     {
@@ -1959,7 +1959,7 @@
       "start": 19,
       "end": 19,
       "excerpt": "    {{result, message}, comparisons, capture} = Run.execute(session, run)",
-      "sha256": "8ab64048cb610c1ae03286d4b40d194413585d79e708fdea89d145859a03f43f",
+      "sha256": "af6a5f594ffa2efecbe93f1c58e7e4704bbd06699cab62421cea129725e0b468",
       "provenance": "lexical"
     },
     {
@@ -1970,7 +1970,7 @@
       "start": 21,
       "end": 21,
       "excerpt": "    manifest = Run.finish(manifest, status, message, Run.epoch(), comparisons, capture)",
-      "sha256": "8ab64048cb610c1ae03286d4b40d194413585d79e708fdea89d145859a03f43f",
+      "sha256": "af6a5f594ffa2efecbe93f1c58e7e4704bbd06699cab62421cea129725e0b468",
       "provenance": "lexical"
     },
     {
@@ -1981,7 +1981,7 @@
       "start": 21,
       "end": 21,
       "excerpt": "    manifest = Run.finish(manifest, status, message, Run.epoch(), comparisons, capture)",
-      "sha256": "8ab64048cb610c1ae03286d4b40d194413585d79e708fdea89d145859a03f43f",
+      "sha256": "af6a5f594ffa2efecbe93f1c58e7e4704bbd06699cab62421cea129725e0b468",
       "provenance": "lexical"
     },
     {
@@ -1992,7 +1992,7 @@
       "start": 23,
       "end": 23,
       "excerpt": "    manifest = Run.note_observation(manifest, observation, %{events: []})",
-      "sha256": "8ab64048cb610c1ae03286d4b40d194413585d79e708fdea89d145859a03f43f",
+      "sha256": "af6a5f594ffa2efecbe93f1c58e7e4704bbd06699cab62421cea129725e0b468",
       "provenance": "lexical"
     },
     {
@@ -2003,62 +2003,51 @@
       "start": 24,
       "end": 24,
       "excerpt": "    json = Jason.encode!(%{manifest: manifest, observation: observation}, pretty: true)",
-      "sha256": "8ab64048cb610c1ae03286d4b40d194413585d79e708fdea89d145859a03f43f",
+      "sha256": "af6a5f594ffa2efecbe93f1c58e7e4704bbd06699cab62421cea129725e0b468",
       "provenance": "lexical"
     },
     {
-      "id": "37e32a15a7e1860ccef216b2",
+      "id": "0ccb1f402d42a64db87b0153",
       "symbol_id": "b846275f246e4ade64c5b299",
       "file_id": "38e47be3892752b2ccb4acc3",
       "feature": "call:File.write/3",
-      "start": 26,
-      "end": 26,
-      "excerpt": "      case File.write(output, json <> \"\\n\", [:exclusive]) do",
-      "sha256": "8ab64048cb610c1ae03286d4b40d194413585d79e708fdea89d145859a03f43f",
-      "provenance": "lexical"
-    },
-    {
-      "id": "6d185b5b7851fcc70b6b3202",
-      "symbol_id": "b846275f246e4ade64c5b299",
-      "file_id": "38e47be3892752b2ccb4acc3",
-      "feature": "call:Mix.shell/0",
       "start": 27,
       "end": 27,
-      "excerpt": "        :ok -> Mix.shell().info(\"Run #{status}: #{message}; exported to #{output}\")",
-      "sha256": "8ab64048cb610c1ae03286d4b40d194413585d79e708fdea89d145859a03f43f",
+      "excerpt": "      case File.write(output, json <> \"\\n\", [:exclusive]) do",
+      "sha256": "af6a5f594ffa2efecbe93f1c58e7e4704bbd06699cab62421cea129725e0b468",
       "provenance": "lexical"
     },
     {
-      "id": "0d7da286484f80b96245c953",
-      "symbol_id": "b846275f246e4ade64c5b299",
-      "file_id": "38e47be3892752b2ccb4acc3",
-      "feature": "call:Mix.raise/1",
-      "start": 28,
-      "end": 28,
-      "excerpt": "        {:error, reason} -> Mix.raise(\"Cannot write new output file: #{:file.format_error(reason)}\")",
-      "sha256": "8ab64048cb610c1ae03286d4b40d194413585d79e708fdea89d145859a03f43f",
-      "provenance": "lexical"
-    },
-    {
-      "id": "27901962604339cdc57afe55",
+      "id": "94f70c619ac00dda27ba6578",
       "symbol_id": "b846275f246e4ade64c5b299",
       "file_id": "38e47be3892752b2ccb4acc3",
       "feature": "call:Mix.shell/0",
-      "start": 31,
-      "end": 31,
-      "excerpt": "      Mix.shell().info(json)",
-      "sha256": "8ab64048cb610c1ae03286d4b40d194413585d79e708fdea89d145859a03f43f",
+      "start": 29,
+      "end": 29,
+      "excerpt": "          Mix.shell().info(\"Run #{status}: #{message}; exported to #{output}\")",
+      "sha256": "af6a5f594ffa2efecbe93f1c58e7e4704bbd06699cab62421cea129725e0b468",
       "provenance": "lexical"
     },
     {
-      "id": "3f29dcba0e8be16fa62d933d",
+      "id": "a18f234e64c18270fd2a667b",
       "symbol_id": "b846275f246e4ade64c5b299",
       "file_id": "38e47be3892752b2ccb4acc3",
       "feature": "call:Mix.raise/1",
-      "start": 34,
-      "end": 34,
-      "excerpt": "    if result != :ok, do: Mix.raise(\"Experiment failed: #{message}\")",
-      "sha256": "8ab64048cb610c1ae03286d4b40d194413585d79e708fdea89d145859a03f43f",
+      "start": 32,
+      "end": 32,
+      "excerpt": "          Mix.raise(\"Cannot write new output file: #{:file.format_error(reason)}\")",
+      "sha256": "af6a5f594ffa2efecbe93f1c58e7e4704bbd06699cab62421cea129725e0b468",
+      "provenance": "lexical"
+    },
+    {
+      "id": "ef52fd8d0411a2d1e9023cf7",
+      "symbol_id": "b846275f246e4ade64c5b299",
+      "file_id": "38e47be3892752b2ccb4acc3",
+      "feature": "call:Mix.shell/0",
+      "start": 35,
+      "end": 35,
+      "excerpt": "      Mix.shell().info(json)",
+      "sha256": "af6a5f594ffa2efecbe93f1c58e7e4704bbd06699cab62421cea129725e0b468",
       "provenance": "lexical"
     },
     {
@@ -2068,162 +2057,173 @@
       "feature": "call:Mix.raise/1",
       "start": 38,
       "end": 38,
-      "excerpt": "    do: Mix.raise(\"Usage: mix tax.run ID [SCENARIO | --inputs FILE] [--output NEW_FILE]\")",
-      "sha256": "8ab64048cb610c1ae03286d4b40d194413585d79e708fdea89d145859a03f43f",
+      "excerpt": "    if result != :ok, do: Mix.raise(\"Experiment failed: #{message}\")",
+      "sha256": "af6a5f594ffa2efecbe93f1c58e7e4704bbd06699cab62421cea129725e0b468",
       "provenance": "lexical"
     },
     {
-      "id": "448ab1b1d35368f8f48b9241",
+      "id": "d18ade4560213853df46e4f0",
       "symbol_id": "b846275f246e4ade64c5b299",
       "file_id": "38e47be3892752b2ccb4acc3",
-      "feature": "call:Enum.reverse/1",
-      "start": 41,
-      "end": 41,
-      "excerpt": "    case Enum.reverse(args) do",
-      "sha256": "8ab64048cb610c1ae03286d4b40d194413585d79e708fdea89d145859a03f43f",
-      "provenance": "lexical"
-    },
-    {
-      "id": "19b25c30dcbae35a4f7ee776",
-      "symbol_id": "b846275f246e4ade64c5b299",
-      "file_id": "38e47be3892752b2ccb4acc3",
-      "feature": "call:Enum.reverse/1",
+      "feature": "call:Mix.raise/1",
       "start": 42,
       "end": 42,
-      "excerpt": "      [path, \"--output\" | reversed] -> {Enum.reverse(reversed), path}",
-      "sha256": "8ab64048cb610c1ae03286d4b40d194413585d79e708fdea89d145859a03f43f",
+      "excerpt": "    do: Mix.raise(\"Usage: mix tax.run ID [SCENARIO | --inputs FILE] [--output NEW_FILE]\")",
+      "sha256": "af6a5f594ffa2efecbe93f1c58e7e4704bbd06699cab62421cea129725e0b468",
       "provenance": "lexical"
     },
     {
-      "id": "4502d49cda3785ae587812c7",
+      "id": "044da1eaf8ddc76e694104c2",
+      "symbol_id": "b846275f246e4ade64c5b299",
+      "file_id": "38e47be3892752b2ccb4acc3",
+      "feature": "call:Enum.reverse/1",
+      "start": 45,
+      "end": 45,
+      "excerpt": "    case Enum.reverse(args) do",
+      "sha256": "af6a5f594ffa2efecbe93f1c58e7e4704bbd06699cab62421cea129725e0b468",
+      "provenance": "lexical"
+    },
+    {
+      "id": "e6dec63aa3068a5134493e16",
+      "symbol_id": "b846275f246e4ade64c5b299",
+      "file_id": "38e47be3892752b2ccb4acc3",
+      "feature": "call:Enum.reverse/1",
+      "start": 46,
+      "end": 46,
+      "excerpt": "      [path, \"--output\" | reversed] -> {Enum.reverse(reversed), path}",
+      "sha256": "af6a5f594ffa2efecbe93f1c58e7e4704bbd06699cab62421cea129725e0b468",
+      "provenance": "lexical"
+    },
+    {
+      "id": "447955a7f319ad95049b2881",
       "symbol_id": "b846275f246e4ade64c5b299",
       "file_id": "38e47be3892752b2ccb4acc3",
       "feature": "call:Journal.read/2",
-      "start": 48,
-      "end": 48,
+      "start": 52,
+      "end": 52,
       "excerpt": "    Journal.read(id, run)",
-      "sha256": "8ab64048cb610c1ae03286d4b40d194413585d79e708fdea89d145859a03f43f",
+      "sha256": "af6a5f594ffa2efecbe93f1c58e7e4704bbd06699cab62421cea129725e0b468",
       "provenance": "lexical"
     },
     {
-      "id": "3bf77059b1aabbc1a880db15",
+      "id": "e51b7715807c94050456a8a1",
       "symbol_id": "b846275f246e4ade64c5b299",
       "file_id": "38e47be3892752b2ccb4acc3",
       "feature": "call:Tax.Core.Session.new/1",
-      "start": 53,
-      "end": 53,
+      "start": 57,
+      "end": 57,
       "excerpt": "  defp session(card, []), do: Session.new(card)",
-      "sha256": "8ab64048cb610c1ae03286d4b40d194413585d79e708fdea89d145859a03f43f",
+      "sha256": "af6a5f594ffa2efecbe93f1c58e7e4704bbd06699cab62421cea129725e0b468",
       "provenance": "lexical"
     },
     {
-      "id": "e8b3af9b166cd9e2b0d21ed5",
+      "id": "1f5ed5fe038e389aec98dabe",
       "symbol_id": "b846275f246e4ade64c5b299",
       "file_id": "38e47be3892752b2ccb4acc3",
       "feature": "call:File.stat/1",
-      "start": 56,
-      "end": 56,
+      "start": 60,
+      "end": 60,
       "excerpt": "    with {:ok, %{size: size}} when size <= 4096 <- File.stat(path),",
-      "sha256": "8ab64048cb610c1ae03286d4b40d194413585d79e708fdea89d145859a03f43f",
+      "sha256": "af6a5f594ffa2efecbe93f1c58e7e4704bbd06699cab62421cea129725e0b468",
       "provenance": "lexical"
     },
     {
-      "id": "bcd9767c9878b3804159e399",
+      "id": "c0c3546e839eb098feb1caa3",
       "symbol_id": "b846275f246e4ade64c5b299",
       "file_id": "38e47be3892752b2ccb4acc3",
       "feature": "call:File.read/1",
-      "start": 57,
-      "end": 57,
+      "start": 61,
+      "end": 61,
       "excerpt": "         {:ok, bytes} <- File.read(path),",
-      "sha256": "8ab64048cb610c1ae03286d4b40d194413585d79e708fdea89d145859a03f43f",
+      "sha256": "af6a5f594ffa2efecbe93f1c58e7e4704bbd06699cab62421cea129725e0b468",
       "provenance": "lexical"
     },
     {
-      "id": "c4dcca354bcf4c393eb7c14b",
+      "id": "ad8481376466f650a7efbdff",
       "symbol_id": "b846275f246e4ade64c5b299",
       "file_id": "38e47be3892752b2ccb4acc3",
       "feature": "call:Jason.decode/1",
-      "start": 58,
-      "end": 58,
+      "start": 62,
+      "end": 62,
       "excerpt": "         {:ok, params} <- Jason.decode(bytes),",
-      "sha256": "8ab64048cb610c1ae03286d4b40d194413585d79e708fdea89d145859a03f43f",
+      "sha256": "af6a5f594ffa2efecbe93f1c58e7e4704bbd06699cab62421cea129725e0b468",
       "provenance": "lexical"
     },
     {
-      "id": "d51750ecb52481a96a9f1fc3",
+      "id": "0767f13b5a59b8e4a7133125",
       "symbol_id": "b846275f246e4ade64c5b299",
       "file_id": "38e47be3892752b2ccb4acc3",
       "feature": "call:Tax.Core.Session.configure/2",
-      "start": 59,
-      "end": 59,
+      "start": 63,
+      "end": 63,
       "excerpt": "         {:ok, session} <- Session.configure(Session.new(card), params) do",
-      "sha256": "8ab64048cb610c1ae03286d4b40d194413585d79e708fdea89d145859a03f43f",
+      "sha256": "af6a5f594ffa2efecbe93f1c58e7e4704bbd06699cab62421cea129725e0b468",
       "provenance": "lexical"
     },
     {
-      "id": "3fcf0e036ce84ec73d7bae72",
+      "id": "2cbd8124725f2bab24358a83",
       "symbol_id": "b846275f246e4ade64c5b299",
       "file_id": "38e47be3892752b2ccb4acc3",
       "feature": "call:Tax.Core.Session.new/1",
-      "start": 59,
-      "end": 59,
+      "start": 63,
+      "end": 63,
       "excerpt": "         {:ok, session} <- Session.configure(Session.new(card), params) do",
-      "sha256": "8ab64048cb610c1ae03286d4b40d194413585d79e708fdea89d145859a03f43f",
+      "sha256": "af6a5f594ffa2efecbe93f1c58e7e4704bbd06699cab62421cea129725e0b468",
       "provenance": "lexical"
     },
     {
-      "id": "4224bf0606f459e21ea8315e",
+      "id": "070ad127f51b717ce43d061f",
       "symbol_id": "b846275f246e4ade64c5b299",
       "file_id": "38e47be3892752b2ccb4acc3",
       "feature": "call:Mix.raise/1",
-      "start": 62,
-      "end": 62,
+      "start": 66,
+      "end": 66,
       "excerpt": "      _ -> Mix.raise(\"Invalid bounded inputs file\")",
-      "sha256": "8ab64048cb610c1ae03286d4b40d194413585d79e708fdea89d145859a03f43f",
+      "sha256": "af6a5f594ffa2efecbe93f1c58e7e4704bbd06699cab62421cea129725e0b468",
       "provenance": "lexical"
     },
     {
-      "id": "13c18a5a9276b1fd3c6b1117",
+      "id": "984f7f290243d04295671186",
       "symbol_id": "b846275f246e4ade64c5b299",
       "file_id": "38e47be3892752b2ccb4acc3",
       "feature": "call:Enum.find/2",
-      "start": 67,
-      "end": 67,
+      "start": 71,
+      "end": 71,
       "excerpt": "    scenario = Enum.find(card[\"scenarios\"], &(&1[\"id\"] == name)) || Mix.raise(\"Unknown scenario\")",
-      "sha256": "8ab64048cb610c1ae03286d4b40d194413585d79e708fdea89d145859a03f43f",
+      "sha256": "af6a5f594ffa2efecbe93f1c58e7e4704bbd06699cab62421cea129725e0b468",
       "provenance": "lexical"
     },
     {
-      "id": "d38a76ae1e76f1601f3af616",
+      "id": "25e647ef6fed7d0c48cdd8c2",
       "symbol_id": "b846275f246e4ade64c5b299",
       "file_id": "38e47be3892752b2ccb4acc3",
       "feature": "call:Mix.raise/1",
-      "start": 67,
-      "end": 67,
+      "start": 71,
+      "end": 71,
       "excerpt": "    scenario = Enum.find(card[\"scenarios\"], &(&1[\"id\"] == name)) || Mix.raise(\"Unknown scenario\")",
-      "sha256": "8ab64048cb610c1ae03286d4b40d194413585d79e708fdea89d145859a03f43f",
+      "sha256": "af6a5f594ffa2efecbe93f1c58e7e4704bbd06699cab62421cea129725e0b468",
       "provenance": "lexical"
     },
     {
-      "id": "cdc2c64f61925ff6d8f079df",
+      "id": "719fded1ad82f19bbc548ef0",
       "symbol_id": "b846275f246e4ade64c5b299",
       "file_id": "38e47be3892752b2ccb4acc3",
       "feature": "call:Tax.Core.Session.select/2",
-      "start": 68,
-      "end": 68,
+      "start": 72,
+      "end": 72,
       "excerpt": "    Session.select(card, scenario)",
-      "sha256": "8ab64048cb610c1ae03286d4b40d194413585d79e708fdea89d145859a03f43f",
+      "sha256": "af6a5f594ffa2efecbe93f1c58e7e4704bbd06699cab62421cea129725e0b468",
       "provenance": "lexical"
     },
     {
-      "id": "1981a2ea5f7dacce57910d43",
+      "id": "8664fb9f27a662ba0834ac82",
       "symbol_id": "b846275f246e4ade64c5b299",
       "file_id": "38e47be3892752b2ccb4acc3",
       "feature": "call:Mix.raise/1",
-      "start": 72,
-      "end": 72,
+      "start": 76,
+      "end": 76,
       "excerpt": "    do: Mix.raise(\"Usage: mix tax.run ID [SCENARIO | --inputs FILE] [--output NEW_FILE]\")",
-      "sha256": "8ab64048cb610c1ae03286d4b40d194413585d79e708fdea89d145859a03f43f",
+      "sha256": "af6a5f594ffa2efecbe93f1c58e7e4704bbd06699cab62421cea129725e0b468",
       "provenance": "lexical"
     },
     {
@@ -2234,7 +2234,7 @@
       "start": 8,
       "end": 8,
       "excerpt": "  alias Tax.Runtime.{Experiments, Journal, Observe, Run}",
-      "sha256": "8ab64048cb610c1ae03286d4b40d194413585d79e708fdea89d145859a03f43f",
+      "sha256": "af6a5f594ffa2efecbe93f1c58e7e4704bbd06699cab62421cea129725e0b468",
       "provenance": "lexical"
     },
     {
@@ -6106,7 +6106,7 @@
       "start": 1,
       "end": 1,
       "excerpt": "defmodule Tax.Runtime.Observe do",
-      "sha256": "337746ca700ceded4d116a4763c6279ac75a548ac0f3d737a35e6c69b5aa12f2",
+      "sha256": "5b036d5cca232343ad738994ad3b836d980bee809b6eb8f7ebab18a227c4ed4a",
       "provenance": "lexical"
     },
     {
@@ -6117,7 +6117,7 @@
       "start": 3,
       "end": 3,
       "excerpt": "  alias Tax.Knowledge.Catalog",
-      "sha256": "337746ca700ceded4d116a4763c6279ac75a548ac0f3d737a35e6c69b5aa12f2",
+      "sha256": "5b036d5cca232343ad738994ad3b836d980bee809b6eb8f7ebab18a227c4ed4a",
       "provenance": "lexical"
     },
     {
@@ -6128,7 +6128,7 @@
       "start": 4,
       "end": 5,
       "excerpt": "  alias Tax.Runtime.Journal\n",
-      "sha256": "337746ca700ceded4d116a4763c6279ac75a548ac0f3d737a35e6c69b5aa12f2",
+      "sha256": "5b036d5cca232343ad738994ad3b836d980bee809b6eb8f7ebab18a227c4ed4a",
       "provenance": "lexical"
     },
     {
@@ -6139,18 +6139,18 @@
       "start": 15,
       "end": 16,
       "excerpt": "\n  def incarnation(pid) when is_pid(pid) do",
-      "sha256": "337746ca700ceded4d116a4763c6279ac75a548ac0f3d737a35e6c69b5aa12f2",
+      "sha256": "5b036d5cca232343ad738994ad3b836d980bee809b6eb8f7ebab18a227c4ed4a",
       "provenance": "lexical"
     },
     {
-      "id": "83c054cb493c97a21e13508a",
+      "id": "7efcf2108c222f2795e231d5",
       "symbol_id": "24422952a35db137f347fbe1",
       "file_id": "b68ce24036d97ed1c3e0b599",
       "feature": "callback:emit/6",
-      "start": 27,
-      "end": 29,
+      "start": 28,
+      "end": 30,
       "excerpt": "\n  # tax:source observe\n  def emit(mechanism, run_id, node, label, fields \\\\ %{}, opts \\\\ []) do",
-      "sha256": "337746ca700ceded4d116a4763c6279ac75a548ac0f3d737a35e6c69b5aa12f2",
+      "sha256": "5b036d5cca232343ad738994ad3b836d980bee809b6eb8f7ebab18a227c4ed4a",
       "provenance": "lexical"
     },
     {
@@ -6161,7 +6161,7 @@
       "start": 10,
       "end": 10,
       "excerpt": "  def run_id, do: Base.url_encode64(:crypto.strong_rand_bytes(12), padding: false)",
-      "sha256": "337746ca700ceded4d116a4763c6279ac75a548ac0f3d737a35e6c69b5aa12f2",
+      "sha256": "5b036d5cca232343ad738994ad3b836d980bee809b6eb8f7ebab18a227c4ed4a",
       "provenance": "lexical"
     },
     {
@@ -6172,271 +6172,271 @@
       "start": 20,
       "end": 20,
       "excerpt": "    |> Base.url_encode64(padding: false)",
-      "sha256": "337746ca700ceded4d116a4763c6279ac75a548ac0f3d737a35e6c69b5aa12f2",
+      "sha256": "5b036d5cca232343ad738994ad3b836d980bee809b6eb8f7ebab18a227c4ed4a",
       "provenance": "lexical"
     },
     {
-      "id": "de7af610ca0d2e19de8aba23",
+      "id": "5ffeef0be3191738e66e8348",
       "symbol_id": "24422952a35db137f347fbe1",
       "file_id": "b68ce24036d97ed1c3e0b599",
       "feature": "call:Process.put/2",
-      "start": 24,
-      "end": 24,
-      "excerpt": "    do: Process.put({__MODULE__, :capture}, %{attempted: 0, accepted: 0, dropped: 0, event_ids: []})",
-      "sha256": "337746ca700ceded4d116a4763c6279ac75a548ac0f3d737a35e6c69b5aa12f2",
+      "start": 25,
+      "end": 25,
+      "excerpt": "      Process.put({__MODULE__, :capture}, %{attempted: 0, accepted: 0, dropped: 0, event_ids: []})",
+      "sha256": "5b036d5cca232343ad738994ad3b836d980bee809b6eb8f7ebab18a227c4ed4a",
       "provenance": "lexical"
     },
     {
-      "id": "a7c4aee5f1d845e4886efa75",
+      "id": "f4e85e815d08491854d4c6a3",
       "symbol_id": "24422952a35db137f347fbe1",
       "file_id": "b68ce24036d97ed1c3e0b599",
       "feature": "call:Process.delete/1",
-      "start": 26,
-      "end": 26,
+      "start": 27,
+      "end": 27,
       "excerpt": "  def end_capture, do: Process.delete({__MODULE__, :capture})",
-      "sha256": "337746ca700ceded4d116a4763c6279ac75a548ac0f3d737a35e6c69b5aa12f2",
+      "sha256": "5b036d5cca232343ad738994ad3b836d980bee809b6eb8f7ebab18a227c4ed4a",
       "provenance": "lexical"
     },
     {
-      "id": "cebe007bb6534beb8608d0c7",
+      "id": "a7e5680ba736ceb295e29503",
       "symbol_id": "24422952a35db137f347fbe1",
       "file_id": "b68ce24036d97ed1c3e0b599",
       "feature": "call:Tax.Knowledge.Catalog.get/1",
-      "start": 47,
-      "end": 47,
+      "start": 48,
+      "end": 48,
       "excerpt": "    card = Catalog.get(mechanism)",
-      "sha256": "337746ca700ceded4d116a4763c6279ac75a548ac0f3d737a35e6c69b5aa12f2",
+      "sha256": "5b036d5cca232343ad738994ad3b836d980bee809b6eb8f7ebab18a227c4ed4a",
       "provenance": "lexical"
     },
     {
-      "id": "9ae77384737b063370a65232",
+      "id": "3586babc48088c58b2ff9bfc",
       "symbol_id": "24422952a35db137f347fbe1",
       "file_id": "b68ce24036d97ed1c3e0b599",
       "feature": "call:Enum.find/2",
-      "start": 49,
-      "end": 49,
+      "start": 50,
+      "end": 50,
       "excerpt": "    source = Enum.find(card[\"sources\"], &(&1[\"id\"] == anchor_id))",
-      "sha256": "337746ca700ceded4d116a4763c6279ac75a548ac0f3d737a35e6c69b5aa12f2",
+      "sha256": "5b036d5cca232343ad738994ad3b836d980bee809b6eb8f7ebab18a227c4ed4a",
       "provenance": "lexical"
     },
     {
-      "id": "5afbe628534aa6d6dbd8a558",
+      "id": "145743ee0208d3fd03a51828",
       "symbol_id": "24422952a35db137f347fbe1",
       "file_id": "b68ce24036d97ed1c3e0b599",
       "feature": "call:Keyword.get/3",
-      "start": 50,
-      "end": 50,
+      "start": 51,
+      "end": 51,
       "excerpt": "    owner = Keyword.get(opts, :owner, self())",
-      "sha256": "337746ca700ceded4d116a4763c6279ac75a548ac0f3d737a35e6c69b5aa12f2",
+      "sha256": "5b036d5cca232343ad738994ad3b836d980bee809b6eb8f7ebab18a227c4ed4a",
       "provenance": "lexical"
     },
     {
-      "id": "e3fdf7dbfc7303164b18e6f5",
+      "id": "88a74ecbacdfeced24e9c2a9",
       "symbol_id": "24422952a35db137f347fbe1",
       "file_id": "b68ce24036d97ed1c3e0b599",
       "feature": "call:Tax.Runtime.Journal.append/1",
-      "start": 52,
-      "end": 74,
+      "start": 53,
+      "end": 75,
       "excerpt": "    Journal.append(%{\n      mechanism: mechanism,\n      run_id: run_id,\n      node: node,\n      label: label,\n      fields: fields,\n      revision: Catalog.revision(),\n      observer: \"tax adapter\",\n      source: \"curated\",\n      causal_parents: Keyword.get(opts, :causal_parents, []),\n      descriptor_version: card[\"version\"],\n      instrumentation_version: \"1.0.0\",\n      source_anchor: anchor_id,\n      source_sha256: source && source[\"sha256\"],\n      instance:\n        if(run_id == \"shared-ledger\" or Keyword.get(opts, :shared, false),\n          do: \"shared-ledger\",\n          else: mechanism <> \":\" <> run_id\n        ),\n      role: if(Keyword.has_key?(opts, :owner), do: \"local_owner\", else: \"adapter_observer\"),\n      incarnation: incarnation(owner),\n      observer_incarnation: incarnation(self())\n    })",
-      "sha256": "337746ca700ceded4d116a4763c6279ac75a548ac0f3d737a35e6c69b5aa12f2",
+      "sha256": "5b036d5cca232343ad738994ad3b836d980bee809b6eb8f7ebab18a227c4ed4a",
       "provenance": "lexical"
     },
     {
-      "id": "691d1ba6567ad28e0fe9d5d8",
+      "id": "da100bb23b186a031b65a587",
       "symbol_id": "24422952a35db137f347fbe1",
       "file_id": "b68ce24036d97ed1c3e0b599",
       "feature": "call:Tax.Knowledge.Catalog.revision/0",
-      "start": 58,
-      "end": 58,
+      "start": 59,
+      "end": 59,
       "excerpt": "      revision: Catalog.revision(),",
-      "sha256": "337746ca700ceded4d116a4763c6279ac75a548ac0f3d737a35e6c69b5aa12f2",
+      "sha256": "5b036d5cca232343ad738994ad3b836d980bee809b6eb8f7ebab18a227c4ed4a",
       "provenance": "lexical"
     },
     {
-      "id": "0dd9b8926deba6543027fe70",
+      "id": "7729c905890c985c37f0f114",
       "symbol_id": "24422952a35db137f347fbe1",
       "file_id": "b68ce24036d97ed1c3e0b599",
       "feature": "call:Keyword.get/3",
-      "start": 61,
-      "end": 61,
+      "start": 62,
+      "end": 62,
       "excerpt": "      causal_parents: Keyword.get(opts, :causal_parents, []),",
-      "sha256": "337746ca700ceded4d116a4763c6279ac75a548ac0f3d737a35e6c69b5aa12f2",
+      "sha256": "5b036d5cca232343ad738994ad3b836d980bee809b6eb8f7ebab18a227c4ed4a",
       "provenance": "lexical"
     },
     {
-      "id": "c12da85aff92624658457e1d",
+      "id": "d02fa5237ea70f6b3459ee90",
       "symbol_id": "24422952a35db137f347fbe1",
       "file_id": "b68ce24036d97ed1c3e0b599",
       "feature": "call:Keyword.get/3",
-      "start": 67,
-      "end": 67,
+      "start": 68,
+      "end": 68,
       "excerpt": "        if(run_id == \"shared-ledger\" or Keyword.get(opts, :shared, false),",
-      "sha256": "337746ca700ceded4d116a4763c6279ac75a548ac0f3d737a35e6c69b5aa12f2",
+      "sha256": "5b036d5cca232343ad738994ad3b836d980bee809b6eb8f7ebab18a227c4ed4a",
       "provenance": "lexical"
     },
     {
-      "id": "d51ec68af11df46672153ab6",
+      "id": "fd806c693994efe0d6b56d82",
       "symbol_id": "24422952a35db137f347fbe1",
       "file_id": "b68ce24036d97ed1c3e0b599",
       "feature": "call:Keyword.has_key?/2",
-      "start": 71,
-      "end": 71,
+      "start": 72,
+      "end": 72,
       "excerpt": "      role: if(Keyword.has_key?(opts, :owner), do: \"local_owner\", else: \"adapter_observer\"),",
-      "sha256": "337746ca700ceded4d116a4763c6279ac75a548ac0f3d737a35e6c69b5aa12f2",
+      "sha256": "5b036d5cca232343ad738994ad3b836d980bee809b6eb8f7ebab18a227c4ed4a",
       "provenance": "lexical"
     },
     {
-      "id": "6a78fda0413d0efbafd7c642",
+      "id": "fe89140e28d84c0f5487eb4c",
       "symbol_id": "24422952a35db137f347fbe1",
       "file_id": "b68ce24036d97ed1c3e0b599",
       "feature": "call:Enum.any?/2",
-      "start": 82,
-      "end": 82,
+      "start": 83,
+      "end": 83,
       "excerpt": "      Enum.any?(Catalog.get(mechanism)[\"nodes\"], &(&1[\"id\"] == node)) and",
-      "sha256": "337746ca700ceded4d116a4763c6279ac75a548ac0f3d737a35e6c69b5aa12f2",
+      "sha256": "5b036d5cca232343ad738994ad3b836d980bee809b6eb8f7ebab18a227c4ed4a",
       "provenance": "lexical"
     },
     {
-      "id": "ed2d95353ad0217cb3d67f96",
+      "id": "ec8c576cc44142b3ca7127d8",
       "symbol_id": "24422952a35db137f347fbe1",
       "file_id": "b68ce24036d97ed1c3e0b599",
       "feature": "call:Tax.Knowledge.Catalog.get/1",
-      "start": 82,
-      "end": 82,
-      "excerpt": "      Enum.any?(Catalog.get(mechanism)[\"nodes\"], &(&1[\"id\"] == node)) and",
-      "sha256": "337746ca700ceded4d116a4763c6279ac75a548ac0f3d737a35e6c69b5aa12f2",
-      "provenance": "lexical"
-    },
-    {
-      "id": "89159636953ae5a4371da0e4",
-      "symbol_id": "24422952a35db137f347fbe1",
-      "file_id": "b68ce24036d97ed1c3e0b599",
-      "feature": "call:Enum.all?/2",
       "start": 83,
       "end": 83,
-      "excerpt": "      Enum.all?(fields, fn {key, value} -> key in @fields and safe_value?(value) end)",
-      "sha256": "337746ca700ceded4d116a4763c6279ac75a548ac0f3d737a35e6c69b5aa12f2",
+      "excerpt": "      Enum.any?(Catalog.get(mechanism)[\"nodes\"], &(&1[\"id\"] == node)) and",
+      "sha256": "5b036d5cca232343ad738994ad3b836d980bee809b6eb8f7ebab18a227c4ed4a",
       "provenance": "lexical"
     },
     {
-      "id": "11b98ec0320a8f49104f6dbf",
-      "symbol_id": "24422952a35db137f347fbe1",
-      "file_id": "b68ce24036d97ed1c3e0b599",
-      "feature": "call:Keyword.get/3",
-      "start": 87,
-      "end": 87,
-      "excerpt": "    parents = Keyword.get(opts, :causal_parents, [])",
-      "sha256": "337746ca700ceded4d116a4763c6279ac75a548ac0f3d737a35e6c69b5aa12f2",
-      "provenance": "lexical"
-    },
-    {
-      "id": "34595109fa30c824774b0bd6",
-      "symbol_id": "24422952a35db137f347fbe1",
-      "file_id": "b68ce24036d97ed1c3e0b599",
-      "feature": "call:Keyword.get/3",
-      "start": 89,
-      "end": 89,
-      "excerpt": "    is_pid(Keyword.get(opts, :owner, self())) and is_list(parents) and",
-      "sha256": "337746ca700ceded4d116a4763c6279ac75a548ac0f3d737a35e6c69b5aa12f2",
-      "provenance": "lexical"
-    },
-    {
-      "id": "78163a7ef109fcb39a3559f9",
+      "id": "8f15a7629125418fc5633663",
       "symbol_id": "24422952a35db137f347fbe1",
       "file_id": "b68ce24036d97ed1c3e0b599",
       "feature": "call:Enum.all?/2",
+      "start": 84,
+      "end": 84,
+      "excerpt": "      Enum.all?(fields, fn {key, value} -> key in @fields and safe_value?(value) end)",
+      "sha256": "5b036d5cca232343ad738994ad3b836d980bee809b6eb8f7ebab18a227c4ed4a",
+      "provenance": "lexical"
+    },
+    {
+      "id": "45f9c23af25c9ae0d66f13bf",
+      "symbol_id": "24422952a35db137f347fbe1",
+      "file_id": "b68ce24036d97ed1c3e0b599",
+      "feature": "call:Keyword.get/3",
+      "start": 88,
+      "end": 88,
+      "excerpt": "    parents = Keyword.get(opts, :causal_parents, [])",
+      "sha256": "5b036d5cca232343ad738994ad3b836d980bee809b6eb8f7ebab18a227c4ed4a",
+      "provenance": "lexical"
+    },
+    {
+      "id": "3c3773829955fe148604a587",
+      "symbol_id": "24422952a35db137f347fbe1",
+      "file_id": "b68ce24036d97ed1c3e0b599",
+      "feature": "call:Keyword.get/3",
       "start": 90,
       "end": 90,
-      "excerpt": "      length(parents) <= 8 and Enum.all?(parents, &(is_binary(&1) and byte_size(&1) <= 96))",
-      "sha256": "337746ca700ceded4d116a4763c6279ac75a548ac0f3d737a35e6c69b5aa12f2",
+      "excerpt": "    is_pid(Keyword.get(opts, :owner, self())) and is_list(parents) and",
+      "sha256": "5b036d5cca232343ad738994ad3b836d980bee809b6eb8f7ebab18a227c4ed4a",
       "provenance": "lexical"
     },
     {
-      "id": "c684f8d1d6d8719180f83827",
+      "id": "e54d7218e2792aad292c018d",
       "symbol_id": "24422952a35db137f347fbe1",
       "file_id": "b68ce24036d97ed1c3e0b599",
       "feature": "call:Enum.all?/2",
-      "start": 98,
-      "end": 98,
+      "start": 91,
+      "end": 91,
+      "excerpt": "      length(parents) <= 8 and Enum.all?(parents, &(is_binary(&1) and byte_size(&1) <= 96))",
+      "sha256": "5b036d5cca232343ad738994ad3b836d980bee809b6eb8f7ebab18a227c4ed4a",
+      "provenance": "lexical"
+    },
+    {
+      "id": "3e374c4c2eaf5463c188891a",
+      "symbol_id": "24422952a35db137f347fbe1",
+      "file_id": "b68ce24036d97ed1c3e0b599",
+      "feature": "call:Enum.all?/2",
+      "start": 99,
+      "end": 99,
       "excerpt": "    do: length(v) <= 16 and Enum.all?(v, &(is_binary(&1) and byte_size(&1) <= 64))",
-      "sha256": "337746ca700ceded4d116a4763c6279ac75a548ac0f3d737a35e6c69b5aa12f2",
+      "sha256": "5b036d5cca232343ad738994ad3b836d980bee809b6eb8f7ebab18a227c4ed4a",
       "provenance": "lexical"
     },
     {
-      "id": "86fcc55ca4b0d13829b0a337",
+      "id": "edc95b82c7d07f86f9081a02",
       "symbol_id": "24422952a35db137f347fbe1",
       "file_id": "b68ce24036d97ed1c3e0b599",
       "feature": "call:Process.get/1",
-      "start": 103,
-      "end": 103,
+      "start": 104,
+      "end": 104,
       "excerpt": "    case Process.get({__MODULE__, :capture}) do",
-      "sha256": "337746ca700ceded4d116a4763c6279ac75a548ac0f3d737a35e6c69b5aa12f2",
+      "sha256": "5b036d5cca232343ad738994ad3b836d980bee809b6eb8f7ebab18a227c4ed4a",
       "provenance": "lexical"
     },
     {
-      "id": "857659155aa3930326659efc",
+      "id": "1f90ce854bb86acdc17f551d",
       "symbol_id": "24422952a35db137f347fbe1",
       "file_id": "b68ce24036d97ed1c3e0b599",
       "feature": "call:Process.get/1",
-      "start": 114,
-      "end": 114,
+      "start": 115,
+      "end": 115,
       "excerpt": "    if stats = Process.get({__MODULE__, :capture}) do",
-      "sha256": "337746ca700ceded4d116a4763c6279ac75a548ac0f3d737a35e6c69b5aa12f2",
+      "sha256": "5b036d5cca232343ad738994ad3b836d980bee809b6eb8f7ebab18a227c4ed4a",
       "provenance": "lexical"
     },
     {
-      "id": "ddc49a55c50eda3de11c2244",
+      "id": "61a5db0e9784f18da2ffaed3",
       "symbol_id": "24422952a35db137f347fbe1",
       "file_id": "b68ce24036d97ed1c3e0b599",
       "feature": "call:Map.take/2",
-      "start": 115,
-      "end": 115,
+      "start": 116,
+      "end": 116,
       "excerpt": "      ref = Map.take(event, [:mechanism, :run_id, :event_id])",
-      "sha256": "337746ca700ceded4d116a4763c6279ac75a548ac0f3d737a35e6c69b5aa12f2",
+      "sha256": "5b036d5cca232343ad738994ad3b836d980bee809b6eb8f7ebab18a227c4ed4a",
       "provenance": "lexical"
     },
     {
-      "id": "8ac6c79ef21aee3bc3def0fa",
+      "id": "82b1cfe8c39996c569236f30",
       "symbol_id": "24422952a35db137f347fbe1",
       "file_id": "b68ce24036d97ed1c3e0b599",
       "feature": "call:Process.put/2",
-      "start": 116,
-      "end": 116,
+      "start": 117,
+      "end": 117,
       "excerpt": "      Process.put({__MODULE__, :capture}, %{stats | event_ids: [ref | stats.event_ids]})",
-      "sha256": "337746ca700ceded4d116a4763c6279ac75a548ac0f3d737a35e6c69b5aa12f2",
+      "sha256": "5b036d5cca232343ad738994ad3b836d980bee809b6eb8f7ebab18a227c4ed4a",
       "provenance": "lexical"
     },
     {
-      "id": "2339165e8b999ed03a69aa29",
+      "id": "14f78a4a9ca4caf2117f5438",
       "symbol_id": "24422952a35db137f347fbe1",
       "file_id": "b68ce24036d97ed1c3e0b599",
       "feature": "call:Process.get/1",
-      "start": 121,
-      "end": 121,
+      "start": 122,
+      "end": 122,
       "excerpt": "    if stats = Process.get({__MODULE__, :capture}) do",
-      "sha256": "337746ca700ceded4d116a4763c6279ac75a548ac0f3d737a35e6c69b5aa12f2",
+      "sha256": "5b036d5cca232343ad738994ad3b836d980bee809b6eb8f7ebab18a227c4ed4a",
       "provenance": "lexical"
     },
     {
-      "id": "50c27fd443935153b6b699c9",
+      "id": "cf03c957013a3bc5dd28221e",
       "symbol_id": "24422952a35db137f347fbe1",
       "file_id": "b68ce24036d97ed1c3e0b599",
       "feature": "call:Process.put/2",
-      "start": 122,
-      "end": 122,
+      "start": 123,
+      "end": 123,
       "excerpt": "      Process.put({__MODULE__, :capture}, Map.update!(stats, key, &(&1 + 1)))",
-      "sha256": "337746ca700ceded4d116a4763c6279ac75a548ac0f3d737a35e6c69b5aa12f2",
+      "sha256": "5b036d5cca232343ad738994ad3b836d980bee809b6eb8f7ebab18a227c4ed4a",
       "provenance": "lexical"
     },
     {
-      "id": "e46169711841740d2b869939",
+      "id": "bb6d565cf53341e1f0bfcb88",
       "symbol_id": "24422952a35db137f347fbe1",
       "file_id": "b68ce24036d97ed1c3e0b599",
       "feature": "call:Map.update!/3",
-      "start": 122,
-      "end": 122,
+      "start": 123,
+      "end": 123,
       "excerpt": "      Process.put({__MODULE__, :capture}, Map.update!(stats, key, &(&1 + 1)))",
-      "sha256": "337746ca700ceded4d116a4763c6279ac75a548ac0f3d737a35e6c69b5aa12f2",
+      "sha256": "5b036d5cca232343ad738994ad3b836d980bee809b6eb8f7ebab18a227c4ed4a",
       "provenance": "lexical"
     },
     {
@@ -6447,7 +6447,7 @@
       "start": 1,
       "end": 1,
       "excerpt": "defmodule Tax.Runtime.Run do",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
@@ -6458,7 +6458,7 @@
       "start": 4,
       "end": 4,
       "excerpt": "  alias Tax.Knowledge.Catalog",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
@@ -6469,7 +6469,7 @@
       "start": 6,
       "end": 7,
       "excerpt": "\n  def manifest(session, run, epoch, kind \\\\ \"command\") do",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
@@ -6480,7 +6480,7 @@
       "start": 29,
       "end": 30,
       "excerpt": "\n  def finish(manifest, status, message, epoch, comparison \\\\ [], capture \\\\ nil) do",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
@@ -6491,7 +6491,7 @@
       "start": 50,
       "end": 51,
       "excerpt": "\n  def note_epoch(nil, _), do: nil",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
@@ -6502,7 +6502,7 @@
       "start": 52,
       "end": 53,
       "excerpt": "\n  def note_epoch(manifest, epoch) do",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
@@ -6513,7 +6513,7 @@
       "start": 62,
       "end": 62,
       "excerpt": "  def note_observation(nil, _, _), do: nil",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
@@ -6524,29 +6524,29 @@
       "start": 63,
       "end": 64,
       "excerpt": "\n  def note_observation(manifest, observation, previous) do",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
-      "id": "ce788b36d85a3fe3c751a985",
+      "id": "8e765045543fe1994ba4d28d",
       "symbol_id": "3f7b9570c100d26c9156021a",
       "file_id": "d0740e8f756dd1bb98a61b99",
       "feature": "callback:capture/1",
-      "start": 93,
-      "end": 94,
+      "start": 94,
+      "end": 95,
       "excerpt": "\n  def capture(fun) do",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
-      "id": "cf9131310e2b7504ce7139ce",
+      "id": "5e972dc1fa16724386551979",
       "symbol_id": "3f7b9570c100d26c9156021a",
       "file_id": "d0740e8f756dd1bb98a61b99",
       "feature": "callback:execute/2",
-      "start": 107,
-      "end": 108,
+      "start": 108,
+      "end": 109,
       "excerpt": "\n  def execute(session, run), do: capture(fn -> execute_fixture(session, run) end)",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
@@ -6557,7 +6557,7 @@
       "start": 14,
       "end": 14,
       "excerpt": "      revision: Catalog.revision(),",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
@@ -6568,7 +6568,7 @@
       "start": 17,
       "end": 17,
       "excerpt": "      actions: if(kind == \"command\", do: Session.actions(session), else: []),",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
@@ -6579,7 +6579,7 @@
       "start": 18,
       "end": 18,
       "excerpt": "      started_at_ms: System.system_time(:millisecond),",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
@@ -6590,7 +6590,7 @@
       "start": 35,
       "end": 35,
       "excerpt": "        ended_at_ms: System.system_time(:millisecond),",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
@@ -6601,7 +6601,7 @@
       "start": 39,
       "end": 39,
       "excerpt": "            epoch != manifest.start_epoch or Enum.any?(comparison, &incomplete?/1) or",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
@@ -6612,7 +6612,7 @@
       "start": 49,
       "end": 49,
       "excerpt": "        Map.get(comparison, :missing, []) != []",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
@@ -6623,7 +6623,7 @@
       "start": 65,
       "end": 65,
       "excerpt": "    ids = MapSet.new(observation.events, & &1.event_id)",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
@@ -6634,7 +6634,7 @@
       "start": 69,
       "end": 71,
       "excerpt": "        Enum.filter(manifest.capture.event_ids, fn event ->\n          event.mechanism == manifest.mechanism and event.run_id == manifest.run_id\n        end)",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
@@ -6645,7 +6645,7 @@
       "start": 76,
       "end": 76,
       "excerpt": "    lost = Enum.any?(previous.events ++ captured, &(!MapSet.member?(ids, &1.event_id)))",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
@@ -6656,271 +6656,271 @@
       "start": 76,
       "end": 76,
       "excerpt": "    lost = Enum.any?(previous.events ++ captured, &(!MapSet.member?(ids, &1.event_id)))",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
-      "id": "be2d98531331a942210052dc",
+      "id": "fd8f5647dfcee7b49405ed8f",
       "symbol_id": "3f7b9570c100d26c9156021a",
       "file_id": "d0740e8f756dd1bb98a61b99",
       "feature": "call:Enum.any?/2",
-      "start": 78,
-      "end": 81,
+      "start": 79,
+      "end": 82,
       "excerpt": "      Enum.any?(observation.events, fn event ->\n        event.missing_parents != [] or\n          Enum.any?(event.causal_parents, &(!MapSet.member?(ids, &1)))\n      end)",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
-      "id": "53eef65eb0c7606c4f7e26bc",
+      "id": "f0a034848cc4e5631ddf2a71",
       "symbol_id": "3f7b9570c100d26c9156021a",
       "file_id": "d0740e8f756dd1bb98a61b99",
       "feature": "call:Enum.any?/2",
-      "start": 80,
-      "end": 80,
+      "start": 81,
+      "end": 81,
       "excerpt": "          Enum.any?(event.causal_parents, &(!MapSet.member?(ids, &1)))",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
-      "id": "8e34f576c5f64a8ad2c8e1df",
+      "id": "5643ea425d11407f195ca1cb",
       "symbol_id": "3f7b9570c100d26c9156021a",
       "file_id": "d0740e8f756dd1bb98a61b99",
       "feature": "call:MapSet.member?/2",
-      "start": 80,
-      "end": 80,
+      "start": 81,
+      "end": 81,
       "excerpt": "          Enum.any?(event.causal_parents, &(!MapSet.member?(ids, &1)))",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
-      "id": "9450453760ed4da4944eb19c",
+      "id": "349abe6be433c733d390df6d",
       "symbol_id": "3f7b9570c100d26c9156021a",
       "file_id": "d0740e8f756dd1bb98a61b99",
       "feature": "call:Map.update!/2",
-      "start": 85,
-      "end": 85,
+      "start": 86,
+      "end": 86,
       "excerpt": "    |> Map.update!(:observation_gap, &(&1 or lost or missing))",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
-      "id": "06b15d350b76c40e922cae3b",
+      "id": "c98fd39c82d7420299fc740d",
       "symbol_id": "3f7b9570c100d26c9156021a",
       "file_id": "d0740e8f756dd1bb98a61b99",
       "feature": "call:Journal.read/1",
-      "start": 89,
-      "end": 89,
+      "start": 90,
+      "end": 90,
       "excerpt": "    Journal.read(\"journal\").epoch",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
-      "id": "f555a6a784bc6e489305db1a",
+      "id": "079450c12cfa7a81ac85854b",
       "symbol_id": "3f7b9570c100d26c9156021a",
       "file_id": "d0740e8f756dd1bb98a61b99",
       "feature": "call:Observe.begin_capture/0",
-      "start": 95,
-      "end": 95,
+      "start": 96,
+      "end": 96,
       "excerpt": "    Observe.begin_capture()",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
-      "id": "e2a4658376981ae91a96e4d6",
+      "id": "2f5621c9bb3da5eb3d603f58",
       "symbol_id": "3f7b9570c100d26c9156021a",
       "file_id": "d0740e8f756dd1bb98a61b99",
       "feature": "call:Observe.end_capture/0",
-      "start": 97,
-      "end": 97,
+      "start": 98,
+      "end": 98,
       "excerpt": "    {result, comparisons, Observe.end_capture()}",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
-      "id": "06faf433cd174cb77bda2528",
+      "id": "ad9edd07471c70cd9043e5a3",
       "symbol_id": "3f7b9570c100d26c9156021a",
       "file_id": "d0740e8f756dd1bb98a61b99",
       "feature": "call:Experiments.execute/3",
-      "start": 114,
-      "end": 114,
+      "start": 115,
+      "end": 115,
       "excerpt": "      id -> {Experiments.execute(id, run, Session.actions(session)), []}",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
-      "id": "6d462ff92e4347d314124011",
+      "id": "ff946fac65cef9ab6310e75d",
       "symbol_id": "3f7b9570c100d26c9156021a",
       "file_id": "d0740e8f756dd1bb98a61b99",
       "feature": "call:Session.actions/1",
-      "start": 114,
-      "end": 114,
+      "start": 115,
+      "end": 115,
       "excerpt": "      id -> {Experiments.execute(id, run, Session.actions(session)), []}",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
-      "id": "9c153b95c1bc50d1a0895246",
+      "id": "c03cd57e74b9749f1eeb2de4",
       "symbol_id": "3f7b9570c100d26c9156021a",
       "file_id": "d0740e8f756dd1bb98a61b99",
       "feature": "call:Ledger.start_link/1",
-      "start": 120,
-      "end": 120,
+      "start": 121,
+      "end": 121,
       "excerpt": "      Ledger.start_link(capacity: if(session.inputs, do: session.inputs.capacity, else: 2))",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
-      "id": "ac0f87132ee7ddb58909431f",
+      "id": "3e4fee3f04bc4436c83f7f1c",
       "symbol_id": "3f7b9570c100d26c9156021a",
       "file_id": "d0740e8f756dd1bb98a61b99",
       "feature": "call:Ledger.command/2",
-      "start": 124,
-      "end": 124,
+      "start": 125,
+      "end": 125,
       "excerpt": "        compare_steps(session, run, pid, fn action -> Ledger.command(pid, action) end, fn ->",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
-      "id": "b038e28c8e799d47996c0854",
+      "id": "0b15f2236af0ec6790f88d08",
       "symbol_id": "3f7b9570c100d26c9156021a",
       "file_id": "d0740e8f756dd1bb98a61b99",
       "feature": "call:Ledger.snapshot/1",
-      "start": 125,
-      "end": 125,
+      "start": 126,
+      "end": 126,
       "excerpt": "          Ledger.snapshot(pid)",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
-      "id": "a1914161b5c172ac5b845d11",
+      "id": "8f5cc7aba0cf744de3778769",
       "symbol_id": "3f7b9570c100d26c9156021a",
       "file_id": "d0740e8f756dd1bb98a61b99",
       "feature": "call:GenServer.stop/1",
-      "start": 130,
-      "end": 130,
+      "start": 131,
+      "end": 131,
       "excerpt": "      GenServer.stop(pid)",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
-      "id": "b443e9146b665c68f0978f5b",
+      "id": "33003ea0b24fbf7cbb0904be",
       "symbol_id": "3f7b9570c100d26c9156021a",
       "file_id": "d0740e8f756dd1bb98a61b99",
       "feature": "call:Delivery.start_link/0",
-      "start": 135,
-      "end": 135,
+      "start": 136,
+      "end": 136,
       "excerpt": "    {:ok, pid} = Delivery.start_link()",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
-      "id": "05b83f603ebfa314bec77ef7",
+      "id": "28b05c8de157bd01db7577a7",
       "symbol_id": "3f7b9570c100d26c9156021a",
       "file_id": "d0740e8f756dd1bb98a61b99",
       "feature": "call:Delivery.command/2",
-      "start": 139,
-      "end": 139,
+      "start": 140,
+      "end": 140,
       "excerpt": "        compare_steps(session, run, pid, fn action -> Delivery.command(pid, action) end, fn ->",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
-      "id": "63544a84a9a14a68a360a50f",
+      "id": "445ba9286643530b7861eeb5",
       "symbol_id": "3f7b9570c100d26c9156021a",
       "file_id": "d0740e8f756dd1bb98a61b99",
       "feature": "call:Delivery.snapshot/1",
-      "start": 140,
-      "end": 140,
+      "start": 141,
+      "end": 141,
       "excerpt": "          Delivery.snapshot(pid)",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
-      "id": "a219a3bb8993b1d6718a7ad4",
+      "id": "cc0633620bc6558043eca29b",
       "symbol_id": "3f7b9570c100d26c9156021a",
       "file_id": "d0740e8f756dd1bb98a61b99",
       "feature": "call:Session.actions/1",
-      "start": 158,
-      "end": 158,
+      "start": 159,
+      "end": 159,
       "excerpt": "      Session.actions(session)",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
-      "id": "97275320ceba8243d8e5a445",
+      "id": "65f28a6a6b466b4ccc9dc9e2",
       "symbol_id": "3f7b9570c100d26c9156021a",
       "file_id": "d0740e8f756dd1bb98a61b99",
       "feature": "call:Enum.zip/1",
-      "start": 159,
-      "end": 159,
+      "start": 160,
+      "end": 160,
       "excerpt": "      |> Enum.zip(frames)",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
-      "id": "7f0e8a03a9a9b9b44a82f157",
+      "id": "72f536d269cc28d95bf41ebf",
       "symbol_id": "3f7b9570c100d26c9156021a",
       "file_id": "d0740e8f756dd1bb98a61b99",
       "feature": "call:Enum.with_index/1",
-      "start": 160,
-      "end": 160,
+      "start": 161,
+      "end": 161,
       "excerpt": "      |> Enum.with_index(1)",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
-      "id": "7ce2f2dbfe01f46921db5447",
+      "id": "98b692e4b4748aaa2de2b39f",
       "symbol_id": "3f7b9570c100d26c9156021a",
       "file_id": "d0740e8f756dd1bb98a61b99",
       "feature": "call:Enum.map_reduce/3",
-      "start": 161,
-      "end": 167,
+      "start": 162,
+      "end": 168,
       "excerpt": "      |> Enum.map_reduce(first.event_id, fn {{action, frame}, index}, parent ->\n        # Wait for the command reply before a separate call to the same owner.\n        # The reply's state is deliberately not used as the conformance oracle.\n        {:ok, _reply_state, fact} = command.(action)\n        comparison = sample(source, index, frame, probe, fact, parent)\n        {comparison, comparison.event_id}\n      end)",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
-      "id": "7aaca60a3866a6235fe8b070",
+      "id": "eb2edb8ab26a79e6584a1361",
       "symbol_id": "3f7b9570c100d26c9156021a",
       "file_id": "d0740e8f756dd1bb98a61b99",
       "feature": "call:Observe.emit/6",
-      "start": 178,
-      "end": 181,
+      "start": 179,
+      "end": 182,
       "excerpt": "          Observe.emit(source.mechanism, source.run, fact.node, fact.label, observed,\n            owner: source.owner,\n            causal_parents: List.wrap(parent)\n          ),",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
-      "id": "ed3bb3a3b3f3bcfde5645870",
+      "id": "3765aeb28870acf052294506",
       "symbol_id": "3f7b9570c100d26c9156021a",
       "file_id": "d0740e8f756dd1bb98a61b99",
       "feature": "call:List.wrap/1",
-      "start": 180,
-      "end": 180,
+      "start": 181,
+      "end": 181,
       "excerpt": "            causal_parents: List.wrap(parent)",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
-      "id": "b6ee0c2b1aedae9b75e947f8",
+      "id": "0195192181a1c0cb1f82e86b",
       "symbol_id": "3f7b9570c100d26c9156021a",
       "file_id": "d0740e8f756dd1bb98a61b99",
       "feature": "call:Comparison.compare/2",
-      "start": 184,
-      "end": 184,
+      "start": 185,
+      "end": 185,
       "excerpt": "    comparison = Comparison.compare(frame.state, observed)",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
-      "id": "496175ac29b4aa30368d404f",
+      "id": "793295103ca6e5dac5dd3182",
       "symbol_id": "3f7b9570c100d26c9156021a",
       "file_id": "d0740e8f756dd1bb98a61b99",
       "feature": "call:Map.merge/2",
-      "start": 186,
-      "end": 189,
+      "start": 187,
+      "end": 190,
       "excerpt": "    Map.merge(comparison, %{\n      index: index,\n      event_id: if(is_map(event), do: event.event_id, else: nil)\n    })",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
@@ -6931,7 +6931,7 @@
       "start": 3,
       "end": 3,
       "excerpt": "  alias Tax.Core.{Comparison, Session}",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
@@ -6942,7 +6942,7 @@
       "start": 5,
       "end": 5,
       "excerpt": "  alias Tax.Runtime.{Delivery, Experiments, Journal, Ledger, Observe}",
-      "sha256": "274445405eb5217372b1d2460868c67b4e84d3eacce3eacffaf41be0b1b830e6",
+      "sha256": "b8609c6eeca92702aeb6639a862793b4776391a1e743b8c8791579e0ce20cee4",
       "provenance": "lexical"
     },
     {
@@ -7908,7 +7908,7 @@
       "id": "06db466503a27f2812cfbc89",
       "symbol_id": "9a1ba46bfdaa1641817fe773",
       "mechanism": "supervisor",
-      "revision": "sha256:dd25ccb62df180c59ef09bcffa5264b39fd8df2c2a40a0f0f63118e542f32a74",
+      "revision": "sha256:29e4b8bf5bddbb678b3f79930343dfa4d79017091b2fb1aad0acac511765cf9d",
       "rule_version": "1.0.0",
       "matched": [
         "d323aa07aefbc86f1008bc20"
@@ -7927,7 +7927,7 @@
       "id": "dc793c010f64618e1a8f41f0",
       "symbol_id": "ca7648aca19578d5e5cc3c90",
       "mechanism": "delivery",
-      "revision": "sha256:dd25ccb62df180c59ef09bcffa5264b39fd8df2c2a40a0f0f63118e542f32a74",
+      "revision": "sha256:29e4b8bf5bddbb678b3f79930343dfa4d79017091b2fb1aad0acac511765cf9d",
       "rule_version": "1.0.0",
       "matched": [
         "4433b54115d6f777e00be9cc",
@@ -7947,7 +7947,7 @@
       "id": "b2b8ef5868c225c18215eebc",
       "symbol_id": "e4fbe31070ca102985775bc4",
       "mechanism": "supervisor",
-      "revision": "sha256:dd25ccb62df180c59ef09bcffa5264b39fd8df2c2a40a0f0f63118e542f32a74",
+      "revision": "sha256:29e4b8bf5bddbb678b3f79930343dfa4d79017091b2fb1aad0acac511765cf9d",
       "rule_version": "1.0.0",
       "matched": [
         "b17a32831c7b79b697962e09",
@@ -7966,7 +7966,7 @@
       "id": "39ec683665f5ff1df1cea629",
       "symbol_id": "e4fbe31070ca102985775bc4",
       "mechanism": "task",
-      "revision": "sha256:dd25ccb62df180c59ef09bcffa5264b39fd8df2c2a40a0f0f63118e542f32a74",
+      "revision": "sha256:29e4b8bf5bddbb678b3f79930343dfa4d79017091b2fb1aad0acac511765cf9d",
       "rule_version": "1.0.0",
       "matched": [
         "73a997f5b64711db408c5fd5"
@@ -7985,7 +7985,7 @@
       "id": "1dbc9c6effb6cfa963cab0ee",
       "symbol_id": "e4fbe31070ca102985775bc4",
       "mechanism": "registry",
-      "revision": "sha256:dd25ccb62df180c59ef09bcffa5264b39fd8df2c2a40a0f0f63118e542f32a74",
+      "revision": "sha256:29e4b8bf5bddbb678b3f79930343dfa4d79017091b2fb1aad0acac511765cf9d",
       "rule_version": "1.0.0",
       "matched": [
         "40e790059764916dfb2a1ea0",
@@ -8003,7 +8003,7 @@
       "id": "6d0c6d6b66e9a0a16b3f6a87",
       "symbol_id": "e4fbe31070ca102985775bc4",
       "mechanism": "pubsub",
-      "revision": "sha256:dd25ccb62df180c59ef09bcffa5264b39fd8df2c2a40a0f0f63118e542f32a74",
+      "revision": "sha256:29e4b8bf5bddbb678b3f79930343dfa4d79017091b2fb1aad0acac511765cf9d",
       "rule_version": "1.0.0",
       "matched": [
         "3fb2ab6786ed2773c5fdbce6",
@@ -8021,7 +8021,7 @@
       "id": "fffc820c159106548a19d8a5",
       "symbol_id": "bc7eea91b609bfb931b65346",
       "mechanism": "genserver",
-      "revision": "sha256:dd25ccb62df180c59ef09bcffa5264b39fd8df2c2a40a0f0f63118e542f32a74",
+      "revision": "sha256:29e4b8bf5bddbb678b3f79930343dfa4d79017091b2fb1aad0acac511765cf9d",
       "rule_version": "1.0.0",
       "matched": [
         "ca75082f143d16032977e4bc",
@@ -8040,7 +8040,7 @@
       "id": "6120ea3225deda8c031bec23",
       "symbol_id": "2b85aea7a1ecb4e0ca2d4658",
       "mechanism": "genserver",
-      "revision": "sha256:dd25ccb62df180c59ef09bcffa5264b39fd8df2c2a40a0f0f63118e542f32a74",
+      "revision": "sha256:29e4b8bf5bddbb678b3f79930343dfa4d79017091b2fb1aad0acac511765cf9d",
       "rule_version": "1.0.0",
       "matched": [
         "5d24485a0a804c29d19dc7ce",
@@ -8059,7 +8059,7 @@
       "id": "0458ebbd52299d5d747a9699",
       "symbol_id": "34bc46c54bae6ad0722b53b1",
       "mechanism": "task",
-      "revision": "sha256:dd25ccb62df180c59ef09bcffa5264b39fd8df2c2a40a0f0f63118e542f32a74",
+      "revision": "sha256:29e4b8bf5bddbb678b3f79930343dfa4d79017091b2fb1aad0acac511765cf9d",
       "rule_version": "1.0.0",
       "matched": [
         "a5b5f6191f54b7efde71a905"
