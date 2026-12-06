@@ -73,6 +73,7 @@ defmodule Tax.Core.Model do
   defp append_frame({:error, reason}, state, frames, _id) do
     frame = %{
       node: nil,
+      outcome: "rejected",
       label: "Invalid action: #{reason}",
       state: state,
       laws: %{},

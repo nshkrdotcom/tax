@@ -169,6 +169,10 @@ def main():
 
                 # Cancel and export the partial retained observation window.
                 run, _ = start(fixture, page)
+                action(page, 'select', 'admission')
+                expect(page.locator('.manifest .tag')).to_have_text('running')
+                expect(page.locator('.manifest-body > p > code').first).to_have_text(run)
+                expect(page.locator('[data-action=cancel]')).to_be_enabled()
                 action(page, 'cancel')
                 terminal(page, 'cancelled')
                 expect(page.locator('.step-note')).to_contain_text('external effects not inferred')

@@ -11,7 +11,14 @@ with sync_playwright() as p:
     errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
     if os.environ.get('TAX_PREVIEW_CONTENT') == '1':
         print('Content fallback only; file navigation is not verified.')
-        page.set_content((ROOT/'preview/index.html').read_text())
+        html=(ROOT/'preview/index.html').read_text()
+        if os.environ.get('TAX_SOURCE_RENDERER') == '1':
+            print('Synthetic renderer-only test using existing preview fixture boot; not model parity.')
+            start=html.index('<script>')+len('<script>')
+            end=html.index('\nconst cards = ',start)
+            renderer=(ROOT/'assets/js/workbench.mjs').read_text().replace('export function mountWorkbench','function mountWorkbench')
+            html=html[:start]+renderer+html[end:]
+        page.set_content(html)
     else:
         page.goto((ROOT/'preview/index.html').as_uri())
     page.wait_for_selector('.graph-node')

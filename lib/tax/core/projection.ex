@@ -14,6 +14,7 @@ defmodule Tax.Core.Projection do
       run: context.run,
       busy: not is_nil(context.task),
       status: context.status,
+      input_validation: Map.get(context, :input_validation),
       check: context.check,
       observation: context.observation,
       run_observation: Map.get(context, :run_observation, context.observation),

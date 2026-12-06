@@ -20,9 +20,36 @@ flowchart LR
   K2 -. human acceptance .-> K
 ```
 
-V1 includes `Tax.Knowledge.Extractor.features/1` and `Matcher.rank/1`. The extractor parses trusted local source through `Code.string_to_quoted` and `Macro.prewalk` without expanding macros or evaluating code. It extracts literal `use`, `@behaviour`, function-head and remote-call features. The matcher uses explicit feature sets, ranks by the fraction matched, and returns matched and missing facts with `status: candidate`. Score is feature coverage, not probability of correctness. It does not resolve aliases, imports, macros, dynamic dispatch, generated modules or semantic purity. Parsing may allocate atoms; **do not expose this extractor to untrusted browser input or remote source**. The CLI accepts an operator-chosen trusted local path and has a 256 KiB parser cap. Future untrusted indexing belongs in a short-lived isolated worker with resource limits.
+`Tax.Knowledge.Extractor.scan/1` parses trusted local source with
+`Code.string_to_quoted` and token metadata, never expanding macros or evaluating
+source. The module-scoped walker resolves ordinary literal aliases, grouped
+aliases and imports where unambiguous; local definitions shadow imports.
+Unknown or dynamic calls, branch/macro boundaries and parse failures are
+reported as diagnostics. Exact slices and SHA-256 hashes are recorded by the
+snapshot builder. `Matcher.rank/1` uses the same explicit rule sets for CLI and
+index. Scores are feature coverage, not correctness probabilities. Candidate
+reviews are revision-bound; changes to parser, rules or source invalidate them.
 
-The current UI navigates curated cards; it does not perform automatic source identification. `mix tax.match lib/tax/runtime/ledger.ex` demonstrates the start of a traditional discovery pipeline. No model API is required. A candidate with missing features stays a candidate. Source anchor hashes and exact snippets are stronger grounding than a model's plausible prose.
+`mix tax.match lib/tax/runtime/ledger.ex` and the AST index use the same parser.
+`python3 scripts/regenerate.py` produces the AST-backed index. Without BEAM,
+`--legacy-no-beam` is a named transitional lexical snapshot path, not a second
+semantic authority. The supplied discovery UI identifies that classification.
+The trusted boundary is 256 files, 256 KiB each, 8 MiB total, no symlinks;
+parsing can allocate atoms, so never accept hostile source or browser paths.
+
+To benchmark an independently labeled trusted checkout, label module/mechanism
+pairs before viewing predictions, save the exhaustive positive set and any
+unadjudicated exclusions, and run:
+
+```sh
+python3 scripts/discovery.py --root /path/to/otp-project --project otp-project --output /tmp/otp-index.json
+python3 scripts/check_discovery.py --root /path/to/otp-project --snapshot /tmp/otp-index.json --labels /tmp/otp-labels.json
+```
+
+The score reports explicit false positives/misses, precision, recall, review
+burden, and the snapshot revision. No second repository was supplied; the
+synthetic fixture score is not a real-repository benchmark. See the handoff
+for the labeling protocol and current evidence.
 
 ## Expansion: an engineering graph, not a vector store
 

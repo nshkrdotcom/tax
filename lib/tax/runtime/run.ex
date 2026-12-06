@@ -121,12 +121,14 @@ defmodule Tax.Runtime.Run do
       Ledger.start_link(capacity: if(session.inputs, do: session.inputs.capacity, else: 2))
 
     try do
-      result =
-        compare_steps(session, run, pid, fn action -> Ledger.command(pid, action) end, fn ->
-          Ledger.snapshot(pid)
-        end)
-
-      {{:ok, "Real GenServer commands completed; volatile state only"}, result}
+      compare_steps(
+        session,
+        run,
+        pid,
+        fn action -> Ledger.command(pid, action) end,
+        fn -> Ledger.snapshot(pid) end,
+        "Real GenServer commands completed; volatile state only"
+      )
     after
       GenServer.stop(pid)
     end
@@ -136,45 +138,73 @@ defmodule Tax.Runtime.Run do
     {:ok, pid} = Delivery.start_link()
 
     try do
-      result =
-        compare_steps(session, run, pid, fn action -> Delivery.command(pid, action) end, fn ->
-          Delivery.snapshot(pid)
-        end)
-
-      {{:ok, "Actual gen_statem calls completed; commit evidence was fixture input"}, result}
+      compare_steps(
+        session,
+        run,
+        pid,
+        fn action -> Delivery.command(pid, action) end,
+        fn -> Delivery.snapshot(pid) end,
+        "Actual gen_statem calls completed; commit evidence was fixture input"
+      )
     after
       :gen_statem.stop(pid)
     end
   end
 
-  defp compare_steps(session, run, pid, command, probe) do
+  @doc false
+  def compare_steps(session, run, pid, command, probe, message) do
     id = session.card["id"]
     [initial | frames] = session.frames
-
     source = %{mechanism: id, run: run, owner: pid}
     fact = %{node: initial.node, label: "Initial independent state probe"}
-    first = sample(source, 0, initial, probe, fact, nil)
+    first = sample(source, 0, initial, probe, fact, nil, "initial")
 
-    {rest, _} =
+    {result, reversed, _parent} =
       Session.actions(session)
       |> Enum.zip(frames)
       |> Enum.with_index(1)
-      |> Enum.map_reduce(first.event_id, fn {{action, frame}, index}, parent ->
-        # Wait for the command reply before a separate call to the same owner.
-        # The reply's state is deliberately not used as the conformance oracle.
-        {:ok, _reply_state, fact} = command.(action)
-        comparison = sample(source, index, frame, probe, fact, parent)
-        {comparison, comparison.event_id}
+      |> Enum.reduce_while({{:ok, message}, [first], first.event_id}, fn
+        {{action, frame}, index}, {result, acc, parent} ->
+          {outcome, fact} = reply_outcome(safe_command(command, action), frame)
+          comparison = sample(source, index, frame, probe, fact, parent, outcome)
+          next = [comparison | acc]
+
+          if outcome in ["accepted", "expected_rejection"] do
+            {:cont, {result, next, comparison.event_id}}
+          else
+            {:halt, {{:error, "Unexpected adapter command outcome"}, next, parent}}
+          end
       end)
 
-    [first | rest]
+    {result, Enum.reverse(reversed)}
   end
 
-  defp sample(source, index, frame, probe, fact, parent) do
+  defp reply_outcome({:ok, _, %{node: node, label: label} = fact}, %{node: node})
+       when is_binary(node) and is_binary(label),
+       do: {"accepted", fact}
+
+  defp reply_outcome({:ok, _, %{node: node, label: label} = fact}, _)
+       when is_binary(node) and is_binary(label),
+       do: {"unexpected_adapter_error", fact}
+
+  defp reply_outcome({:error, :invalid_action}, %{outcome: "rejected"}),
+    do: {"expected_rejection", nil}
+
+  defp reply_outcome(_, _), do: {"unexpected_adapter_error", nil}
+
+  defp safe_command(command, action) do
+    command.(action)
+  rescue
+    _ -> {:error, :adapter_exception}
+  catch
+    :exit, _ -> {:error, :adapter_exit}
+  end
+
+  defp sample(source, index, frame, probe, fact, parent, outcome) do
     observed = safe_probe(probe)
 
     event =
-      if is_map(observed),
+      if is_map(observed) and not is_nil(fact),
         do:
           Observe.emit(source.mechanism, source.run, fact.node, fact.label, observed,
             owner: source.owner,
@@ -186,12 +216,16 @@ defmodule Tax.Runtime.Run do
 
     Map.merge(comparison, %{
       index: index,
+      command_outcome: outcome,
+      sample_status: if(is_map(observed), do: "sampled", else: "unavailable"),
       event_id: if(is_map(event), do: event.event_id, else: nil)
     })
   end
 
   defp safe_probe(probe) do
     probe.()
+  rescue
+    _ -> nil
   catch
     :exit, _ -> nil
   end

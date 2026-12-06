@@ -14,6 +14,7 @@ defmodule Tax.Knowledge.Discovery do
   def view(reviews) do
     %{
       revision: @revision,
+      parser: @snapshot["parser"] || "lexical-v1",
       catalog_revision: @snapshot["catalog_revision"],
       stale: @snapshot["catalog_revision"] != Catalog.revision(),
       candidates: Enum.map(@snapshot["candidates"], &expand(&1, reviews)),

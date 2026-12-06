@@ -13,21 +13,23 @@ Tax is a local-first, evidence-aware engineering workbench for Elixir and OTP. I
 
 The name is a nod to the unavoidable tax of distributed systems: coordination, uncertainty, identity, state ownership, time, and recovery. Pay that cost explicitly. See where it enters the system and what guarantees it buys.
 
-## Status: local application closeout
+## Status: next workbench iteration
 
-The baseline `8a3cc32c8f3e33aff49eece19581fcc318c617bc` was verified locally
-on Elixir 1.20.5 / OTP 29, including the original live browser and restart
-checks. This closeout retains the resolved lock, curated laws, 14 cards,
-19 scenarios and 17 laws. It adds active-run fault regressions, independent
-run evidence accounting and keyboard/accessibility improvements. See
-[maintainer handoff](HANDOFF.md) for the current execution ledger and pending
-host gates; the offline tests are not substitutes for a real Phoenix session.
+This source delivery starts from `739de443f2aa2ce7eab90eb90b7d886694a8e7bb`.
+It retains the resolved lock, curated laws, 14 cards, 19 scenarios and 17 laws.
+The next iteration makes pulse transitions owner-serialized, makes rejection and
+sample availability independent, preserves active same-card sessions, and patches
+the shared DOM in place. AST discovery and reducer-backed preview export are
+implemented in source. The delivery environment lacked BEAM: the supplied index
+is explicitly `lexical-v1` and the historical preview remains byte-for-byte
+unchanged. Neither constitutes a new AST/reducer generation. See
+[maintainer handoff](HANDOFF.md) for executed checks and required host gates.
 
-Open `preview/index.html` directly for an offline interaction review. It uses
-exactly the shared renderer and illustrative fixture records, not the actual
-Elixir model or runtime. Graph, sequence and quorum views project the same
-catalog; observations are scoped and evidence gaps explicit. Discovery and
-assurance experiments are documented in [experiments](experiments/README.md).
+After full generation, open `preview/index.html` directly for offline interaction
+review: it embeds the same renderer and actual reducer-exported frame values,
+with illustrative provenance and no law verdicts or runtime controls. Until
+then the supplied preview is the historical illustrative fixture. Observations
+remain scoped; neither preview establishes actual runtime outcomes.
 
 ## Experience
 
@@ -113,9 +115,8 @@ After editing anchored source files, regenerate the catalog before compiling or 
 
 ```sh
 mix format
-python3 scripts/build_catalog.py
-python3 scripts/discovery.py --output priv/catalog/discovery.json
-python3 scripts/build_preview.py
+python3 scripts/regenerate.py
+python3 scripts/regenerate.py --check
 python3 scripts/verify_catalog.py
 mix compile --warnings-as-errors
 mix test
@@ -135,12 +136,16 @@ and `python3 -m playwright install chromium`.
 ```sh
 python3 scripts/verify_catalog.py
 python3 scripts/check_discovery.py
+python3 scripts/check_preview_parity.py
+python3 scripts/check_source.py
 python3 scripts/check_evidence.py
+python3 scripts/check_renderer.py
 python3 scripts/check_preview.py
 python3 scripts/check_workbench.py
 python3 scripts/check_cli.py
 # While mix phx.server is running:
 python3 scripts/check_live.py
+python3 scripts/check_live_interactions.py
 # Stop that server first: these scripts own port 4000.
 python3 scripts/check_live_restart.py
 python3 scripts/check_live_lifecycle.py
@@ -156,16 +161,21 @@ fault endpoint exists. See [validation](guides/11_validation.md).
 
 Select the Discovery inspector to see structural candidates and exact matched
 facts. Reviews are session-local and revision-bound; acceptance is not semantic
-proof. The index is a trusted developer-generated bounded lexical snapshot,
-not an arbitrary runtime filesystem browser or full AST analyzer. The existing
-`mix tax.match` still uses the AST feature extractor.
+proof. The index is a trusted developer-generated bounded source snapshot,
+not an arbitrary runtime filesystem browser. Full generation uses the same
+module-scoped AST extractor and rules as `mix tax.match`, with unresolved
+constructs reported rather than guessed. The supplied `lexical-v1` transition
+index remains usable but is not AST evidence. `regenerate.py --legacy-no-beam`
+is an explicit preservation-only mode and cannot downgrade a completed AST
+index.
 
 On a real run, use Export run or the CLI `--output NEW_FILE` to obtain a bounded
 manifest and its last server-published retained samples, even when the model or
 shared observe mode is selected. Completion describes the command outcome, not
 trace completeness. Cancel kills the local worker, not external effects. A
 10-second deadline or supervisor capacity failure releases the run slot.
-Navigating to another card/scenario abandons the selected run; export before
+Selecting the current card preserves the selected session, run, cursor and
+manifest. Navigating to another card/scenario abandons the selected run; export before
 navigating if you want to retain it. Disconnect disables controls until an
 authoritative reply or fresh mount. Journal replacement and eviction can latch
 an observation gap; a pinned lost event never becomes a different event.

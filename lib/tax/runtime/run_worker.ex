@@ -1,6 +1,11 @@
 defmodule Tax.Runtime.RunWorker do
   @moduledoc "Supervised run worker with a bounded lifetime tied to the LiveView owner."
 
+  # Pinned Task.Supervisor async raises a RuntimeError for max_children.
+  # Do not label unrelated RuntimeErrors as saturation.
+  def capacity_error?(%RuntimeError{message: message}),
+    do: String.contains?(message, "maximum number of tasks")
+
   def start(owner, fun) do
     Task.Supervisor.async_nolink(Tax.TaskSupervisor, fn ->
       worker = self()

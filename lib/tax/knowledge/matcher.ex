@@ -3,6 +3,11 @@ defmodule Tax.Knowledge.Matcher do
   @path Path.expand("../../../priv/catalog/rules.json", __DIR__)
   @external_resource @path
   @patterns @path |> File.read!() |> Jason.decode!() |> Map.fetch!("rules")
+  @call_signatures @patterns |> Enum.flat_map(& &1["required"]) |> MapSet.new()
+
+  def call_signature?(module, function, arity),
+    do: MapSet.member?(@call_signatures, "call:#{module}.#{function}/#{arity}")
+
   def rank(features) when is_list(features) do
     set = MapSet.new(features)
 

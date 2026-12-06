@@ -1,25 +1,20 @@
 defmodule Mix.Tasks.Tax.Match do
-  @moduledoc "Ranks known machinery against trusted local Elixir source syntax."
+  @moduledoc "Ranks known machinery against trusted local Elixir source syntax, by module."
   @shortdoc "Ranks known machinery against trusted local Elixir source syntax"
   use Mix.Task
-
   alias Tax.Knowledge.Extractor
-  alias Tax.Knowledge.Matcher
 
   @impl true
   def run([path]) do
-    Mix.Task.run("app.start")
+    Mix.Task.run("compile", ["--warnings-as-errors"])
 
-    case Extractor.features(File.read!(path)) do
-      {:ok, features} ->
-        Mix.shell().info(
-          Jason.encode!(%{features: features, candidates: Matcher.rank(features)},
-            pretty: true
-          )
-        )
-
-      {:error, reason} ->
-        Mix.raise("Extraction failed: #{inspect(reason)}")
+    with {:ok, %{type: :regular, size: size}} when size <= 262_144 <- File.lstat(path),
+         {:ok, source} <- File.read(path),
+         {:ok, result} <- Extractor.scan(source) do
+      Mix.shell().info(Jason.encode!(result, pretty: true))
+    else
+      {:error, reason} -> Mix.raise("Extraction failed: #{inspect(reason)}")
+      _ -> Mix.raise("Expected a bounded regular trusted local source file")
     end
   end
 

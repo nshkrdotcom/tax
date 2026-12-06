@@ -4,12 +4,12 @@
 
 A successful spike establishes a repeatable interaction and evidence pipeline, not comprehensive automatic understanding of Elixir. The primary demo uses Tax itself. The running ledger and gen_statem live in `lib/tax/runtime`, so the visualization refers to actual repository source. The endpoint, LiveView and journal are also first-class self-inspection cards. Curated descriptors are a temporary realization strategy; they are not a temporary visual contract.
 
-### Phase A — bootstrap and harden this repository
+### Phase A — bootstrap and harden this repository (historical roadmap)
 
-- Resolve dependency constraints, generate `mix.lock`, run formatter, regenerate source metadata, compile and run tests. Repair compiler, dependency or analyzer findings rather than weakening the laws. Verify the app under Elixir 1.20 / OTP 28. This is the blocking next task because the toolchain was not available here.
+- Preserve the resolved `mix.lock`, run formatter, regenerate source metadata, compile and run tests. Repair compiler, dependency or analyzer findings rather than weakening the laws. Verify the app under Elixir 1.20 / OTP 28. The historical baseline was verified; the current iteration needs the receiving-host gates in HANDOFF.md.
 - Verify actual LiveView hook behavior, disconnect/reconnect, multiple sessions, runtime task completion, journal restart and timer shutdown. Validate the included source snippets after formatting.
 - Compare a real command run against pure model frames where meaningful, using independent final-state queries. Document differences and observation gaps.
-- Add runtime stress and browser automation against the running endpoint; the supplied browser smoke suite covers only the standalone preview. Target interactive latency and memory budgets in the requirements supplement.
+- Add runtime stress and browser automation against the running endpoint; the repository now contains real endpoint and lifecycle suites as well as standalone smoke. Target interactive latency and memory budgets in the requirements supplement.
 
 ### Phase B — enrich the experience without changing semantics
 
@@ -33,7 +33,7 @@ Separate reusable template from project instance. Add goals/requirements/laws/wo
 2. Implement a pure `initial/0`, `step/2`, `laws/1` module if executable. Add it to the trusted registry in `Tax.Core.Model`. Use explicit immutable values. Write tests for normal behavior, invalid action, failure and negative predicate cases.
 3. If real execution is meaningful, implement the smallest adapter in `Tax.Runtime.Experiments`; use existing supervisors where possible. Add it to the allowlist. Bound time, input and resources. Report a sampled result; clean up the fixture. Do not make a new OTP process just to store a static descriptor.
 4. Add a curated card in `scripts/build_catalog.py` with stable IDs, semantic node descriptions, typed edges, scenarios, law records, assumptions, related IDs and exact source marker(s). Coordinates are presentation hints. Add model/adapter evidence mode correctly. Source markers are `# tax:source name`.
-5. Format, generate catalog and preview, verify source hashes, run tests and the browser smoke. The existing renderer should render it with no per-card JS. A truly new visual primitive belongs in the generic renderer registry.
+5. Format, run `python3 scripts/regenerate.py`, verify source hashes, run tests and the browser smoke. The existing renderer should render it with no per-card JS. A truly new visual primitive belongs in the generic renderer registry.
 6. Update `guides/10_catalog.md` and the acceptance matrix. If the law check is only a proof sketch, keep it not evaluated. If adding to a distributed model, state explicitly what is excluded.
 
 ## Tool/library decisions
@@ -51,4 +51,4 @@ Separate reusable template from project instance. Add goals/requirements/laws/wo
 | Python dev scripts | reproducible initial curated assets and browser smoke; no runtime Python |
 | ExTLA / Lean / ELK.js / SQLite | evaluate in later phases, not current dependencies |
 
-This choice minimizes system integration effort and maximizes investment in semantic/visual UX. It is not a claim that these are forever-optimal choices. The version constraints use recent stable Hex releases checked on 2026-12-05; lockfile solving and compatibility have not been verified. See the version/source record in `docs/design/05_references.md`.
+This choice minimizes system integration effort and maximizes investment in semantic/visual UX. It is not a claim that these are forever-optimal choices. The version constraints use recent stable Hex releases checked on 2026-12-05; the supplied lock was resolved at the historical baseline; this iteration has not rerun BEAM compatibility gates. See the version/source record in `docs/design/05_references.md`.

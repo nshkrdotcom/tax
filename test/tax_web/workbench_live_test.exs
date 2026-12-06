@@ -30,9 +30,20 @@ defmodule TaxWeb.WorkbenchLiveTest do
 
     inputs = %{"capacity" => 1, "actions" => [%{"op" => "acquire", "key" => "A"}]}
     render_hook(view, "tax", %{"action" => "configure", "inputs" => inputs})
-    assert_push_event(view, "tax:state", %{session: %{inputs: %{capacity: 1}}})
+
+    assert_push_event(view, "tax:state", %{
+      session: %{inputs: %{capacity: 1}},
+      input_validation: %{status: "accepted"}
+    })
+
     render_hook(view, "tax", %{"action" => "configure", "inputs" => %{inputs | "capacity" => 5}})
-    assert_push_event(view, "tax:state", %{session: %{inputs: %{capacity: 1}}, status: status})
+
+    assert_push_event(view, "tax:state", %{
+      session: %{inputs: %{capacity: 1}},
+      status: status,
+      input_validation: %{status: "rejected", message: status}
+    })
+
     assert status =~ "Capacity"
 
     render_hook(view, "tax", %{
@@ -43,6 +54,26 @@ defmodule TaxWeb.WorkbenchLiveTest do
       "note" => ""
     })
 
-    assert_push_event(view, "tax:state", %{status: "Invalid review or stale revision"})
+    assert_push_event(view, "tax:state", %{
+      status: "Invalid review or stale revision",
+      input_validation: %{status: "rejected"}
+    })
+
+    render_hook(view, "tax", %{"action" => "configure", "inputs" => inputs})
+    assert_push_event(view, "tax:state", %{input_validation: %{status: "accepted"}})
+  end
+
+  test "same-card selection and same-card patch preserve cursor and manifest" do
+    {:ok, view, _} = live(build_conn(), "/mechanisms/admission")
+    render_hook(view, "tax", %{"action" => "seek", "index" => 3})
+    assert_push_event(view, "tax:state", %{session: %{cursor: 3}})
+    render_hook(view, "tax", %{"action" => "run"})
+    assert_push_event(view, "tax:state", %{manifest: %{run_id: run}})
+    render_hook(view, "tax", %{"action" => "select", "id" => "admission"})
+    render_patch(view, "/mechanisms/admission")
+    assert_push_event(view, "tax:state", %{session: %{cursor: 3}, manifest: %{run_id: ^run}})
+    render_hook(view, "tax", %{"action" => "select", "id" => "raft"})
+    assert_patch(view, "/mechanisms/raft")
+    assert_push_event(view, "tax:state", %{session: %{cursor: 0}, manifest: nil})
   end
 end

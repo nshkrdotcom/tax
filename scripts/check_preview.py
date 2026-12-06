@@ -12,7 +12,7 @@ with sync_playwright() as p:
     assert page.locator('h1').inner_text()=='Bounded admission'
     assert page.locator('.graph-node.active .node-title').text_content()=='Capacity reached'
     page.screenshot(path='/tmp/tax-desktop.png',full_page=True)
-    page.locator('[data-action=next]').click(); assert 'Release A' in page.locator('.play-head h2').inner_text()
+    page.locator('[data-action=next]').click(); assert page.locator('.play-head h2').inner_text()=='Release is idempotent'
     page.locator('.graph-node[data-id=denied]').click(); assert page.locator('.inspector-header h2').inner_text()=='Capacity reached'
     assert page.locator('.graph-node.active .node-title').text_content()=='Released'
     page.locator('[data-action=return]').click(); assert page.locator('.inspector-header h2').inner_text()=='Released'
@@ -22,7 +22,7 @@ with sync_playwright() as p:
     page.locator('[data-action=scenario][data-id=identity]').click(); assert page.locator('.counter').inner_text().strip()=='1 / 5'
     page.locator('#tax-search').fill('raft'); assert page.locator('.nav-item').count()==1
     page.locator('.nav-item').click(); assert page.locator('h1').inner_text()=='Raft / election safety'
-    page.locator('[data-action=next]').click(); assert 'Start term 1' in page.locator('.play-head h2').inner_text()
+    page.locator('[data-action=next]').click(); assert page.locator('.play-head h2').inner_text()=='Higher term starts; old authority ends'
     page.locator('[data-action=mode][data-id=observe]').click(); assert 'Awaiting observations' in page.locator('.play-head h2').inner_text()
     page.locator('[data-action=mode][data-id=model]').click(); page.locator('#tax-search').fill('')
     for id in ['core','genserver','delivery','task','supervisor','registry','pubsub','journal','liveview','fence','raft','two-phase','paxos','admission']:

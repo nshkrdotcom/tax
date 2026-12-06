@@ -1,6 +1,6 @@
 defmodule Tax.Runtime.Experiments do
   @moduledoc "Allowlisted finite experiments on real local processes. Never evaluates source or shells."
-  alias Tax.Runtime.{Delivery, Ledger, Observe}
+  alias Tax.Runtime.{Delivery, Ledger, Observe, RunWorker}
   @runnable ~w(admission genserver delivery task supervisor registry pubsub)
   def runnable?(id), do: id in @runnable
 
@@ -42,18 +42,14 @@ defmodule Tax.Runtime.Experiments do
   # tax:source task
   def execute("task", run, _) do
     Observe.emit("task", run, "spawn", "Starting supervised local task")
-    task = Task.Supervisor.async(Tax.TaskSupervisor, fn -> Enum.sum(1..100) end)
-    Observe.emit("task", run, "working", "Task started; caller holds monitor reference")
-    result = Task.yield(task, 500) || Task.shutdown(task, :brutal_kill)
 
-    case result do
-      {:ok, 5050} ->
-        Observe.emit("task", run, "result", "Received task result", %{sum: 5050})
-        {:ok, "Task result observed"}
+    case start_nested_task() do
+      {:ok, task} ->
+        await_task(task, run)
 
-      _ ->
-        Observe.emit("task", run, "down", "Task did not return expected result")
-        {:error, "Task result unavailable"}
+      {:error, message} ->
+        Observe.emit("task", run, "down", "Nested task capacity unavailable")
+        {:error, message}
     end
   end
 
@@ -127,6 +123,30 @@ defmodule Tax.Runtime.Experiments do
 
   def execute(_, _, _), do: {:error, "No real adapter for this mechanism"}
 
+  defp start_nested_task do
+    {:ok, Task.Supervisor.async(Tax.TaskSupervisor, fn -> Enum.sum(1..100) end)}
+  rescue
+    error in RuntimeError ->
+      if RunWorker.capacity_error?(error),
+        do: {:error, "Experiment capacity unavailable for nested task"},
+        else: reraise(error, __STACKTRACE__)
+  end
+
+  defp await_task(task, run) do
+    Observe.emit("task", run, "working", "Task started; caller holds monitor reference")
+    result = Task.yield(task, 500) || Task.shutdown(task, :brutal_kill)
+
+    case result do
+      {:ok, 5050} ->
+        Observe.emit("task", run, "result", "Received task result", %{sum: 5050})
+        {:ok, "Task result observed"}
+
+      _ ->
+        Observe.emit("task", run, "down", "Task did not return expected result")
+        {:error, "Task result unavailable"}
+    end
+  end
+
   defp await_child(_, _, 0), do: :timeout
 
   defp await_child(sup, old, tries) do
@@ -142,17 +162,21 @@ defmodule Tax.Runtime.Experiments do
 
   # tax:source shared
   def pulse(run \\ Observe.run_id()) do
-    # Unique logical keys are unnecessary here: fixture command is idempotent.
-    {:ok, _, _} = Ledger.command(Ledger, %{"op" => "acquire", "key" => "shared"})
-    state = Ledger.snapshot(Ledger)
+    {owner, samples} = Ledger.pulse(Ledger, "pulse:" <> Observe.run_id())
 
     for id <- ["genserver", "admission"] do
-      Observe.emit(id, run, "held", "Shared application ledger sampled after acquire", state,
-        owner: Process.whereis(Ledger),
-        shared: true
-      )
+      Enum.reduce(samples, nil, fn {fact, state}, parent ->
+        event =
+          Observe.emit(id, run, fact.node, "Shared ledger pulse: " <> fact.label, state,
+            owner: owner,
+            shared: true,
+            causal_parents: List.wrap(parent)
+          )
+
+        if is_map(event), do: event.event_id, else: nil
+      end)
     end
 
-    {:ok, "Shared lab command completed"}
+    {:ok, "Shared lab pulse completed; no permit retained by pulse"}
   end
 end

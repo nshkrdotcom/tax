@@ -18,6 +18,8 @@ mix setup
 MIX_ENV=test mix deps.get
 python3 -m pip install -r scripts/requirements-dev.txt
 python3 -m playwright install chromium
+mix format
+python3 scripts/regenerate.py
 mix format --check-formatted
 mix check
 mix docs --warnings-as-errors
@@ -25,12 +27,14 @@ mix assets.build
 ```
 
 `mix check` uses the test environment by default. If a formatter check fails,
-run `mix format`, then regenerate all three source resources and recompile:
+run `mix format`, regenerate all derived resources and recompile:
 
 ```sh
-python3 scripts/build_catalog.py
-python3 scripts/discovery.py --output priv/catalog/discovery.json
-python3 scripts/build_preview.py
+python3 scripts/regenerate.py
+python3 scripts/regenerate.py --check
+python3 scripts/check_source.py
+python3 scripts/check_preview_parity.py
+python3 scripts/check_renderer.py
 python3 scripts/verify_catalog.py
 python3 scripts/check_discovery.py
 python3 scripts/check_evidence.py
@@ -39,7 +43,8 @@ python3 scripts/check_workbench.py
 python3 scripts/check_cli.py
 ```
 
-Run `mix phx.server` in a separate terminal for `python3 scripts/check_live.py`.
+Run `mix phx.server` in a separate terminal for `python3 scripts/check_live.py`
+and `python3 scripts/check_live_interactions.py`.
 Stop it before running `python3 scripts/check_live_restart.py` and
 `python3 scripts/check_live_lifecycle.py`; each owns port 4000 and starts a real
 endpoint using the stdin-controlled fixture. `TAX_CHROMIUM` may specify a local
@@ -52,6 +57,11 @@ synthetic test or change laws to make tests pass.
 
 | File | Acceptance |
 |---|---|
+| `test/tax/next_correctness_test.exs` | Owner-serialized pulses, late Raft conflict, independent rejection/probe, nested capacity |
+| `test/tax/extractor_test.exs` | Scoped AST, aliases/imports, multiple modules, diagnostics and ranges |
+| `test/tax/preview_test.exs` | Reducer frame parity, invalid actions, authored walkthroughs |
+| `scripts/check_renderer.py` | Current shared renderer: native slider drag across eviction, selection and draft/focus |
+| `scripts/check_live_interactions.py` | Actual heartbeat selection, native drag, rejected draft, correction and same-card navigation |
 | `test/tax/core_test.exs` | Pure laws, state bounds and curated models |
 | `test/tax/catalog_test.exs` | Catalog, source anchors and matching |
 | `test/tax/runtime_test.exs` | Actual adapters, independent ledger probe, journal retention and epoch |

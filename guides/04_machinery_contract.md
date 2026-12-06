@@ -38,7 +38,7 @@ The spike uses one immutable JSON bundle (`priv/catalog/machinery.json`) built b
 | Law | `id,title,formula,assumptions,derivation,scope` | Mathematical or engineering statement with premises and status envelope. Only registered executable predicates receive per-frame booleans. |
 | Source | `id,path,start,end,sha256,excerpt,url,revision` | Exact bundled excerpt, hash of file bytes, line range, proposed GitHub branch. `url` is not an established live link. |
 
-The `preview_node` and `preview_label` keys of executable actions are **offline fixture hints**, not the execution mapping; the model adapter computes its own node and fact. The preview is generated from the same descriptor and explicitly marks every frame illustrative. The source bundle holds no credentials or user payloads.
+The `preview_node` and `preview_label` keys are historical descriptor hints, not the execution mapping. `Tax.Core.Preview` exports `Model.frames/2` directly, retaining authored walkthroughs and reducer values/labels/errors while stripping law verdicts and causal parents and marking every frame illustrative. The standalone builder requires the revision-matched export. The source bundle holds no credentials or user payloads.
 
 ## Graph semantics and layout
 

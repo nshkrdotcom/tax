@@ -14,6 +14,7 @@ DIVIDER = "=" * 72
 GENERATED = {
     "MANIFEST.json",
     "preview/index.html",
+    "preview/frames.json",
     "priv/catalog/discovery.json",
     "priv/catalog/machinery.json",
     "priv/static/assets/tax.svg",

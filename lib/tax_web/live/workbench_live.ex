@@ -19,6 +19,7 @@ defmodule TaxWeb.WorkbenchLive do
         manifest: nil,
         reviews: %{},
         status: "Ready",
+        input_validation: nil,
         check: nil,
         observation: empty_observation(),
         run_observation: empty_observation(),
@@ -52,8 +53,15 @@ defmodule TaxWeb.WorkbenchLive do
   # tax:source liveview
   def handle_event("tax", %{"action" => "select", "id" => id}, socket) do
     case Catalog.get(id) do
-      nil -> {:noreply, socket}
-      card -> {:noreply, push_patch(socket, to: "/mechanisms/" <> card["id"])}
+      nil ->
+        {:noreply, socket}
+
+      card ->
+        if card["id"] == socket.assigns.session.card["id"] do
+          {:noreply, socket}
+        else
+          {:noreply, push_patch(socket, to: "/mechanisms/" <> card["id"])}
+        end
     end
   end
 
@@ -65,7 +73,11 @@ defmodule TaxWeb.WorkbenchLive do
         {:noreply, socket}
 
       scenario ->
-        {:noreply, socket |> choose_session(Session.select(card, scenario)) |> publish()}
+        if id == socket.assigns.session.scenario and is_nil(socket.assigns.session.inputs) do
+          {:noreply, socket}
+        else
+          {:noreply, socket |> choose_session(Session.select(card, scenario)) |> publish()}
+        end
     end
   end
 
@@ -104,9 +116,23 @@ defmodule TaxWeb.WorkbenchLive do
   end
 
   def handle_event("tax", %{"action" => "configure", "inputs" => inputs}, socket) do
+    attempt = System.unique_integer([:positive, :monotonic])
+
     case Session.configure(socket.assigns.session, inputs) do
-      {:ok, session} -> {:noreply, socket |> choose_session(session) |> publish()}
-      {:error, reason} -> {:noreply, assign(socket, status: reason) |> publish()}
+      {:ok, session} ->
+        {:noreply,
+         socket
+         |> choose_session(session)
+         |> assign(input_validation: %{status: "accepted", attempt: attempt})
+         |> publish()}
+
+      {:error, reason} ->
+        {:noreply,
+         assign(socket,
+           status: reason,
+           input_validation: %{status: "rejected", message: reason, attempt: attempt}
+         )
+         |> publish()}
     end
   end
 
@@ -229,8 +255,13 @@ defmodule TaxWeb.WorkbenchLive do
       deadline = Process.send_after(self(), {:run_timeout, task.ref}, 10_000)
       assign(socket, task: task, deadline: deadline, status: "Experiment running") |> publish()
     rescue
-      _ in RuntimeError ->
-        finish_work(socket, "failed", "Experiment capacity unavailable", []) |> publish()
+      error in RuntimeError ->
+        message =
+          if RunWorker.capacity_error?(error),
+            do: "Experiment capacity unavailable",
+            else: "Experiment worker could not start"
+
+        finish_work(socket, "failed", message, []) |> publish()
     catch
       :exit, _ ->
         finish_work(socket, "failed", "Experiment supervisor unavailable", []) |> publish()
@@ -253,7 +284,11 @@ defmodule TaxWeb.WorkbenchLive do
     finish_work(socket, "cancelled", "Cancelled locally; external effects not inferred", [])
   end
 
-  defp choose(socket, card), do: choose_session(socket, Session.new(card))
+  defp choose(socket, card) do
+    if socket.assigns.session.card["id"] == card["id"],
+      do: socket,
+      else: choose_session(socket, Session.new(card))
+  end
 
   defp choose_session(socket, session) do
     socket
@@ -264,6 +299,7 @@ defmodule TaxWeb.WorkbenchLive do
       run: nil,
       manifest: nil,
       status: "Ready",
+      input_validation: nil,
       check: nil,
       observation: empty_observation(),
       run_observation: empty_observation()
@@ -337,6 +373,7 @@ defmodule TaxWeb.WorkbenchLive do
           :run,
           :task,
           :status,
+          :input_validation,
           :observation,
           :run_observation,
           :live_id,

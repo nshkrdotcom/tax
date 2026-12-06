@@ -13,6 +13,11 @@ defmodule Tax.Runtime.Ledger do
   end
 
   def command(pid, action), do: GenServer.call(pid, {:command, action}, 1_000)
+
+  def pulse(pid, key) when is_binary(key) and byte_size(key) in 1..64,
+    do: GenServer.call(pid, {:pulse, key}, 1_000)
+
+  def pulse(_, _), do: {:error, :invalid_action}
   def snapshot(pid), do: GenServer.call(pid, :snapshot, 1_000)
 
   @impl true
@@ -28,6 +33,22 @@ defmodule Tax.Runtime.Ledger do
       {:ok, next, fact} -> {:reply, {:ok, next, fact}, %{state | model: next}}
       error -> {:reply, error, state}
     end
+  end
+
+  # A single owner callback owns both transitions. Even if the caller dies,
+  # the acquired permit cannot survive this operation or release another key.
+  def handle_call({:pulse, key}, _from, state) do
+    {:ok, acquired, fact} = Admission.step(state.model, %{"op" => "acquire", "key" => key})
+
+    {next, samples} =
+      if fact.node == "held" do
+        {:ok, released, release} = Admission.step(acquired, %{"op" => "release", "key" => key})
+        {released, [{fact, acquired}, {release, released}]}
+      else
+        {acquired, [{fact, acquired}]}
+      end
+
+    {:reply, {self(), samples}, %{state | model: next}}
   end
 
   def handle_call(:snapshot, _from, state), do: {:reply, state.model, state}

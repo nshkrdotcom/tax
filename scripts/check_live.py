@@ -164,7 +164,7 @@ def main():
             assert len(bundle['observation']['events']) == count + 1
             assert not manifest['observation_gap']
         click(primary, "tab", "discovery")
-        expect(primary.locator(".inspector-content")).to_contain_text("lexical evidence")
+        expect(primary.locator(".inspector-content")).to_contain_text("evidence, not proof")
         primary.locator(".candidate-list button").first.click()
         primary.locator("#tax-review-note").fill("Local acceptance review")
         click(primary, "review", "refined")

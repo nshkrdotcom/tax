@@ -46,7 +46,10 @@ defmodule Tax.Runtime.Observe do
   defp append(mechanism, run_id, node, label, fields, opts) do
     :telemetry.execute([:tax, :observation], %{count: 1}, %{mechanism: mechanism})
     card = Catalog.get(mechanism)
-    anchor_id = anchor(mechanism, run_id)
+
+    anchor_id =
+      if Keyword.get(opts, :shared, false), do: "shared", else: anchor(mechanism, run_id)
+
     source = Enum.find(card["sources"], &(&1["id"] == anchor_id))
     owner = Keyword.get(opts, :owner, self())
 

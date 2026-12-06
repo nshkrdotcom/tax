@@ -25,7 +25,11 @@ The endpoint binds `127.0.0.1:4000`. The development and test secrets are delibe
 | Live observation poll | 1 s per session; journal reads only for observation or a selected run | overhead scales with sessions; optimize only after measurement |
 | Model explorer UI | depth 4, 512 states | finite command alphabet; state cap yields inconclusive |
 | CLI explorer | depth ≤ 6, state cap 2,000 | not exhaustive over arbitrary inputs |
-| Local AST source | 256 KiB parser input | file read precedes parser size check; trusted operator only |
+| Local AST source | 256 KiB parser input | regular file checked before bounded read; trusted operator only |
+
+The shared pulse is one bounded ledger-owner callback and never releases a key
+it did not acquire. Two competing callers cannot interleave their pulse state
+transitions. The snapshot index caps total bytes and files and rejects symlinks.
 
 A `GenServer.call` may block the caller and a timeout does not cancel server work. Journal append is synchronous at a bounded fixture rate, chosen for simplicity. On collector failure, observation submission returns an unavailable error; application state is not rolled back merely because instrumentation failed. The journal is volatile; restart creates new epoch and loses history. Do not treat journal success as a durable acceptance boundary. The task monitor detects absence of a result, not absence of effects.
 

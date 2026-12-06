@@ -1,5 +1,10 @@
 defmodule Tax.Core.Paxos do
-  @moduledoc "Single-decree abstract ballot model: fixed 3 acceptors, atomic phase operations."
+  @moduledoc """
+  Single-decree abstract ballot model: fixed 3 acceptors, atomic phase operations.
+  Prepare installs the current ballot on its entire quorum. Accept cannot be
+  preempted in reachable states: the defensive promise check only rejects
+  inconsistent externally supplied states. Interleaved proposers are not modeled.
+  """
   @ids ["A", "B", "C"]
   def initial,
     do: %{promises: %{}, accepted: %{}, ballot: 0, quorum: [], proposal: nil, chosen: []}

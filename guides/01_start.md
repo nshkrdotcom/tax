@@ -4,7 +4,7 @@ Tax is a spike for **machinery-oriented comprehension**: a developer should be a
 
 ## Two ways to evaluate it
 
-1. **Immediate UX evaluation:** open `preview/index.html`. It bundles the production-intended renderer, logo, CSS, catalog and fixture data. It works without an Elixir installation or network access. The top bar says `OFFLINE PREVIEW`. Runtime actions are disabled; illustrative frames and their labels are not results from the BEAM. The preview is intentionally unable to report any passed law.
+1. **Immediate UX evaluation:** open `preview/index.html`. It bundles the production-intended renderer, logo, CSS, catalog and fixture data. It works without an Elixir installation or network access. The top bar says `OFFLINE PREVIEW`. Runtime actions are disabled. After full regeneration, illustrative frames use exact reducer values; they are not runtime observations. The supplied historical preview is preserved until BEAM is available. The preview is intentionally unable to report any passed law.
 2. **Run the local workbench:** install Elixir 1.20+ (within 1.x) and compatible OTP; the recommended development matrix is OTP 28 and Elixir 1.20.5. From the root of this repository:
 
 ```sh
@@ -15,11 +15,10 @@ iex -S mix phx.server
 ```
 
 Open `http://127.0.0.1:4000`. The committed lock and generated catalog, discovery
-index and offline preview are supplied; clean setup does not require editing or
-regenerating them. The baseline was verified locally on OTP 29. Run the current
+index and historical offline preview are supplied. This iteration requires
+full AST and reducer generation on the receiving host. Run the current
 [validation sequence](11_validation.md) after source changes. If formatting or
-editing changes anchored code, regenerate all three generated files before
-compiling and running source checks.
+editing changes anchored code, run `mix format` and `python3 scripts/regenerate.py` before running source checks.
 
 ## A deliberate five-minute demonstration
 

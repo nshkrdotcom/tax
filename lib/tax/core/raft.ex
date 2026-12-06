@@ -28,14 +28,14 @@ defmodule Tax.Core.Raft do
       term = Integer.to_string(s.term)
 
       cond do
+        Map.has_key?(s.votes, from) and s.votes[from] != to ->
+          {:ok, s, %{node: "split", label: "#{from} already voted for #{s.votes[from]}"}}
+
         count >= 2 ->
           leaders = Map.update(s.leaders, term, [to], &Enum.uniq([to | &1]))
 
           {:ok, %{s | votes: votes, leaders: leaders},
            %{node: "leader", label: "#{to} has majority in term #{term}"}}
-
-        Map.has_key?(s.votes, from) and s.votes[from] != to ->
-          {:ok, s, %{node: "split", label: "#{from} already voted for #{s.votes[from]}"}}
 
         true ->
           {:ok, %{s | votes: votes}, %{node: "candidate", label: "Vote recorded; no majority"}}
