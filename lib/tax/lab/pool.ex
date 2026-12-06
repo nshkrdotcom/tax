@@ -2,6 +2,7 @@ defmodule Tax.Lab.Pool do
   @moduledoc "Actual permit ownership, monitored independently of worker timeout or belief."
   use GenServer
   alias Tax.Atlas.Capture
+  alias Tax.Runtime.Observe
   def start_link(run), do: GenServer.start_link(__MODULE__, run, name: __MODULE__)
   def snapshot, do: GenServer.call(__MODULE__, :snapshot, 250)
   def acquire(attempt, pid), do: GenServer.call(__MODULE__, {:acquire, attempt, pid}, 500)
@@ -39,7 +40,7 @@ defmodule Tax.Lab.Pool do
               Map.put(s.held, id, %{
                 pid: pid,
                 ref: Process.monitor(pid),
-                owner: Tax.Runtime.Observe.incarnation(pid)
+                owner: Observe.incarnation(pid)
               })
         }
 

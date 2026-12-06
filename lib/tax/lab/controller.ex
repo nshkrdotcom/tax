@@ -62,41 +62,75 @@ defmodule Tax.Lab.Controller do
            "schema_version" => "1.0.0",
            "command_id" => id,
            "expected_context" => context,
-           "target" => %{"logical_id" => target, "expected_incarnation_id" => incarnation},
+           "target" => %{"logical_id" => target, "expected_incarnation_id" => _},
            "name" => name,
            "args" => args
          } = request,
          s
        )
        when is_binary(id) and byte_size(id) in 1..64 and is_map(args) and is_map(context) do
+    pid = target_pid(target)
+
+    case validate_request(request, target, pid, s) do
+      :ok -> execute_validated(id, name, target, args, pid, s)
+      error -> {error, s}
+    end
+  end
+
+  defp execute(_, s), do: {{:error, :invalid_request}, s}
+
+  defp validate_request(request, target, pid, s) do
+    %{
+      "command_id" => id,
+      "expected_context" => context,
+      "target" => %{"expected_incarnation_id" => incarnation},
+      "name" => name,
+      "args" => args
+    } = request
+
     capability =
       Enum.find(
         Descriptor.document()["capabilities"],
         &(&1["id"] == name and target in &1["targets"])
       )
 
-    pid = target_pid(target)
-
     cond do
       is_nil(capability) ->
-        {{:error, :unsupported_command}, s}
+        {:error, :unsupported_command}
 
-      context["vm_id"] != Observe.vm_id() or
-        context["descriptor_revision"] != Descriptor.revision() or context["run_id"] != s.run_id ->
-        {{:error, :stale_context}, s}
+      not current_context?(context, s.run_id) ->
+        {:error, :stale_context}
 
-      not is_pid(pid) or incarnation != Observe.incarnation(pid) ->
-        {{:error, :stale_incarnation}, s}
+      not current_incarnation?(pid, incarnation) ->
+        {:error, :stale_incarnation}
 
       Enum.any?(s.commands, &(&1.command_id == id)) ->
-        {{:error, :duplicate_command}, s}
+        {:error, :duplicate_command}
 
       not valid_args?(args, capability["args"]) ->
-        {{:error, :invalid_arguments}, s}
+        {:error, :invalid_arguments}
 
-      capability["confirmation"] and request["confirmed"] != true ->
-        {{:error, :confirmation_required}, s}
+      confirmation_missing?(capability, request) ->
+        {:error, :confirmation_required}
 
+      true ->
+        :ok
+    end
+  end
+
+  defp current_context?(context, run_id),
+    do:
+      context["vm_id"] == Observe.vm_id() and
+        context["descriptor_revision"] == Descriptor.revision() and context["run_id"] == run_id
+
+  defp current_incarnation?(pid, incarnation),
+    do: is_pid(pid) and incarnation == Observe.incarnation(pid)
+
+  defp confirmation_missing?(capability, request),
+    do: capability["confirmation"] and request["confirmed"] != true
+
+  defp execute_validated(id, name, target, args, pid, s) do
+    cond do
       s.script && s.script.status == "running" && name not in ["cancel_scenario", "reset_lab"] ->
         {{:error, :scenario_active}, s}
 
@@ -107,52 +141,49 @@ defmodule Tax.Lab.Controller do
         {{:error, :run_unavailable}, block(s)}
 
       true ->
-        report(s, "command_accepted", %{command_id: id, name: name, target: target})
-        {outcome, next} = dispatch(name, target, args, s, pid)
-
-        status =
-          case outcome do
-            :ok -> "observed"
-            {:error, :outcome_unknown} -> "unknown"
-            _ -> "rejected"
-          end
-
-        detail =
-          case outcome do
-            :ok -> "accepted operation completed; inspect owner evidence"
-            {:error, reason} -> to_string(reason)
-          end
-
-        record = %{command_id: id, name: name, target: target, status: status, detail: detail}
-        next = %{next | commands: Enum.take([record | next.commands], 64)}
-        report(next, "command_" <> status, record)
-        {outcome, next}
+        record_command(id, name, target, args, pid, s)
     end
   end
 
-  defp execute(_, s), do: {{:error, :invalid_request}, s}
+  defp record_command(id, name, target, args, pid, s) do
+    report(s, "command_accepted", %{command_id: id, name: name, target: target})
+    {outcome, next} = dispatch(name, target, args, s, pid)
+
+    status =
+      case outcome do
+        :ok -> "observed"
+        {:error, :outcome_unknown} -> "unknown"
+        _ -> "rejected"
+      end
+
+    detail =
+      case outcome do
+        :ok -> "accepted operation completed; inspect owner evidence"
+        {:error, reason} -> to_string(reason)
+      end
+
+    record = %{command_id: id, name: name, target: target, status: status, detail: detail}
+    next = %{next | commands: Enum.take([record | next.commands], 64)}
+    report(next, "command_" <> status, record)
+    {outcome, next}
+  end
 
   defp valid_args?(args, schema) do
     MapSet.new(Map.keys(args)) == MapSet.new(Map.keys(schema)) and
-      Enum.all?(schema, fn {key, spec} ->
-        v = args[key]
-
-        case spec["type"] do
-          "enum" ->
-            v in spec["values"]
-
-          "integer" ->
-            is_integer(v) and v >= spec["min"] and v <= spec["max"]
-
-          "string" ->
-            is_binary(v) and String.valid?(v) and byte_size(v) in 1..spec["max"] and
-              not String.contains?(v, <<0>>)
-
-          _ ->
-            false
-        end
-      end)
+      Enum.all?(schema, fn {key, spec} -> valid_arg?(args[key], spec) end)
   end
+
+  defp valid_arg?(value, %{"type" => "enum", "values" => values}), do: value in values
+
+  defp valid_arg?(value, %{"type" => "integer", "min" => min, "max" => max}),
+    do: is_integer(value) and value >= min and value <= max
+
+  defp valid_arg?(value, %{"type" => "string", "max" => max}),
+    do:
+      is_binary(value) and String.valid?(value) and byte_size(value) in 1..max and
+        not String.contains?(value, <<0>>)
+
+  defp valid_arg?(_, _), do: false
 
   defp dispatch(name, target, args, s, pid) do
     cond do
@@ -405,36 +436,39 @@ defmodule Tax.Lab.Controller do
 
       case Pool.acquire(attempt, pid) do
         :ok ->
-          old = Store.snapshot().records[job]
-          epoch = if old, do: old.epoch, else: 0
-
-          result =
-            with {:ok, record} <-
-                   Store.activate(job, epoch, attempt, Observe.incarnation(pid), payload),
-                 :ok <- Worker.grant(pid, record),
-                 do: :ok
-
-          case result do
-            :ok ->
-              next =
-                update_in(
-                  s.jobs[job],
-                  &Map.merge(&1, %{status: "admitted", attempt_id: attempt, worker_id: worker})
-                )
-
-              report(next, "job_admitted", %{job_id: job, worker_id: worker, attempt_id: attempt})
-              {:ok, next}
-
-            error ->
-              Pool.release(attempt, pid)
-              {error, s}
-          end
+          activate_grant(s, job, worker, pid, attempt, payload)
 
         error ->
           {error, s}
       end
     else
       _ -> {{:error, :worker_or_job_unavailable}, s}
+    end
+  end
+
+  defp activate_grant(s, job, worker, pid, attempt, payload) do
+    old = Store.snapshot().records[job]
+    epoch = if old, do: old.epoch, else: 0
+
+    result =
+      with {:ok, record} <-
+             Store.activate(job, epoch, attempt, Observe.incarnation(pid), payload),
+           do: Worker.grant(pid, record)
+
+    case result do
+      :ok ->
+        next =
+          update_in(
+            s.jobs[job],
+            &Map.merge(&1, %{status: "admitted", attempt_id: attempt, worker_id: worker})
+          )
+
+        report(next, "job_admitted", %{job_id: job, worker_id: worker, attempt_id: attempt})
+        {:ok, next}
+
+      error ->
+        Pool.release(attempt, pid)
+        {error, s}
     end
   end
 
@@ -449,62 +483,66 @@ defmodule Tax.Lab.Controller do
       before = Store.snapshot() |> Map.drop([:profile, :write_gate])
 
       with :ok <- Store.gate(false), :ok <- Channel.prepare_restart(old) do
-        report(s, "store_restart_expected", %{
-          incarnation_id: Observe.incarnation(old),
-          record_version: before.record_version
-        })
-
-        {ref, _} = Enum.find(s.monitors, fn {_, {name, pid}} -> name == Store and pid == old end)
-        Process.demonitor(ref, [:flush])
-        monitor = Process.monitor(old)
-        Process.exit(old, :kill)
-
-        receive do
-          {:DOWN, ^monitor, :process, ^old, _} -> :ok
-        after
-          500 ->
-            Process.demonitor(monitor, [:flush])
-            exit(:restart_timeout)
-        end
-
-        replacement = wait_replacement(old, System.monotonic_time(:millisecond) + 1_500)
-        after_state = Store.snapshot() |> Map.drop([:profile, :write_gate])
-
-        next = %{
-          s
-          | monitors:
-              s.monitors
-              |> Map.delete(ref)
-              |> Map.put(Process.monitor(replacement), {Store, replacement})
-        }
-
-        if s.profile == "synced-file" and after_state == before and
-             Storage.read(s.storage, s.run_id) == {:ok, before} do
-          :ok = Channel.attach_store(replacement)
-          :ok = Store.gate(true)
-
-          report(next, "store_reopened", %{
-            incarnation_id: Observe.incarnation(replacement),
-            record_version: after_state.record_version,
-            independent_match: true
-          })
-
-          {:ok, next}
-        else
-          report(next, "store_replacement_blocked", %{
-            incarnation_id: Observe.incarnation(replacement),
-            record_version: after_state.record_version,
-            previous_version: before.record_version,
-            profile: s.profile
-          })
-
-          {{:error, :reset_required}, block(next)}
-        end
+        replace_store(s, old, before)
       else
         _ -> {{:error, :restart_unavailable}, block(s)}
       end
     else
       {{:error, :quiescent_barrier_required}, s}
+    end
+  end
+
+  defp replace_store(s, old, before) do
+    report(s, "store_restart_expected", %{
+      incarnation_id: Observe.incarnation(old),
+      record_version: before.record_version
+    })
+
+    {ref, _} = Enum.find(s.monitors, fn {_, {name, pid}} -> name == Store and pid == old end)
+    Process.demonitor(ref, [:flush])
+    monitor = Process.monitor(old)
+    Process.exit(old, :kill)
+
+    receive do
+      {:DOWN, ^monitor, :process, ^old, _} -> :ok
+    after
+      500 ->
+        Process.demonitor(monitor, [:flush])
+        exit(:restart_timeout)
+    end
+
+    replacement = wait_replacement(old, System.monotonic_time(:millisecond) + 1_500)
+    after_state = Store.snapshot() |> Map.drop([:profile, :write_gate])
+
+    next = %{
+      s
+      | monitors:
+          s.monitors
+          |> Map.delete(ref)
+          |> Map.put(Process.monitor(replacement), {Store, replacement})
+    }
+
+    if s.profile == "synced-file" and after_state == before and
+         Storage.read(s.storage, s.run_id) == {:ok, before} do
+      :ok = Channel.attach_store(replacement)
+      :ok = Store.gate(true)
+
+      report(next, "store_reopened", %{
+        incarnation_id: Observe.incarnation(replacement),
+        record_version: after_state.record_version,
+        independent_match: true
+      })
+
+      {:ok, next}
+    else
+      report(next, "store_replacement_blocked", %{
+        incarnation_id: Observe.incarnation(replacement),
+        record_version: after_state.record_version,
+        previous_version: before.record_version,
+        profile: s.profile
+      })
+
+      {{:error, :reset_required}, block(next)}
     end
   end
 
@@ -621,47 +659,45 @@ defmodule Tax.Lab.Controller do
         scenario_failed(s, "Barrier deadline exceeded")
 
       true ->
-        case Enum.at(script.plan, script.step).action do
-          {:barrier, name} ->
-            {ok, observed} = Scenarios.barrier(name, script.previous)
-
-            if ok do
-              advance(s, observed)
-            else
-              next = %{s | script: %{script | observed: observed}}
-              schedule(next, 25)
-              next
-            end
-
-          :release_held ->
-            case Channel.snapshot().held do
-              [%{message_id: id}] ->
-                scenario_command(
-                  s,
-                  "release_held_request",
-                  "lab.channel",
-                  %{"message_id" => id},
-                  false
-                )
-
-              _ ->
-                scenario_failed(s, "Expected exactly one held envelope")
-            end
-
-          :crash_worker ->
-            next = %{s | script: %{script | previous: Scenarios.current_inc("a")}}
-            scenario_command(next, "crash_worker", "lab.worker-a", %{}, false)
-
-          {:command, name, target, args} ->
-            scenario_command(s, name, target, args, false)
-
-          {:reject, name, target, args} ->
-            scenario_command(s, name, target, args, true)
-        end
+        scenario_action(s, Enum.at(script.plan, script.step).action)
     end
   catch
     :exit, _ -> scenario_failed(s, "Probe or operation unavailable")
   end
+
+  defp scenario_action(s, {:barrier, name}) do
+    script = s.script
+    {ok, observed} = Scenarios.barrier(name, script.previous)
+
+    if ok do
+      advance(s, observed)
+    else
+      next = %{s | script: %{script | observed: observed}}
+      schedule(next, 25)
+      next
+    end
+  end
+
+  defp scenario_action(s, :release_held) do
+    case Channel.snapshot().held do
+      [%{message_id: id}] ->
+        scenario_command(s, "release_held_request", "lab.channel", %{"message_id" => id}, false)
+
+      _ ->
+        scenario_failed(s, "Expected exactly one held envelope")
+    end
+  end
+
+  defp scenario_action(s, :crash_worker) do
+    next = %{s | script: %{s.script | previous: Scenarios.current_inc("a")}}
+    scenario_command(next, "crash_worker", "lab.worker-a", %{}, false)
+  end
+
+  defp scenario_action(s, {:command, name, target, args}),
+    do: scenario_command(s, name, target, args, false)
+
+  defp scenario_action(s, {:reject, name, target, args}),
+    do: scenario_command(s, name, target, args, true)
 
   defp scenario_command(s, name, target, args, reject) do
     pid = target_pid(target)

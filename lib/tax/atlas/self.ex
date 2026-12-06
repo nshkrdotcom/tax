@@ -1,7 +1,8 @@
 defmodule Tax.Atlas.Self do
   @moduledoc "Fixed, bounded, read-only probes. No raw PID, arbitrary process state or secret values."
-  alias Tax.Runtime.{Journal, Ledger, Observe}
+  alias Tax.Atlas.{Capture, Sampler}
   alias Tax.Lab.{Channel, Controller, Pool, Store, Worker}
+  alias Tax.Runtime.{Journal, Ledger, Observe}
 
   def sample do
     now = System.system_time(:millisecond)
@@ -22,9 +23,9 @@ defmodule Tax.Atlas.Self do
          }
        end},
       {"observation.journal", Journal, fn -> Journal.atlas_snapshot() |> Map.delete(:events) end},
-      {"observation.sampler", Tax.Atlas.Sampler, fn -> nil end},
-      {"observation.capture", Tax.Atlas.Capture,
-       fn -> Tax.Atlas.Capture.read() |> Map.drop([:records, :baseline]) end},
+      {"observation.sampler", Sampler, fn -> nil end},
+      {"observation.capture", Capture,
+       fn -> Capture.read() |> Map.drop([:records, :baseline]) end},
       {"lab.controller", Controller, fn -> controller end},
       {"lab.runs", Tax.Lab.Runs, fn -> children(Tax.Lab.Runs) end},
       {"lab.pool", Pool, fn -> Pool.snapshot() end},
@@ -38,47 +39,39 @@ defmodule Tax.Atlas.Self do
   end
 
   defp instance(id, name, probe, controller, now) do
-    pid = Process.whereis(name)
-
-    if is_pid(pid) do
+    with pid when is_pid(pid) <- Process.whereis(name),
+         info when is_list(info) <- Process.info(pid, [:memory, :message_queue_len, :reductions]) do
       inc = Observe.incarnation(pid)
-      info = Process.info(pid, [:memory, :message_queue_len, :reductions, :status])
+      suspended = controller && get_in(controller, [:paused, id]) == inc
+      state = if suspended, do: nil, else: safe(probe)
+      current = Process.whereis(name) == pid and Process.alive?(pid)
 
-      if info do
-        suspended = controller && get_in(controller, [:paused, id]) == inc
-        state = if suspended, do: nil, else: safe(probe)
-        current = Process.whereis(name) == pid and Process.alive?(pid)
-
-        %{
-          physical_id: id,
-          physical_instance_id: id,
-          incarnation_id: inc,
-          runtime_status:
-            if(not current, do: "unknown", else: if(suspended, do: "suspended", else: "running")),
-          state: if(current, do: state),
-          state_origin: "independent_sample",
-          sample_at_ms: now,
-          quality: %{
-            status: if(current && state != nil, do: "fresh", else: "unavailable"),
-            reason:
-              if(suspended,
-                do: "owner suspended; state probe skipped",
-                else: if(state == nil, do: "no safe state probe or probe unavailable")
-              )
-          },
-          metrics:
-            if(current,
-              do: Map.new(Keyword.take(info, [:memory, :message_queue_len, :reductions])),
-              else: %{}
-            )
-        }
-      else
-        unavailable(id, now)
-      end
+      %{
+        physical_id: id,
+        physical_instance_id: id,
+        incarnation_id: inc,
+        runtime_status: runtime_status(current, suspended),
+        state: if(current, do: state),
+        state_origin: "independent_sample",
+        sample_at_ms: now,
+        quality: %{
+          status: if(current && state != nil, do: "fresh", else: "unavailable"),
+          reason: probe_reason(suspended, state)
+        },
+        metrics: if(current, do: Map.new(info), else: %{})
+      }
     else
-      unavailable(id, now)
+      _ -> unavailable(id, now)
     end
   end
+
+  defp runtime_status(false, _), do: "unknown"
+  defp runtime_status(true, true), do: "suspended"
+  defp runtime_status(true, _), do: "running"
+
+  defp probe_reason(true, _), do: "owner suspended; state probe skipped"
+  defp probe_reason(_, nil), do: "no safe state probe or probe unavailable"
+  defp probe_reason(_, _), do: nil
 
   defp unavailable(id, now),
     do: %{

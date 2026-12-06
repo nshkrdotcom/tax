@@ -9,17 +9,16 @@ defmodule Tax.Lab.StoreLogic do
     epoch = if old, do: old.epoch, else: 0
 
     cond do
-      not valid?(job, 32) or not valid?(payload, 64) or not valid?(attempt, 64) or
-          not valid?(owner, 128) ->
+      not valid_activation?(job, attempt, owner, payload) ->
         {:error, :invalid}
 
-      epoch != expected or epoch >= @max_epoch ->
+      not current_epoch?(epoch, expected) ->
         {:error, :stale_authority}
 
       old && old.payload != payload ->
         {:error, :payload_conflict}
 
-      is_nil(old) and map_size(s.records) >= @max_jobs ->
+      at_capacity?(old, s.records) ->
         {:error, :capacity}
 
       true ->
@@ -51,10 +50,10 @@ defmodule Tax.Lab.StoreLogic do
     r = s.records[scope]
 
     cond do
-      run != s.run_id or key != scope or not valid?(scope, 32) or not valid?(payload, 64) ->
+      not valid_write?(s, run, scope, key, payload) ->
         {:error, :invalid}
 
-      is_nil(r) or r.epoch != epoch or r.attempt_id != attempt or r.owner_incarnation != owner ->
+      not authorized?(r, epoch, attempt, owner) ->
         {:error, :stale_authority}
 
       r.payload != payload ->
@@ -85,5 +84,26 @@ defmodule Tax.Lab.StoreLogic do
   end
 
   def commit(_, _), do: {:error, :invalid}
+
+  defp current_epoch?(epoch, expected), do: epoch == expected and epoch < @max_epoch
+
+  defp at_capacity?(old, records), do: is_nil(old) and map_size(records) >= @max_jobs
+
+  defp valid_activation?(job, attempt, owner, payload),
+    do: valid?(job, 32) and valid?(payload, 64) and valid?(attempt, 64) and valid?(owner, 128)
+
+  defp valid_write?(s, run, scope, key, payload),
+    do: run == s.run_id and key == scope and valid?(scope, 32) and valid?(payload, 64)
+
+  defp authorized?(
+         %{epoch: epoch, attempt_id: attempt, owner_incarnation: owner},
+         epoch,
+         attempt,
+         owner
+       ),
+       do: true
+
+  defp authorized?(_, _, _, _), do: false
+
   defp valid?(s, max), do: is_binary(s) and String.valid?(s) and byte_size(s) in 1..max
 end

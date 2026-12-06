@@ -1,7 +1,7 @@
 defmodule Tax.Lab.Scenarios do
   @moduledoc "Fixed barrier-driven local experiments. A barrier is an independent probe, not a delay."
-  alias Tax.Lab.{Channel, Pool, Store, Worker}
   alias Tax.Atlas.Capture
+  alias Tax.Lab.{Channel, Pool, Store, Worker}
   alias Tax.Runtime.Observe
 
   defp command(name, target, args \\ %{}),
@@ -129,47 +129,8 @@ defmodule Tax.Lab.Scenarios do
     a = fn -> Worker.snapshot("a").phase end
     b = fn -> Worker.snapshot("b").phase end
 
-    result =
-      case name do
-        :clean_done ->
-          store.commit_count == 1 and a.() == :done and pool.held_count == 0
-
-        :held ->
-          length(channel.held) == 1
-
-        :stale_before_b ->
-          store.commit_count == 0 and "write_rejected" in kinds and channel.pending_count == 0
-
-        :stale_done ->
-          store.commit_count == 1 and a.() == :rejected and b.() == :done and pool.held_count == 0
-
-        :lost_reply ->
-          store.commit_count == 1 and "message_dropped" in kinds and a.() == :unknown and
-            pool.held_count == 1
-
-        :reused ->
-          store.commit_count == 1 and "duplicate_reused" in kinds and b.() == :done and
-            pool.held_count == 1
-
-        :both_done ->
-          store.commit_count == 1 and a.() == :done and b.() == :done and pool.held_count == 0
-
-        :paused_mailbox ->
-          store.commit_count == 1 and mailbox("a") > 0 and pool.held_count == 1
-
-        :replacement ->
-          current_inc("a") != previous and current_inc("a") != nil and pool.held_count == 0
-
-        :two_jobs_done ->
-          store.commit_count == 2 and a.() == :done and b.() == :done and pool.held_count == 0
-
-        :reopened ->
-          store.commit_count == 1 and "store_reopened" in kinds and store.write_gate == "open"
-
-        :duplicate_done ->
-          store.commit_count == 1 and "duplicate_reused" in kinds and a.() == :done and
-            pool.held_count == 0
-      end
+    evidence = %{store: store, pool: pool, channel: channel, kinds: kinds, a: a, b: b}
+    result = barrier_met?(name, evidence, previous)
 
     {result,
      %{
@@ -184,6 +145,48 @@ defmodule Tax.Lab.Scenarios do
   catch
     :exit, _ -> {false, %{reason: "probe unavailable"}}
   end
+
+  defp barrier_met?(:clean_done, %{store: store, pool: pool, a: a}, _),
+    do: store.commit_count == 1 and a.() == :done and pool.held_count == 0
+
+  defp barrier_met?(:held, %{channel: channel}, _),
+    do: length(channel.held) == 1
+
+  defp barrier_met?(:stale_before_b, %{store: store, channel: channel, kinds: kinds}, _),
+    do: store.commit_count == 0 and "write_rejected" in kinds and channel.pending_count == 0
+
+  defp barrier_met?(:stale_done, %{store: store, pool: pool, a: a, b: b}, _),
+    do: store.commit_count == 1 and a.() == :rejected and b.() == :done and pool.held_count == 0
+
+  defp barrier_met?(:lost_reply, %{store: store, pool: pool, kinds: kinds, a: a}, _),
+    do:
+      store.commit_count == 1 and "message_dropped" in kinds and a.() == :unknown and
+        pool.held_count == 1
+
+  defp barrier_met?(:reused, %{store: store, pool: pool, kinds: kinds, b: b}, _),
+    do:
+      store.commit_count == 1 and "duplicate_reused" in kinds and b.() == :done and
+        pool.held_count == 1
+
+  defp barrier_met?(:both_done, %{store: store, pool: pool, a: a, b: b}, _),
+    do: store.commit_count == 1 and a.() == :done and b.() == :done and pool.held_count == 0
+
+  defp barrier_met?(:paused_mailbox, %{store: store, pool: pool}, _),
+    do: store.commit_count == 1 and mailbox("a") > 0 and pool.held_count == 1
+
+  defp barrier_met?(:replacement, %{pool: pool}, previous),
+    do: current_inc("a") != previous and current_inc("a") != nil and pool.held_count == 0
+
+  defp barrier_met?(:two_jobs_done, %{store: store, pool: pool, a: a, b: b}, _),
+    do: store.commit_count == 2 and a.() == :done and b.() == :done and pool.held_count == 0
+
+  defp barrier_met?(:reopened, %{store: store, kinds: kinds}, _),
+    do: store.commit_count == 1 and "store_reopened" in kinds and store.write_gate == "open"
+
+  defp barrier_met?(:duplicate_done, %{store: store, pool: pool, kinds: kinds, a: a}, _),
+    do:
+      store.commit_count == 1 and "duplicate_reused" in kinds and a.() == :done and
+        pool.held_count == 0
 
   def current_inc(worker) do
     case Process.whereis(Worker.name(worker)) do

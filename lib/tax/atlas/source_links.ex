@@ -32,15 +32,7 @@ defmodule Tax.Atlas.SourceLinks do
           _ -> nil
         end
 
-      blobs =
-        tree
-        |> String.split("\n", trim: true)
-        |> Enum.reduce(%{}, fn line, acc ->
-          case Regex.run(~r/\A100(?:644|755) blob ([0-9a-f]+)\t(.+)\z/, line) do
-            [_, hash, path] -> Map.put(acc, path, hash)
-            _ -> acc
-          end
-        end)
+      blobs = blobs(tree)
 
       files =
         Descriptor.document()["sources"]
@@ -61,6 +53,17 @@ defmodule Tax.Atlas.SourceLinks do
     else
       _ -> %{repository: nil, revision: nil, dirty: nil, publication: "unavailable", files: %{}}
     end
+  end
+
+  defp blobs(tree) do
+    tree
+    |> String.split("\n", trim: true)
+    |> Enum.reduce(%{}, fn line, acc ->
+      case Regex.run(~r/\A100(?:644|755) blob ([0-9a-f]+)	(.+)\z/, line) do
+        [_, hash, path] -> Map.put(acc, path, hash)
+        _ -> acc
+      end
+    end)
   end
 
   defp verify(root, path, expected, blob, head) do

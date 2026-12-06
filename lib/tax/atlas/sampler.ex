@@ -2,6 +2,7 @@ defmodule Tax.Atlas.Sampler do
   @moduledoc "One sampler for every atlas connection; bounded point samples and coalesced fanout."
   use GenServer
   alias Tax.Atlas.{Capture, Descriptor, Self, SourceLinks}
+  alias Tax.Knowledge.Catalog
   alias Tax.Runtime.{Journal, Observe}
   @topic "tax:atlas"
   @interval 1_000
@@ -29,36 +30,11 @@ defmodule Tax.Atlas.Sampler do
     now = System.system_time(:millisecond)
     instances = Self.sample()
     run = get_in(instances, ["lab.controller", :state, :run_id])
-    capture = Self.safe(fn -> Capture.read() end)
-    capture = if (is_binary(run) and capture) && capture.run_id == run, do: capture, else: nil
+    capture = capture_for(run)
     journal = Self.safe(fn -> Journal.atlas_snapshot() end)
 
-    history =
-      Enum.reduce(instances, %{}, fn {id, i}, acc ->
-        rows =
-          Enum.map(i.metrics, fn {metric, value} ->
-            key = {id, metric, i.incarnation_id}
-
-            samples =
-              Enum.take(Map.get(s.history, key, []) ++ [%{timestamp_ms: now, value: value}], -60)
-
-            {key, samples}
-          end)
-
-        Map.merge(acc, Map.new(rows))
-      end)
-
-    metrics =
-      Enum.map(history, fn {{id, metric, inc}, values} ->
-        %{
-          physical_instance_id: id,
-          incarnation_id: inc,
-          metric_id: metric,
-          unit: if(metric == :memory, do: "bytes", else: to_string(metric)),
-          samples: values
-        }
-      end)
-
+    history = update_history(instances, s.history, now)
+    metrics = metric_samples(history)
     seq = s.seq + 1
 
     frame = %{
@@ -72,7 +48,7 @@ defmodule Tax.Atlas.Sampler do
       context: %{
         project_id: "tax",
         descriptor_revision: Descriptor.revision(),
-        catalog_revision: Tax.Knowledge.Catalog.revision(),
+        catalog_revision: Catalog.revision(),
         vm_id: Observe.vm_id(),
         stream_id: s.stream,
         run_id: run,
@@ -100,5 +76,42 @@ defmodule Tax.Atlas.Sampler do
     Phoenix.PubSub.broadcast(Tax.PubSub, @topic, {:atlas_sample, s.stream, seq})
     Process.send_after(self(), :sample, @interval)
     %{s | seq: seq, frame: frame, history: history}
+  end
+
+  defp capture_for(run) when is_binary(run) do
+    case Self.safe(fn -> Capture.read() end) do
+      %{run_id: ^run} = capture -> capture
+      _ -> nil
+    end
+  end
+
+  defp capture_for(_), do: nil
+
+  defp update_history(instances, old_history, now) do
+    Enum.reduce(instances, %{}, fn {id, i}, acc ->
+      rows =
+        Enum.map(i.metrics, fn {metric, value} ->
+          key = {id, metric, i.incarnation_id}
+
+          samples =
+            Enum.take(Map.get(old_history, key, []) ++ [%{timestamp_ms: now, value: value}], -60)
+
+          {key, samples}
+        end)
+
+      Map.merge(acc, Map.new(rows))
+    end)
+  end
+
+  defp metric_samples(history) do
+    Enum.map(history, fn {{id, metric, inc}, values} ->
+      %{
+        physical_instance_id: id,
+        incarnation_id: inc,
+        metric_id: metric,
+        unit: if(metric == :memory, do: "bytes", else: to_string(metric)),
+        samples: values
+      }
+    end)
   end
 end

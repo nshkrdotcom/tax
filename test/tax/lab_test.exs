@@ -12,7 +12,7 @@ defmodule Tax.LabTest do
     :ok
   end
 
-  defp request(name, target, args \\ %{}) do
+  defp request(name, target, args) do
     %{
       "schema_version" => "1.0.0",
       "command_id" => Observe.run_id(),

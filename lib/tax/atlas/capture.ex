@@ -1,6 +1,7 @@
 defmodule Tax.Atlas.Capture do
   @moduledoc "Bounded per-run owner reports; an accepted prefix, not a consistent cut."
   use GenServer
+  alias Tax.Runtime.Observe
   @limit 512
   @byte_limit 4 * 1024 * 1024
 
@@ -15,7 +16,7 @@ defmodule Tax.Atlas.Capture do
       kind: kind,
       fields: fields,
       post_state: post_state,
-      incarnation_id: Tax.Runtime.Observe.incarnation(self()),
+      incarnation_id: Observe.incarnation(self()),
       edge_id: Keyword.get(opts, :edge),
       causal_parents: Keyword.get(opts, :parents, []),
       observed_at_ms: System.system_time(:millisecond)
@@ -32,7 +33,7 @@ defmodule Tax.Atlas.Capture do
   defp empty(run, baseline),
     do: %{
       run_id: run,
-      epoch: Tax.Runtime.Observe.run_id(),
+      epoch: Observe.run_id(),
       baseline: baseline,
       records: [],
       head: 0,

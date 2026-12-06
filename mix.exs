@@ -83,7 +83,7 @@ defmodule Tax.MixProject do
       source_ref: "main",
       extras:
         ["README.md", "HANDOFF.md", "CHANGELOG.md", {"LICENSE", title: "MIT License"}] ++
-          @guides ++ @design,
+          @guides ++ @design ++ ["docs/baseline-handoff.md"],
       groups_for_extras: [
         "Getting started": ~w(README.md HANDOFF.md guides/01_start.md guides/02_experience.md),
         Architecture:

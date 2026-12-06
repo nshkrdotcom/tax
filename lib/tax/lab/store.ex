@@ -1,8 +1,8 @@
 defmodule Tax.Lab.Store do
   @moduledoc "Single local owner for authority and effect. A restarted owner begins write-blocked."
   use GenServer
-  alias Tax.Lab.{Storage, StoreLogic}
   alias Tax.Atlas.Capture
+  alias Tax.Lab.{Channel, Storage, StoreLogic}
   def start_link(config), do: GenServer.start_link(__MODULE__, config, name: __MODULE__)
   def snapshot, do: GenServer.call(__MODULE__, :snapshot, 250)
 
@@ -49,26 +49,10 @@ defmodule Tax.Lab.Store do
   def handle_call({:activate, _, _, _, _, _}, _, s), do: {:reply, {:error, :write_gate_closed}, s}
   @impl true
   def handle_info({:write, channel, envelope, parent}, s) do
-    if channel == Process.whereis(Tax.Lab.Channel) and s.open do
-      case StoreLogic.commit(s.data, envelope.request) do
-        {:ok, next, kind, effect} ->
-          persisted = if next == s.data, do: :ok, else: persist(s, next)
-
-          case persisted do
-            :ok ->
-              {:noreply, %{s | data: next},
-               {:continue, {:result, channel, envelope, parent, kind, effect}}}
-
-            {:error, reason} ->
-              {:stop, {:storage_unavailable, reason}, %{s | open: false}}
-          end
-
-        {:error, reason} ->
-          {:noreply, s,
-           {:continue, {:result, channel, envelope, parent, :write_rejected, reason}}}
-      end
+    if channel == Process.whereis(Channel) and s.open do
+      commit_write(s, channel, envelope, parent)
     else
-      if channel == Process.whereis(Tax.Lab.Channel),
+      if channel == Process.whereis(Channel),
         do: send(channel, {:store_unknown, self(), envelope.id})
 
       {:noreply, s}
@@ -76,6 +60,26 @@ defmodule Tax.Lab.Store do
   end
 
   def handle_info(_, s), do: {:noreply, s}
+
+  defp commit_write(s, channel, envelope, parent) do
+    case StoreLogic.commit(s.data, envelope.request) do
+      {:ok, next, kind, effect} ->
+        persisted = if next == s.data, do: :ok, else: persist(s, next)
+
+        case persisted do
+          :ok ->
+            {:noreply, %{s | data: next},
+             {:continue, {:result, channel, envelope, parent, kind, effect}}}
+
+          {:error, reason} ->
+            {:stop, {:storage_unavailable, reason}, %{s | open: false}}
+        end
+
+      {:error, reason} ->
+        {:noreply, s, {:continue, {:result, channel, envelope, parent, :write_rejected, reason}}}
+    end
+  end
+
   @impl true
   def handle_continue({:activated, from, record}, s) do
     Capture.emit(s.data.run_id, "lab.store", "authority_activated", record, view(s))

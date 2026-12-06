@@ -2,6 +2,8 @@ defmodule TaxWeb.AtlasLive do
   @moduledoc "Read-only atlas navigation and explicitly scoped laboratory commands."
   use Phoenix.LiveView, layout: false
   alias Tax.Atlas.{Capture, Descriptor, Sampler, Self}
+  alias Tax.Knowledge.Catalog
+  alias Tax.Lab.Controller
   alias Tax.Runtime.Observe
 
   @lenses ~w(architecture supervision communication resources authority source)
@@ -120,7 +122,7 @@ defmodule TaxWeb.AtlasLive do
          socket.assigns.context.route != "not-found" do
       result =
         try do
-          Tax.Lab.Controller.command(request)
+          Controller.command(request)
         catch
           :exit, _ -> {:error, :lab_unavailable_or_outcome_unknown}
         end
@@ -143,7 +145,7 @@ defmodule TaxWeb.AtlasLive do
         socket
       ) do
     capture = Self.safe(fn -> Capture.read() end)
-    active_run = Self.safe(fn -> Tax.Lab.Controller.snapshot().run_id end)
+    active_run = Self.safe(fn -> Controller.snapshot().run_id end)
 
     if connected?(socket) and socket.assigns.context.mode in ["live", "replay"] and
          active_run == run and is_map(capture) and capture.run_id == run and
@@ -154,7 +156,7 @@ defmodule TaxWeb.AtlasLive do
          capture: %{
            schema_version: "1.0.0",
            descriptor_revision: Descriptor.revision(),
-           catalog_revision: Tax.Knowledge.Catalog.revision(),
+           catalog_revision: Catalog.revision(),
            vm_id: Observe.vm_id(),
            consistent_cut: false,
            capture: capture
@@ -207,7 +209,7 @@ defmodule TaxWeb.AtlasLive do
 
   defp replay(ctx, live) do
     capture = Self.safe(fn -> Capture.read() end)
-    active_run = Self.safe(fn -> Tax.Lab.Controller.snapshot().run_id end)
+    active_run = Self.safe(fn -> Controller.snapshot().run_id end)
     capture = if is_binary(active_run) and active_run == ctx.run, do: capture, else: nil
 
     case Capture.frame_at(capture, ctx.run, ctx.epoch, ctx.pos) do
