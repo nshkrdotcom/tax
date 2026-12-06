@@ -99,6 +99,14 @@ tax/
   preview/index.html      standalone interactive preview (illustrative)
 ```
 
+## Export the repository as text
+
+Run `python3 scripts/export_review.py` to refresh `elixir.txt`, `support.txt`,
+and `docs.txt` in `/tmp/tax`. The bundles include tracked Elixir, configuration
+and tests, frontend source and tooling, and documentation. Each entry starts
+with its repo-relative path. Dependencies, compiled assets, and regenerable
+catalog, preview, inventory, and experiment outputs are excluded.
+
 ## Development and assurance
 
 After editing anchored source files, regenerate the catalog before compiling or running the catalog checks. Format first because line numbers and hashes are part of the source contract. This is a development workflow, not a runtime file browser.
