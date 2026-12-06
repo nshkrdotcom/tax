@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
   "project": "tax",
-  "revision": "sha256:93e951ba4a10d7dad8bf4e6a4b78f54d522bbc6202c6c29227d0347acda5825b",
+  "revision": "sha256:694cca55b869c3d9a4131b28190107c39858854a97f7dec4d47b28ce82715ef5",
   "mechanisms": [
     {
       "id": "admission",
@@ -1276,10 +1276,10 @@
           "path": "lib/tax/application.ex",
           "start": 9,
           "end": 28,
-          "sha256": "267886360454463a4277651bca279d64aaeb5fe21b64f6feab9c1a65ce85435b",
-          "excerpt": "  def start(_type, _args) do\n    Observe.boot()\n\n    children = [\n      {Phoenix.PubSub, name: Tax.PubSub},\n      {Registry, keys: :unique, name: Tax.Registry},\n      {Journal, name: Journal},\n      {Task.Supervisor, name: Tax.TaskSupervisor, max_children: 16},\n      {Ledger, name: Ledger, demo: Application.get_env(:tax, :demo_tick, true)},\n      TaxWeb.Endpoint\n    ]\n\n    Supervisor.start_link(children, strategy: :one_for_one, name: Tax.Supervisor)\n  end\n\n  @impl true\n  def config_change(changed, _new, removed) do\n    TaxWeb.Endpoint.config_change(changed, removed)\n    :ok\n  end",
+          "sha256": "295214c1a1465b482029f2a685dab1ccd28ab10163946bb46d890fe28f7d2c0f",
+          "excerpt": "  def start(_type, _args) do\n    Observe.boot()\n\n    children = [\n      {Phoenix.PubSub, name: Tax.PubSub},\n      {Registry, keys: :unique, name: Tax.Registry},\n      {Journal, name: Journal},\n      {Task.Supervisor, name: Tax.TaskSupervisor, max_children: 16},\n      {Ledger, name: Ledger, demo: Application.get_env(:tax, :demo_tick, true)},\n      Tax.Atlas.Capture\n    ]\n\n    lab = if Application.get_env(:tax, :lab_enabled, false), do: [Tax.Lab.Supervisor], else: []\n    children = children ++ lab ++ [Tax.Atlas.Sampler, TaxWeb.Endpoint]\n\n    Supervisor.start_link(children, strategy: :one_for_one, name: Tax.Supervisor)\n  end\n\n  @impl true\n  def config_change(changed, _new, removed) do",
           "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/application.ex#L9-L28",
-          "revision": "sha256:267886360454463a4277651bca279d64aaeb5fe21b64f6feab9c1a65ce85435b"
+          "revision": "sha256:295214c1a1465b482029f2a685dab1ccd28ab10163946bb46d890fe28f7d2c0f"
         }
       ],
       "assumptions": [
@@ -1468,10 +1468,10 @@
           "path": "lib/tax/application.ex",
           "start": 9,
           "end": 28,
-          "sha256": "267886360454463a4277651bca279d64aaeb5fe21b64f6feab9c1a65ce85435b",
-          "excerpt": "  def start(_type, _args) do\n    Observe.boot()\n\n    children = [\n      {Phoenix.PubSub, name: Tax.PubSub},\n      {Registry, keys: :unique, name: Tax.Registry},\n      {Journal, name: Journal},\n      {Task.Supervisor, name: Tax.TaskSupervisor, max_children: 16},\n      {Ledger, name: Ledger, demo: Application.get_env(:tax, :demo_tick, true)},\n      TaxWeb.Endpoint\n    ]\n\n    Supervisor.start_link(children, strategy: :one_for_one, name: Tax.Supervisor)\n  end\n\n  @impl true\n  def config_change(changed, _new, removed) do\n    TaxWeb.Endpoint.config_change(changed, removed)\n    :ok\n  end",
+          "sha256": "295214c1a1465b482029f2a685dab1ccd28ab10163946bb46d890fe28f7d2c0f",
+          "excerpt": "  def start(_type, _args) do\n    Observe.boot()\n\n    children = [\n      {Phoenix.PubSub, name: Tax.PubSub},\n      {Registry, keys: :unique, name: Tax.Registry},\n      {Journal, name: Journal},\n      {Task.Supervisor, name: Tax.TaskSupervisor, max_children: 16},\n      {Ledger, name: Ledger, demo: Application.get_env(:tax, :demo_tick, true)},\n      Tax.Atlas.Capture\n    ]\n\n    lab = if Application.get_env(:tax, :lab_enabled, false), do: [Tax.Lab.Supervisor], else: []\n    children = children ++ lab ++ [Tax.Atlas.Sampler, TaxWeb.Endpoint]\n\n    Supervisor.start_link(children, strategy: :one_for_one, name: Tax.Supervisor)\n  end\n\n  @impl true\n  def config_change(changed, _new, removed) do",
           "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/application.ex#L9-L28",
-          "revision": "sha256:267886360454463a4277651bca279d64aaeb5fe21b64f6feab9c1a65ce85435b"
+          "revision": "sha256:295214c1a1465b482029f2a685dab1ccd28ab10163946bb46d890fe28f7d2c0f"
         }
       ],
       "assumptions": [
@@ -1633,10 +1633,10 @@
           "path": "lib/tax/application.ex",
           "start": 9,
           "end": 28,
-          "sha256": "267886360454463a4277651bca279d64aaeb5fe21b64f6feab9c1a65ce85435b",
-          "excerpt": "  def start(_type, _args) do\n    Observe.boot()\n\n    children = [\n      {Phoenix.PubSub, name: Tax.PubSub},\n      {Registry, keys: :unique, name: Tax.Registry},\n      {Journal, name: Journal},\n      {Task.Supervisor, name: Tax.TaskSupervisor, max_children: 16},\n      {Ledger, name: Ledger, demo: Application.get_env(:tax, :demo_tick, true)},\n      TaxWeb.Endpoint\n    ]\n\n    Supervisor.start_link(children, strategy: :one_for_one, name: Tax.Supervisor)\n  end\n\n  @impl true\n  def config_change(changed, _new, removed) do\n    TaxWeb.Endpoint.config_change(changed, removed)\n    :ok\n  end",
+          "sha256": "295214c1a1465b482029f2a685dab1ccd28ab10163946bb46d890fe28f7d2c0f",
+          "excerpt": "  def start(_type, _args) do\n    Observe.boot()\n\n    children = [\n      {Phoenix.PubSub, name: Tax.PubSub},\n      {Registry, keys: :unique, name: Tax.Registry},\n      {Journal, name: Journal},\n      {Task.Supervisor, name: Tax.TaskSupervisor, max_children: 16},\n      {Ledger, name: Ledger, demo: Application.get_env(:tax, :demo_tick, true)},\n      Tax.Atlas.Capture\n    ]\n\n    lab = if Application.get_env(:tax, :lab_enabled, false), do: [Tax.Lab.Supervisor], else: []\n    children = children ++ lab ++ [Tax.Atlas.Sampler, TaxWeb.Endpoint]\n\n    Supervisor.start_link(children, strategy: :one_for_one, name: Tax.Supervisor)\n  end\n\n  @impl true\n  def config_change(changed, _new, removed) do",
           "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/application.ex#L9-L28",
-          "revision": "sha256:267886360454463a4277651bca279d64aaeb5fe21b64f6feab9c1a65ce85435b"
+          "revision": "sha256:295214c1a1465b482029f2a685dab1ccd28ab10163946bb46d890fe28f7d2c0f"
         }
       ],
       "assumptions": [
@@ -1921,22 +1921,22 @@
         {
           "id": "journal",
           "path": "lib/tax/runtime/journal.ex",
-          "start": 25,
-          "end": 44,
-          "sha256": "e854825f14232c9f3604f12347f3a7e054cf243ff570d81ee6f1b45a0f53b5e6",
+          "start": 27,
+          "end": 46,
+          "sha256": "a8441da6e721a2c766f2e0a12237d052a47ab00c7c6e7dc79cfd19a94d7abd48",
           "excerpt": "  def handle_call({:append, event}, _from, s) do\n    seq = s.seq + 1\n\n    # A parent is a supplied reference, never inferred from arrival order.\n    # Keep unresolved references separately instead of silently joining epochs.\n    parents = Map.get(event, :causal_parents, [])\n    retained = :queue.to_list(s.queue)\n\n    {known, missing} =\n      Enum.split_with(parents, fn parent ->\n        Enum.any?(\n          retained,\n          &(&1.event_id == parent and &1.run_id == event.run_id and\n              &1.mechanism == event.mechanism)\n        )\n      end)\n\n    stamped =\n      Map.merge(event, %{\n        causal_parents: known,",
-          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/journal.ex#L25-L44",
-          "revision": "sha256:e854825f14232c9f3604f12347f3a7e054cf243ff570d81ee6f1b45a0f53b5e6"
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/journal.ex#L27-L46",
+          "revision": "sha256:a8441da6e721a2c766f2e0a12237d052a47ab00c7c6e7dc79cfd19a94d7abd48"
         },
         {
           "id": "observe",
           "path": "lib/tax/runtime/observe.ex",
-          "start": 30,
-          "end": 49,
-          "sha256": "18c26332e8f572ad8ca1854f7fce751afe665cb4f53aed6798b608a14ef611c9",
+          "start": 32,
+          "end": 51,
+          "sha256": "becf525ca7ec99eb1d67c9d829939aab47d46ff0f04dc6b7c2c78480363816e9",
           "excerpt": "  def emit(mechanism, run_id, node, label, fields \\\\ %{}, opts \\\\ []) do\n    with :ok <- reserve(),\n         true <- valid?(mechanism, run_id, node, label, fields),\n         true <- valid_options?(opts),\n         %{} = event <- append(mechanism, run_id, node, label, fields, opts) do\n      count(:accepted)\n      remember(event)\n      :telemetry.execute([:tax, :observation, :accepted], %{count: 1}, event)\n      event\n    else\n      _ ->\n        count(:dropped)\n        {:error, :observation_unavailable}\n    end\n  end\n\n  defp append(mechanism, run_id, node, label, fields, opts) do\n    :telemetry.execute([:tax, :observation], %{count: 1}, %{mechanism: mechanism})\n    card = Catalog.get(mechanism)\n",
-          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/observe.ex#L30-L49",
-          "revision": "sha256:18c26332e8f572ad8ca1854f7fce751afe665cb4f53aed6798b608a14ef611c9"
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/observe.ex#L32-L51",
+          "revision": "sha256:becf525ca7ec99eb1d67c9d829939aab47d46ff0f04dc6b7c2c78480363816e9"
         }
       ],
       "assumptions": [
