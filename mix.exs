@@ -69,7 +69,7 @@ defmodule Tax.MixProject do
       licenses: ["MIT"],
       links: %{"GitHub" => @source},
       files:
-        ~w(lib config priv assets guides docs/design scripts preview mix.exs README.md CHANGELOG.md LICENSE .formatter.exs)
+        ~w(lib config priv assets guides docs/design scripts preview mix.exs README.md HANDOFF.md CHANGELOG.md LICENSE .formatter.exs)
     ]
   end
 
@@ -80,9 +80,10 @@ defmodule Tax.MixProject do
       assets: %{"assets" => "assets"},
       source_ref: "main",
       extras:
-        ["README.md", "CHANGELOG.md", {"LICENSE", title: "MIT License"}] ++ @guides ++ @design,
+        ["README.md", "HANDOFF.md", "CHANGELOG.md", {"LICENSE", title: "MIT License"}] ++
+          @guides ++ @design,
       groups_for_extras: [
-        "Getting started": ~w(README.md guides/01_start.md guides/02_experience.md),
+        "Getting started": ~w(README.md HANDOFF.md guides/01_start.md guides/02_experience.md),
         Architecture:
           ~w(guides/03_architecture.md guides/04_machinery_contract.md guides/05_evidence.md),
         "Engineering semantics":
