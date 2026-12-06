@@ -77,6 +77,7 @@ defmodule Tax.MixProject do
     [
       main: "readme",
       logo: "assets/tax.svg",
+      assets: %{"assets" => "assets"},
       source_ref: "main",
       extras:
         ["README.md", "CHANGELOG.md", {"LICENSE", title: "MIT License"}] ++ @guides ++ @design,

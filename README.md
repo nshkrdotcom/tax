@@ -6,7 +6,7 @@
 <p align="center"><em>The machinery is the interface.</em></p>
 <p align="center">
   <a href="https://github.com/nshkrdotcom/tax"><img alt="GitHub" src="https://img.shields.io/badge/GitHub-nshkrdotcom%2Ftax-364652?style=flat-square&amp;logo=github" /></a>
-  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-829c89?style=flat-square" /></a>
+  <a href="https://github.com/nshkrdotcom/tax/blob/main/LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-829c89?style=flat-square" /></a>
 </p>
 
 Tax is a local-first, evidence-aware engineering workbench for Elixir and OTP. It makes a codebase intelligible through the mechanisms it realizes, not just through files, functions, and call graphs. Select machinery; inspect its semantics, laws, and source; step through a bounded model; run an actual local experiment; or watch a mechanism that is already running. The same visual vocabulary connects those activities without pretending they are the same kind of evidence.
