@@ -1,6 +1,21 @@
 # Validation and release gates
 
-## What has actually been validated
+## Local checkout verification
+
+The committed lockfile is in use. GitHub Actions passed on Elixir 1.20.5 / OTP 28.
+On OTP 29, compilation, formatting, the catalog validator, ExUnit, strict Credo,
+Dialyzer, ExDoc and asset bundling passed.
+
+To repeat the live browser smoke, run `mix phx.server` in one terminal. In another,
+install Playwright and its Chromium browser, then run
+`python3 scripts/check_live.py`. It covers two sessions observing a shared
+heartbeat, run isolation, the seven adapters, self-sampling, mobile width,
+keyboard graph inspection and a socket reconnect. ExUnit independently checks
+that restarting the journal changes its epoch and drops the prior run.
+The combined browser and journal restart scenario and a broader accessibility
+and performance review remain open.
+
+## Original delivery validation
 
 | Gate | Status at delivery | Evidence |
 |---|---|---|

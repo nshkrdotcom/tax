@@ -43,6 +43,21 @@ defmodule Tax.RuntimeTest do
     end
   end
 
+  test "journal restart replaces the epoch and discards the previous run" do
+    run = Observe.run_id()
+    Observe.emit("journal", run, "ingest", "Before restart", %{})
+    previous = Journal.read("journal", run)
+    assert [_] = previous.events
+
+    :ok = Supervisor.terminate_child(Tax.Supervisor, Journal)
+    assert {:ok, _pid} = Supervisor.restart_child(Tax.Supervisor, Journal)
+
+    current = Journal.read("journal", run)
+    assert current.epoch != previous.epoch
+    assert current.events == []
+    assert current.evicted == 0
+  end
+
   test "journal eviction is explicit; no fake continuity" do
     run = Observe.run_id()
     for i <- 1..270, do: Observe.emit("journal", run, "ingest", "Fixture observation", %{i: i})
