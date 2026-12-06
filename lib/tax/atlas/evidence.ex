@@ -170,8 +170,7 @@ defmodule Tax.Atlas.Evidence do
     initial_count = get_in(capture.baseline, ["lab.store", :state, :commit_count])
     recorded_count = get_in(prefix.states, ["lab.store", :state, :commit_count])
 
-    if Enum.any?(keys, &is_nil/1) or not is_integer(initial_count) or
-         not is_integer(recorded_count) do
+    if missing_commit_evidence?(keys, initial_count, recorded_count) do
       unknown("Missing operation identity or counter")
     else
       cond do
@@ -276,6 +275,10 @@ defmodule Tax.Atlas.Evidence do
     )
   end
 
+  defp missing_commit_evidence?(keys, initial_count, recorded_count) do
+    Enum.any?(keys, &is_nil/1) or not is_integer(initial_count) or not is_integer(recorded_count)
+  end
+
   @doc "Check exact authority independently of the enforcement function."
   def exact_commit?(%{
         fields: %{request: r, before: %{authority: a} = before},
@@ -283,20 +286,26 @@ defmodule Tax.Atlas.Evidence do
       }) do
     effect = get_in(after_state, [:records, r.scope, :effect])
 
-    is_map(a) and is_map(effect) and r.run_id == after_state.run_id and
-      r.scope == a.scope and r.operation_key == a.operation_key and r.payload == a.payload and
-      r.epoch == a.epoch and r.attempt_id == a.attempt_id and
-      r.owner_incarnation == a.owner_incarnation and
-      is_nil(a.effect) and effect.operation_key == r.operation_key and effect.payload == r.payload and
-      effect.epoch == r.epoch and effect.attempt_id == r.attempt_id and
-      effect.owner_incarnation == r.owner_incarnation and
-      after_state.commit_count == before.commit_count + 1 and
+    r.run_id == after_state.run_id and unused_authority_matches?(a, r) and
+      effect_matches?(effect, r) and after_state.commit_count == before.commit_count + 1 and
       after_state.record_version == before.record_version + 1
   rescue
     _ -> false
   end
 
   def exact_commit?(_), do: false
+
+  defp unused_authority_matches?(authority, request) do
+    is_map(authority) and authority.scope == request.scope and is_nil(authority.effect) and
+      effect_matches?(authority, request)
+  end
+
+  defp effect_matches?(effect, request) do
+    is_map(effect) and effect.operation_key == request.operation_key and
+      effect.payload == request.payload and effect.epoch == request.epoch and
+      effect.attempt_id == request.attempt_id and
+      effect.owner_incarnation == request.owner_incarnation
+  end
 
   defp matching_success?(%{fields: %{grant: g, result: result}}) when is_map(result),
     do:

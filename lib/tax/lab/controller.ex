@@ -191,18 +191,7 @@ defmodule Tax.Lab.Controller do
         dispatch(name, target, args, s, pid)
       end
 
-    status =
-      case outcome do
-        :ok -> "acknowledged"
-        {:error, :outcome_unknown} -> "unknown"
-        _ -> "rejected"
-      end
-
-    detail =
-      case outcome do
-        :ok -> "accepted operation completed; inspect owner evidence"
-        {:error, reason} -> to_string(reason)
-      end
+    {status, detail} = command_ack(outcome)
 
     record = %{command_id: id, name: name, target: target, status: status, detail: detail}
     next = %{next | commands: Enum.take([record | next.commands], 64)}
@@ -213,6 +202,12 @@ defmodule Tax.Lab.Controller do
 
     {outcome, next}
   end
+
+  defp command_ack(:ok),
+    do: {"acknowledged", "accepted operation completed; inspect owner evidence"}
+
+  defp command_ack({:error, :outcome_unknown}), do: {"unknown", "outcome_unknown"}
+  defp command_ack({:error, reason}), do: {"rejected", to_string(reason)}
 
   defp valid_args?(args, schema) do
     MapSet.new(Map.keys(args)) == MapSet.new(Map.keys(schema)) and
@@ -794,16 +789,9 @@ defmodule Tax.Lab.Controller do
       {:ok, next} ->
         {rejection, next} = execute(stale, next)
 
-        clean =
-          next.run_id != old_run and not Process.alive?(old_worker) and
-            not Process.alive?(old_pool) and
-            Pool.snapshot().held_count == 0 and Store.snapshot().commit_count == 0 and
-            Channel.snapshot().held == [] and
-            rejection == {:error, :stale_context}
-
         next = %{next | script: s.script}
 
-        if clean,
+        if clean_reset?(next, old_run, old_worker, old_pool, rejection),
           do:
             advance(next, %{
               previous_run: old_run,
@@ -838,6 +826,12 @@ defmodule Tax.Lab.Controller do
 
   defp scenario_action(s, {:reject, name, target, args}),
     do: scenario_command(s, name, target, args, true)
+
+  defp clean_reset?(next, old_run, old_worker, old_pool, rejection) do
+    next.run_id != old_run and not Process.alive?(old_worker) and not Process.alive?(old_pool) and
+      Pool.snapshot().held_count == 0 and Store.snapshot().commit_count == 0 and
+      Channel.snapshot().held == [] and rejection == {:error, :stale_context}
+  end
 
   defp scenario_command(s, name, target, args, reject) do
     pid = target_pid(target)

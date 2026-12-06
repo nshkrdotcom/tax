@@ -139,25 +139,7 @@ defmodule Tax.Lab.Channel do
         {:noreply, s}
 
       {e, pending} ->
-        next = %{s | pending: pending}
-
-        if s.rules[:drop] == e.worker do
-          next = %{next | rules: Map.delete(next.rules, :drop)}
-          report(next, "message_dropped", e, parent)
-          {:noreply, next}
-        else
-          event =
-            report(
-              next,
-              "reply_forwarded",
-              e,
-              parent,
-              if(e.worker in ["a", "b"], do: "lab.channel:messages:lab.worker-#{e.worker}")
-            )
-
-          send(e.pid, {:lab_reply, self(), id, kind, result, event})
-          {:noreply, next}
-        end
+        {:noreply, deliver_result(%{s | pending: pending}, e, kind, result, parent)}
     end
   end
 
@@ -182,4 +164,19 @@ defmodule Tax.Lab.Channel do
   end
 
   def handle_info(_, s), do: {:noreply, s}
+
+  defp deliver_result(s, envelope, kind, result, parent) do
+    if s.rules[:drop] == envelope.worker do
+      next = %{s | rules: Map.delete(s.rules, :drop)}
+      report(next, "message_dropped", envelope, parent)
+      next
+    else
+      edge =
+        if envelope.worker in ["a", "b"], do: "lab.channel:messages:lab.worker-#{envelope.worker}"
+
+      event = report(s, "reply_forwarded", envelope, parent, edge)
+      send(envelope.pid, {:lab_reply, self(), envelope.id, kind, result, event})
+      s
+    end
+  end
 end

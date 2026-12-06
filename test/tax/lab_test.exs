@@ -250,6 +250,7 @@ defmodule Tax.LabTest do
     refute File.exists?(file)
   end
 
+  @tag capture_log: true
   test "failed authoritative file replacement cannot acknowledge a grant" do
     assert :ok = reset("synced-file")
     assert :ok = command("submit_job", "lab.controller", %{"job_id" => "job", "payload" => "X"})

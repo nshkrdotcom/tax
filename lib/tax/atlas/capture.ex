@@ -133,28 +133,43 @@ defmodule Tax.Atlas.Capture do
          edge_id: edge,
          observed_at_ms: time
        }) do
-    known_sources = Descriptor.event_sources(role, kind)
-
-    role in @roles and is_binary(run) and byte_size(run) <= 64 and
-      is_binary(inc) and byte_size(inc) <= 128 and is_integer(seq) and seq > 0 and
-      seq <= 9_007_199_254_740_991 and is_integer(time) and
+    valid_producer?(role, run, inc, seq, time) and
       ref == %{
         logical_id: role,
         physical_id: role,
         physical_instance_id: role,
         incarnation_id: inc
       } and
-      context[:run_id] == run and context[:vm_id] == Observe.vm_id() and
-      context[:descriptor_revision] == Descriptor.revision() and
-      context[:catalog_revision] == Catalog.revision() and
-      known_sources != [] and refs == known_sources and
-      is_map(fields) and (is_map(post) or is_nil(post)) and is_list(parents) and
-      length(parents) <= 8 and Enum.all?(parents, &(is_binary(&1) and byte_size(&1) <= 128)) and
-      valid_edge?(edge, kind) and match?({:ok, _}, Jason.encode(fields)) and
-      match?({:ok, _}, Jason.encode(post))
+      valid_context?(context, run) and valid_sources?(role, kind, refs) and
+      valid_payload?(fields, post, parents) and valid_edge?(edge, kind)
   end
 
   defp valid_event?(_), do: false
+
+  defp valid_producer?(role, run, inc, seq, time) do
+    role in @roles and is_binary(run) and byte_size(run) <= 64 and
+      is_binary(inc) and byte_size(inc) <= 128 and is_integer(seq) and seq > 0 and
+      seq <= 9_007_199_254_740_991 and is_integer(time)
+  end
+
+  defp valid_context?(context, run) when is_map(context) do
+    context[:run_id] == run and context[:vm_id] == Observe.vm_id() and
+      context[:descriptor_revision] == Descriptor.revision() and
+      context[:catalog_revision] == Catalog.revision()
+  end
+
+  defp valid_context?(_, _), do: false
+
+  defp valid_sources?(role, kind, refs) do
+    sources = Descriptor.event_sources(role, kind)
+    sources != [] and sources == refs
+  end
+
+  defp valid_payload?(fields, post, parents) do
+    is_map(fields) and (is_map(post) or is_nil(post)) and is_list(parents) and
+      length(parents) <= 8 and Enum.all?(parents, &(is_binary(&1) and byte_size(&1) <= 128)) and
+      match?({:ok, _}, Jason.encode(fields)) and match?({:ok, _}, Jason.encode(post))
+  end
 
   defp valid_edge?(nil, _), do: true
 

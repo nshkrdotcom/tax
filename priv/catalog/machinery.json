@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
   "project": "tax",
-  "revision": "sha256:bea834016df9533ff19615b29499db0229bc66c7bf4517fe07880ffd009940d5",
+  "revision": "sha256:c2fb1d2b15031986f7b38c5fc10d015d4b669675e10f063ecb54c0a4a9c7ac1a",
   "mechanisms": [
     {
       "id": "admission",
@@ -2110,12 +2110,12 @@
         {
           "id": "liveview",
           "path": "lib/tax_web/live/workbench_live.ex",
-          "start": 54,
-          "end": 73,
-          "sha256": "81ba27a9c4d1f1756e52c6557fc50ddc906ad78929e89342a1a39a3b0bc3a021",
+          "start": 58,
+          "end": 77,
+          "sha256": "242ec32a6f13f0b707406a47e7e65a600f5cadb3469597dc2777ef06aa545d02",
           "excerpt": "  def handle_event(\"tax\", %{\"action\" => \"select\", \"id\" => id}, socket) do\n    case Catalog.get(id) do\n      nil ->\n        {:noreply, socket}\n\n      card ->\n        if card[\"id\"] == socket.assigns.session.card[\"id\"] do\n          {:noreply, socket}\n        else\n          {:noreply, push_patch(socket, to: \"/mechanisms/\" <> card[\"id\"])}\n        end\n    end\n  end\n\n  def handle_event(\"tax\", %{\"action\" => \"scenario\", \"id\" => id}, socket) do\n    card = socket.assigns.session.card\n\n    case Enum.find(card[\"scenarios\"], &(&1[\"id\"] == id)) do\n      nil ->\n        {:noreply, socket}",
-          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax_web/live/workbench_live.ex#L54-L73",
-          "revision": "sha256:81ba27a9c4d1f1756e52c6557fc50ddc906ad78929e89342a1a39a3b0bc3a021"
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax_web/live/workbench_live.ex#L58-L77",
+          "revision": "sha256:242ec32a6f13f0b707406a47e7e65a600f5cadb3469597dc2777ef06aa545d02"
         },
         {
           "id": "session",

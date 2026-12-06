@@ -2,8 +2,8 @@ defmodule Tax.Atlas.Sampler do
   @moduledoc "One sampler for every atlas connection; bounded point samples and coalesced fanout."
   use GenServer
   alias Tax.Atlas.{Capture, Descriptor, Evidence, Self, SourceLinks}
-  alias Tax.Lab.Controller
   alias Tax.Knowledge.Catalog
+  alias Tax.Lab.Controller
   alias Tax.Runtime.{Journal, Observe}
   @topic "tax:atlas"
   @interval 1_000
