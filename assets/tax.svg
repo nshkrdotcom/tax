@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200" role="img" aria-labelledby="title desc">
+  <title id="title">Tax</title><desc id="desc">A hexagonal precision instrument: a distributed circuit passes through a weighted coordination gate.</desc>
+  <defs>
+    <linearGradient id="case" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#38464e"/><stop offset=".5" stop-color="#17252d"/><stop offset="1" stop-color="#10171e"/></linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#b4c4bc"/><stop offset=".42" stop-color="#68828a"/><stop offset="1" stop-color="#3b4d55"/></linearGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#c6c7ae"/><stop offset=".45" stop-color="#849b94"/><stop offset="1" stop-color="#425962"/></linearGradient>
+    <radialGradient id="well"><stop stop-color="#283b44"/><stop offset="1" stop-color="#111a23"/></radialGradient>
+    <pattern id="grid" width="9" height="9" patternUnits="userSpaceOnUse"><path d="M0 0H9M0 0V9" fill="none" stroke="#b3c7c1" stroke-opacity=".09" stroke-width=".65"/></pattern>
+    <clipPath id="hex"><path d="M100 4 184 52.5V147.5L100 196 16 147.5V52.5Z"/></clipPath>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="2" stdDeviation="2.3" flood-color="#000" flood-opacity=".55"/></filter>
+  </defs>
+  <path d="M100 4 184 52.5V147.5L100 196 16 147.5V52.5Z" fill="url(#case)" stroke="url(#rim)" stroke-width="2.3"/>
+  <g clip-path="url(#hex)">
+    <path d="M100 13 176 57V143L100 187 24 143V57Z" fill="url(#well)" stroke="#7b9597" stroke-opacity=".6" stroke-width="1"/>
+    <path d="M100 20 170 60V140L100 180 30 140V60Z" fill="url(#grid)" stroke="#4a636a" stroke-dasharray="1.5 3"/>
+    <g fill="none" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M40 68H62L85 88H113L140 67H160M40 100H77L94 100H123L160 100M40 132H62L85 112H113L140 133H160" stroke="#061116" stroke-width="8" opacity=".7"/>
+      <path d="M40 68H62L85 88H113L140 67H160M40 100H77L94 100H123L160 100M40 132H62L85 112H113L140 133H160" stroke="#74938c" stroke-width="2.4"/>
+      <path d="M40 68H62L85 88M40 132H62L85 112" stroke="#b2ab8d" stroke-width="1.25" stroke-dasharray="3 4"/>
+      <path d="M114 88 140 67H160M114 112 140 133H160" stroke="#a0b6a9" stroke-width="1.15"/>
+      <path d="M54 49V57H69L81 69M146 49V57H131L119 69M54 151V143H69L81 131M146 151V143H131L119 131" stroke="#537178" stroke-width="1.25"/>
+    </g>
+    <!-- The coordination toll: an instrumented gate with a suspended weighted proof. -->
+    <g filter="url(#shadow)">
+      <path d="M100 36 126 51V75L100 90 74 75V51Z" fill="#233a41" stroke="#a3b6aa" stroke-width="1.4"/>
+      <path d="M100 43 119 54V71L100 82 81 71V54Z" fill="#16262e" stroke="#54757b"/>
+      <path d="M100 49 113 56.5V68.5L100 76 87 68.5V56.5Z" fill="url(#metal)" stroke="#c0c7b0" stroke-width=".8"/>
+      <path d="M100 51V74M89 57 111 69M111 57 89 69" stroke="#405963" stroke-width=".85"/>
+      <path d="M100 83V96M72 96H128M72 96 62 117M128 96 138 117" stroke="#c3c6af" stroke-width="2" fill="none"/>
+      <path d="M48 117H76L70 126H54Z M124 117H152L146 126H130Z" fill="#8d9986" stroke="#c1c3aa" stroke-width="1"/>
+      <circle cx="100" cy="96" r="5.5" fill="#1a2e35" stroke="#c3c6af" stroke-width="1.4"/>
+      <path d="M94 102 86 130H114L106 102" fill="url(#metal)" stroke="#b6c2ad" stroke-width="1"/>
+      <path d="M83 130H117L122 137H78Z" fill="#607a78" stroke="#b4c0ad" stroke-width="1.2"/>
+      <path d="M88 137H112V142H88Z" fill="#192a32" stroke="#688986"/>
+    </g>
+    <g stroke="#a4b8a7" stroke-width="1.2" fill="#16252b">
+      <circle cx="40" cy="68" r="5"/><circle cx="40" cy="100" r="5"/><circle cx="40" cy="132" r="5"/>
+      <circle cx="160" cy="67" r="5"/><circle cx="160" cy="100" r="5"/><circle cx="160" cy="133" r="5"/>
+    </g>
+    <g fill="#a4b8a7"><circle cx="40" cy="68" r="1.8"/><circle cx="40" cy="100" r="1.8"/><circle cx="40" cy="132" r="1.8"/><circle cx="160" cy="67" r="1.8"/><circle cx="160" cy="100" r="1.8"/><circle cx="160" cy="133" r="1.8"/></g>
+    <g fill="#607d7e" stroke="#b8c5b1" stroke-width=".6"><path d="M100 15 103 20 100 25 97 20Z"/><path d="M100 175 103 180 100 185 97 180Z"/><path d="M27 57 32 58 35 63 30 64Z"/><path d="M173 57 168 58 165 63 170 64Z"/><path d="M27 143 32 142 35 137 30 136Z"/><path d="M173 143 168 142 165 137 170 136Z"/></g>
+  </g>
+</svg>

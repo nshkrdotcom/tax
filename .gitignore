@@ -1,0 +1,11 @@
+/_build/
+/deps/
+/doc/
+/cover/
+/.elixir_ls/
+/priv/static/assets/app.*
+/priv/static/cache_manifest.json
+*.plt
+*.plt.hash
+*.ez
+erl_crash.dump

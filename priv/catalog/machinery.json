@@ -1,0 +1,2626 @@
+{
+  "schema_version": "1.0.0",
+  "project": "tax",
+  "revision": "curated-spike-v1",
+  "mechanisms": [
+    {
+      "id": "admission",
+      "title": "Bounded admission",
+      "family": "Distributed primitives",
+      "description": "A capacity invariant, expressed as a pure transition and realized by a local state owner.",
+      "lens": "State machine",
+      "runtime": "execute",
+      "initial": "ready",
+      "nodes": [
+        {
+          "id": "ready",
+          "title": "Available",
+          "subtitle": "capacity = 2",
+          "x": 116,
+          "y": 91,
+          "observation": "A caller proposes an operation key.",
+          "known": "The pure initial value contains no permits.",
+          "unknown": "Nothing about other processes or cluster admission.",
+          "action": "Evaluate acquire against the current owner state.",
+          "tone": "neutral"
+        },
+        {
+          "id": "held",
+          "title": "Permit held",
+          "subtitle": "unique operation key",
+          "x": 392,
+          "y": 91,
+          "observation": "The transition returned a new held-key set.",
+          "known": "The key is in the modeled or sampled ledger.",
+          "unknown": "Whether the caller will finish or release.",
+          "action": "Release on completion; retain identity across retries.",
+          "tone": "good"
+        },
+        {
+          "id": "denied",
+          "title": "Capacity reached",
+          "subtitle": "no mutation",
+          "x": 665,
+          "y": 91,
+          "observation": "An acquire is denied by the capacity guard.",
+          "known": "This invocation did not increase the held count.",
+          "unknown": "Future availability or fairness.",
+          "action": "Wait or reject; a new attempt must recheck capacity.",
+          "tone": "warn"
+        },
+        {
+          "id": "duplicate",
+          "title": "Existing permit",
+          "subtitle": "no second charge",
+          "x": 392,
+          "y": 239,
+          "observation": "The requested key was already present.",
+          "known": "No extra permit was allocated by this transition.",
+          "unknown": "Whether this is a legitimate retry.",
+          "action": "Preserve operation identity; validate domain binding.",
+          "tone": "warn"
+        },
+        {
+          "id": "released",
+          "title": "Released",
+          "subtitle": "idempotent removal",
+          "x": 116,
+          "y": 239,
+          "observation": "A release transition returned.",
+          "known": "The key is absent in the resulting state.",
+          "unknown": "Whether any external work actually stopped.",
+          "action": "Re-evaluate admission for the next operation.",
+          "tone": "good"
+        }
+      ],
+      "edges": [
+        {
+          "id": "ready:held",
+          "source": "ready",
+          "target": "held",
+          "label": "acquire",
+          "kind": "transition"
+        },
+        {
+          "id": "held:denied",
+          "source": "held",
+          "target": "denied",
+          "label": "full",
+          "kind": "transition"
+        },
+        {
+          "id": "held:duplicate",
+          "source": "held",
+          "target": "duplicate",
+          "label": "same key",
+          "kind": "transition"
+        },
+        {
+          "id": "held:released",
+          "source": "held",
+          "target": "released",
+          "label": "release",
+          "kind": "transition"
+        },
+        {
+          "id": "released:held",
+          "source": "released",
+          "target": "held",
+          "label": "new acquire",
+          "kind": "transition"
+        },
+        {
+          "id": "denied:held",
+          "source": "denied",
+          "target": "held",
+          "label": "retry*",
+          "kind": "transition"
+        },
+        {
+          "id": "duplicate:released",
+          "source": "duplicate",
+          "target": "released",
+          "label": "release",
+          "kind": "transition"
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "saturation",
+          "title": "Saturation",
+          "description": "Two permits, a rejected third operation, then a release and successful acquisition.",
+          "actions": [
+            {
+              "op": "acquire",
+              "preview_node": "held",
+              "preview_label": "Acquire A",
+              "key": "A"
+            },
+            {
+              "op": "acquire",
+              "preview_node": "held",
+              "preview_label": "Acquire B",
+              "key": "B"
+            },
+            {
+              "op": "acquire",
+              "preview_node": "denied",
+              "preview_label": "Reject C at capacity",
+              "key": "C"
+            },
+            {
+              "op": "release",
+              "preview_node": "released",
+              "preview_label": "Release A",
+              "key": "A"
+            },
+            {
+              "op": "acquire",
+              "preview_node": "held",
+              "preview_label": "Acquire C",
+              "key": "C"
+            }
+          ]
+        },
+        {
+          "id": "identity",
+          "title": "Duplicate identity",
+          "description": "Retrying the same key must not consume another permit.",
+          "actions": [
+            {
+              "op": "acquire",
+              "preview_node": "held",
+              "preview_label": "Acquire A",
+              "key": "A"
+            },
+            {
+              "op": "acquire",
+              "preview_node": "duplicate",
+              "preview_label": "Repeat A",
+              "key": "A"
+            },
+            {
+              "op": "release",
+              "preview_node": "released",
+              "preview_label": "Release A",
+              "key": "A"
+            },
+            {
+              "op": "release",
+              "preview_node": "released",
+              "preview_label": "Repeat release",
+              "key": "A"
+            }
+          ]
+        }
+      ],
+      "laws": [
+        {
+          "id": "CAP-1",
+          "title": "Bounded capacity",
+          "formula": "∀ s : |held(s)| ≤ capacity",
+          "assumptions": [
+            "One fixed positive capacity.",
+            "All mutations go through the transition."
+          ],
+          "derivation": [
+            "Base: held = ∅.",
+            "Acquire inserts only when |held| < capacity.",
+            "Release removes; rejected and duplicate commands preserve state."
+          ],
+          "scope": "Executable state predicate; induction sketch, not machine-checked proof."
+        },
+        {
+          "id": "CAP-2",
+          "title": "Unique permit identity",
+          "formula": "∀ k : count(held, k) ≤ 1",
+          "assumptions": [
+            "Stable logical key.",
+            "No bypass mutations."
+          ],
+          "derivation": [
+            "Base: empty list has no duplicates.",
+            "Membership guard prevents duplicate insertion.",
+            "Removal cannot introduce duplicates."
+          ],
+          "scope": "Executable state predicate."
+        }
+      ],
+      "sources": [
+        {
+          "id": "admission",
+          "path": "lib/tax/core/admission.ex",
+          "start": 11,
+          "end": 30,
+          "sha256": "436030a96b6858ff4d675e068f5be3028d58d853210efb13a8fca43e3916c939",
+          "excerpt": "  def step(state, %{\"op\" => \"acquire\", \"key\" => key}) when is_binary(key) do\n    cond do\n      key in state.held -> {:ok, state, %{node: \"duplicate\", label: \"Permit already held\"}}\n      length(state.held) >= state.capacity -> {:ok, state, %{node: \"denied\", label: \"Capacity reached\"}}\n      true -> {:ok, %{state | held: state.held ++ [key]}, %{node: \"held\", label: \"Permit acquired\"}}\n    end\n  end\n\n  def step(state, %{\"op\" => \"release\", \"key\" => key}) when is_binary(key) do\n    {:ok, %{state | held: List.delete(state.held, key)}, %{node: \"released\", label: \"Release is idempotent\"}}\n  end\n\n  def step(_state, _action), do: {:error, :invalid_action}\n\n  @spec laws(state()) :: map()\n  def laws(state) do\n    %{\"CAP-1\" => length(state.held) <= state.capacity,\n      \"CAP-2\" => length(state.held) == length(Enum.uniq(state.held))}\n  end\nend",
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/core/admission.ex#L11-L30",
+          "revision": "proposed main (unpublished; not pinned)"
+        },
+        {
+          "id": "ledger",
+          "path": "lib/tax/runtime/ledger.ex",
+          "start": 21,
+          "end": 40,
+          "sha256": "07bbc6fe65fb228e930f6b27cfacccd03ad347c55907c1977cbe3463dd03ee65",
+          "excerpt": "  def handle_call({:command, action}, _from, state) do\n    case Admission.step(state.model, action) do\n      {:ok, next, fact} -> {:reply, {:ok, next, fact}, %{state | model: next}}\n      error -> {:reply, error, state}\n    end\n  end\n  def handle_call(:snapshot, _from, state), do: {:reply, state.model, state}\n\n  @impl true\n  def handle_info(:demo_tick, %{demo: true} = state) do\n    op = if \"heartbeat\" in state.model.held, do: \"release\", else: \"acquire\"\n    {:ok, next, fact} = Admission.step(state.model, %{\"op\" => op, \"key\" => \"heartbeat\"})\n    {:noreply, %{state | model: next}, {:continue, {:report_tick, fact}}}\n  end\n  def handle_info(_, state), do: {:noreply, state}\n\n  @impl true\n  # tax:source heartbeat\n  def handle_continue({:report_tick, fact}, state) do\n    # The next local process state is installed before this continuation. No durable effect is claimed.",
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/ledger.ex#L21-L40",
+          "revision": "proposed main (unpublished; not pinned)"
+        },
+        {
+          "id": "heartbeat",
+          "path": "lib/tax/runtime/ledger.ex",
+          "start": 39,
+          "end": 48,
+          "sha256": "07bbc6fe65fb228e930f6b27cfacccd03ad347c55907c1977cbe3463dd03ee65",
+          "excerpt": "  def handle_continue({:report_tick, fact}, state) do\n    # The next local process state is installed before this continuation. No durable effect is claimed.\n    run = \"shared-ledger\"\n    for id <- [\"genserver\", \"admission\"] do\n      Observe.emit(id, run, fact.node, \"Shared ledger heartbeat: \" <> fact.label, state.model)\n    end\n    Process.send_after(self(), :demo_tick, 2_500)\n    {:noreply, state}\n  end\nend",
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/ledger.ex#L39-L48",
+          "revision": "proposed main (unpublished; not pinned)"
+        },
+        {
+          "id": "shared",
+          "path": "lib/tax/runtime/experiments.ex",
+          "start": 110,
+          "end": 120,
+          "sha256": "08619e1fa63d599fae2135fdea252575651a3aa0003e095165e47f109cc6b986",
+          "excerpt": "  def pulse do\n    run = Observe.run_id()\n    # Unique logical keys are unnecessary here: fixture command is idempotent.\n    {:ok, _, _} = Ledger.command(Ledger, %{\"op\" => \"acquire\", \"key\" => \"shared\"})\n    state = Ledger.snapshot(Ledger)\n    for id <- [\"genserver\", \"admission\"] do\n      Observe.emit(id, run, \"held\", \"Shared application ledger sampled after acquire\", state)\n    end\n    {:ok, \"Shared lab command completed\"}\n  end\nend",
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/experiments.ex#L110-L120",
+          "revision": "proposed main (unpublished; not pinned)"
+        }
+      ],
+      "assumptions": [
+        "One local state owner; volatile memory.",
+        "No ownership across nodes, fairness or lease expiry."
+      ],
+      "tags": [
+        "admission",
+        "genserver",
+        "capacity",
+        "functional core",
+        "serialization"
+      ],
+      "related": [
+        "core",
+        "journal",
+        "supervisor"
+      ],
+      "version": "1.0.0",
+      "provenance": "curated"
+    },
+    {
+      "id": "genserver",
+      "title": "GenServer / state ownership",
+      "family": "OTP machinery",
+      "description": "A single mailbox serializes mutations of the actual shared or isolated ledger.",
+      "lens": "State machine",
+      "runtime": "execute",
+      "initial": "ready",
+      "nodes": [
+        {
+          "id": "ready",
+          "title": "Available",
+          "subtitle": "capacity = 2",
+          "x": 116,
+          "y": 91,
+          "observation": "A caller proposes an operation key.",
+          "known": "The pure initial value contains no permits.",
+          "unknown": "Nothing about other processes or cluster admission.",
+          "action": "Evaluate acquire against the current owner state.",
+          "tone": "neutral"
+        },
+        {
+          "id": "held",
+          "title": "Permit held",
+          "subtitle": "unique operation key",
+          "x": 392,
+          "y": 91,
+          "observation": "The transition returned a new held-key set.",
+          "known": "The key is in the modeled or sampled ledger.",
+          "unknown": "Whether the caller will finish or release.",
+          "action": "Release on completion; retain identity across retries.",
+          "tone": "good"
+        },
+        {
+          "id": "denied",
+          "title": "Capacity reached",
+          "subtitle": "no mutation",
+          "x": 665,
+          "y": 91,
+          "observation": "An acquire is denied by the capacity guard.",
+          "known": "This invocation did not increase the held count.",
+          "unknown": "Future availability or fairness.",
+          "action": "Wait or reject; a new attempt must recheck capacity.",
+          "tone": "warn"
+        },
+        {
+          "id": "duplicate",
+          "title": "Existing permit",
+          "subtitle": "no second charge",
+          "x": 392,
+          "y": 239,
+          "observation": "The requested key was already present.",
+          "known": "No extra permit was allocated by this transition.",
+          "unknown": "Whether this is a legitimate retry.",
+          "action": "Preserve operation identity; validate domain binding.",
+          "tone": "warn"
+        },
+        {
+          "id": "released",
+          "title": "Released",
+          "subtitle": "idempotent removal",
+          "x": 116,
+          "y": 239,
+          "observation": "A release transition returned.",
+          "known": "The key is absent in the resulting state.",
+          "unknown": "Whether any external work actually stopped.",
+          "action": "Re-evaluate admission for the next operation.",
+          "tone": "good"
+        }
+      ],
+      "edges": [
+        {
+          "id": "ready:held",
+          "source": "ready",
+          "target": "held",
+          "label": "acquire",
+          "kind": "transition"
+        },
+        {
+          "id": "held:denied",
+          "source": "held",
+          "target": "denied",
+          "label": "full",
+          "kind": "transition"
+        },
+        {
+          "id": "held:duplicate",
+          "source": "held",
+          "target": "duplicate",
+          "label": "same key",
+          "kind": "transition"
+        },
+        {
+          "id": "held:released",
+          "source": "held",
+          "target": "released",
+          "label": "release",
+          "kind": "transition"
+        },
+        {
+          "id": "released:held",
+          "source": "released",
+          "target": "held",
+          "label": "new acquire",
+          "kind": "transition"
+        },
+        {
+          "id": "denied:held",
+          "source": "denied",
+          "target": "held",
+          "label": "retry*",
+          "kind": "transition"
+        },
+        {
+          "id": "duplicate:released",
+          "source": "duplicate",
+          "target": "released",
+          "label": "release",
+          "kind": "transition"
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "saturation",
+          "title": "Saturation",
+          "description": "Two permits, a rejected third operation, then a release and successful acquisition.",
+          "actions": [
+            {
+              "op": "acquire",
+              "preview_node": "held",
+              "preview_label": "Acquire A",
+              "key": "A"
+            },
+            {
+              "op": "acquire",
+              "preview_node": "held",
+              "preview_label": "Acquire B",
+              "key": "B"
+            },
+            {
+              "op": "acquire",
+              "preview_node": "denied",
+              "preview_label": "Reject C at capacity",
+              "key": "C"
+            },
+            {
+              "op": "release",
+              "preview_node": "released",
+              "preview_label": "Release A",
+              "key": "A"
+            },
+            {
+              "op": "acquire",
+              "preview_node": "held",
+              "preview_label": "Acquire C",
+              "key": "C"
+            }
+          ]
+        },
+        {
+          "id": "identity",
+          "title": "Duplicate identity",
+          "description": "Retrying the same key must not consume another permit.",
+          "actions": [
+            {
+              "op": "acquire",
+              "preview_node": "held",
+              "preview_label": "Acquire A",
+              "key": "A"
+            },
+            {
+              "op": "acquire",
+              "preview_node": "duplicate",
+              "preview_label": "Repeat A",
+              "key": "A"
+            },
+            {
+              "op": "release",
+              "preview_node": "released",
+              "preview_label": "Release A",
+              "key": "A"
+            },
+            {
+              "op": "release",
+              "preview_node": "released",
+              "preview_label": "Repeat release",
+              "key": "A"
+            }
+          ]
+        }
+      ],
+      "laws": [
+        {
+          "id": "CAP-1",
+          "title": "Bounded capacity",
+          "formula": "∀ s : |held(s)| ≤ capacity",
+          "assumptions": [
+            "One fixed positive capacity.",
+            "All mutations go through the transition."
+          ],
+          "derivation": [
+            "Base: held = ∅.",
+            "Acquire inserts only when |held| < capacity.",
+            "Release removes; rejected and duplicate commands preserve state."
+          ],
+          "scope": "Executable state predicate; induction sketch, not machine-checked proof."
+        },
+        {
+          "id": "CAP-2",
+          "title": "Unique permit identity",
+          "formula": "∀ k : count(held, k) ≤ 1",
+          "assumptions": [
+            "Stable logical key.",
+            "No bypass mutations."
+          ],
+          "derivation": [
+            "Base: empty list has no duplicates.",
+            "Membership guard prevents duplicate insertion.",
+            "Removal cannot introduce duplicates."
+          ],
+          "scope": "Executable state predicate."
+        }
+      ],
+      "sources": [
+        {
+          "id": "admission",
+          "path": "lib/tax/core/admission.ex",
+          "start": 11,
+          "end": 30,
+          "sha256": "436030a96b6858ff4d675e068f5be3028d58d853210efb13a8fca43e3916c939",
+          "excerpt": "  def step(state, %{\"op\" => \"acquire\", \"key\" => key}) when is_binary(key) do\n    cond do\n      key in state.held -> {:ok, state, %{node: \"duplicate\", label: \"Permit already held\"}}\n      length(state.held) >= state.capacity -> {:ok, state, %{node: \"denied\", label: \"Capacity reached\"}}\n      true -> {:ok, %{state | held: state.held ++ [key]}, %{node: \"held\", label: \"Permit acquired\"}}\n    end\n  end\n\n  def step(state, %{\"op\" => \"release\", \"key\" => key}) when is_binary(key) do\n    {:ok, %{state | held: List.delete(state.held, key)}, %{node: \"released\", label: \"Release is idempotent\"}}\n  end\n\n  def step(_state, _action), do: {:error, :invalid_action}\n\n  @spec laws(state()) :: map()\n  def laws(state) do\n    %{\"CAP-1\" => length(state.held) <= state.capacity,\n      \"CAP-2\" => length(state.held) == length(Enum.uniq(state.held))}\n  end\nend",
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/core/admission.ex#L11-L30",
+          "revision": "proposed main (unpublished; not pinned)"
+        },
+        {
+          "id": "ledger",
+          "path": "lib/tax/runtime/ledger.ex",
+          "start": 21,
+          "end": 40,
+          "sha256": "07bbc6fe65fb228e930f6b27cfacccd03ad347c55907c1977cbe3463dd03ee65",
+          "excerpt": "  def handle_call({:command, action}, _from, state) do\n    case Admission.step(state.model, action) do\n      {:ok, next, fact} -> {:reply, {:ok, next, fact}, %{state | model: next}}\n      error -> {:reply, error, state}\n    end\n  end\n  def handle_call(:snapshot, _from, state), do: {:reply, state.model, state}\n\n  @impl true\n  def handle_info(:demo_tick, %{demo: true} = state) do\n    op = if \"heartbeat\" in state.model.held, do: \"release\", else: \"acquire\"\n    {:ok, next, fact} = Admission.step(state.model, %{\"op\" => op, \"key\" => \"heartbeat\"})\n    {:noreply, %{state | model: next}, {:continue, {:report_tick, fact}}}\n  end\n  def handle_info(_, state), do: {:noreply, state}\n\n  @impl true\n  # tax:source heartbeat\n  def handle_continue({:report_tick, fact}, state) do\n    # The next local process state is installed before this continuation. No durable effect is claimed.",
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/ledger.ex#L21-L40",
+          "revision": "proposed main (unpublished; not pinned)"
+        },
+        {
+          "id": "heartbeat",
+          "path": "lib/tax/runtime/ledger.ex",
+          "start": 39,
+          "end": 48,
+          "sha256": "07bbc6fe65fb228e930f6b27cfacccd03ad347c55907c1977cbe3463dd03ee65",
+          "excerpt": "  def handle_continue({:report_tick, fact}, state) do\n    # The next local process state is installed before this continuation. No durable effect is claimed.\n    run = \"shared-ledger\"\n    for id <- [\"genserver\", \"admission\"] do\n      Observe.emit(id, run, fact.node, \"Shared ledger heartbeat: \" <> fact.label, state.model)\n    end\n    Process.send_after(self(), :demo_tick, 2_500)\n    {:noreply, state}\n  end\nend",
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/ledger.ex#L39-L48",
+          "revision": "proposed main (unpublished; not pinned)"
+        },
+        {
+          "id": "shared",
+          "path": "lib/tax/runtime/experiments.ex",
+          "start": 110,
+          "end": 120,
+          "sha256": "08619e1fa63d599fae2135fdea252575651a3aa0003e095165e47f109cc6b986",
+          "excerpt": "  def pulse do\n    run = Observe.run_id()\n    # Unique logical keys are unnecessary here: fixture command is idempotent.\n    {:ok, _, _} = Ledger.command(Ledger, %{\"op\" => \"acquire\", \"key\" => \"shared\"})\n    state = Ledger.snapshot(Ledger)\n    for id <- [\"genserver\", \"admission\"] do\n      Observe.emit(id, run, \"held\", \"Shared application ledger sampled after acquire\", state)\n    end\n    {:ok, \"Shared lab command completed\"}\n  end\nend",
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/experiments.ex#L110-L120",
+          "revision": "proposed main (unpublished; not pinned)"
+        }
+      ],
+      "assumptions": [
+        "One local state owner; volatile memory.",
+        "No ownership across nodes, fairness or lease expiry."
+      ],
+      "tags": [
+        "admission",
+        "genserver",
+        "capacity",
+        "functional core",
+        "serialization"
+      ],
+      "related": [
+        "core",
+        "journal",
+        "supervisor"
+      ],
+      "version": "1.0.0",
+      "provenance": "curated"
+    },
+    {
+      "id": "core",
+      "title": "Functional core / imperative shell",
+      "family": "Architecture",
+      "description": "A value-oriented transition pipeline: input, pure decision, effect boundary, and explicit observation.",
+      "lens": "Dataflow",
+      "runtime": "illustrative",
+      "initial": "input",
+      "nodes": [
+        {
+          "id": "input",
+          "title": "Command value",
+          "subtitle": "immutable data",
+          "x": 120,
+          "y": 95,
+          "observation": "A normalized command enters the boundary.",
+          "known": "The command is data, not a process.",
+          "unknown": "Whether any effect will succeed.",
+          "action": "Validate shape and pass state explicitly.",
+          "tone": "neutral"
+        },
+        {
+          "id": "decision",
+          "title": "Pure transition",
+          "subtitle": "state × input → result",
+          "x": 390,
+          "y": 95,
+          "observation": "A pure function returns a value.",
+          "known": "Same input and state imply same result.",
+          "unknown": "Nothing about external scheduling.",
+          "action": "Return next state and fact; never perform IO.",
+          "tone": "good"
+        },
+        {
+          "id": "shell",
+          "title": "OTP shell",
+          "subtitle": "owns state + IO",
+          "x": 660,
+          "y": 95,
+          "observation": "The GenServer receives a result.",
+          "known": "The shell can commit local process state.",
+          "unknown": "Durability or remote effects.",
+          "action": "Apply result; emit observed evidence.",
+          "tone": "neutral"
+        },
+        {
+          "id": "evidence",
+          "title": "Evidence adapter",
+          "subtitle": "partial observation",
+          "x": 660,
+          "y": 242,
+          "observation": "A fact is recorded.",
+          "known": "The adapter reports an event.",
+          "unknown": "Unrecorded activity and hidden causes.",
+          "action": "Normalize provenance and retention.",
+          "tone": "warn"
+        },
+        {
+          "id": "projection",
+          "title": "Pure projection",
+          "subtitle": "renderable contract",
+          "x": 390,
+          "y": 242,
+          "observation": "Data is projected into visual form.",
+          "known": "The UI consumes descriptors and frames.",
+          "unknown": "Whether the source interpretation is complete.",
+          "action": "Keep visualization non-authoritative.",
+          "tone": "neutral"
+        }
+      ],
+      "edges": [
+        {
+          "id": "input:decision",
+          "source": "input",
+          "target": "decision",
+          "label": "normalize",
+          "kind": "transition"
+        },
+        {
+          "id": "decision:shell",
+          "source": "decision",
+          "target": "shell",
+          "label": "return value",
+          "kind": "transition"
+        },
+        {
+          "id": "shell:evidence",
+          "source": "shell",
+          "target": "evidence",
+          "label": "observe",
+          "kind": "transition"
+        },
+        {
+          "id": "evidence:projection",
+          "source": "evidence",
+          "target": "projection",
+          "label": "project",
+          "kind": "transition"
+        },
+        {
+          "id": "shell:decision",
+          "source": "shell",
+          "target": "decision",
+          "label": "next command",
+          "kind": "transition"
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "boundary",
+          "title": "Trace the boundary",
+          "description": "Inspect the pure/effect boundary without inventing execution.",
+          "actions": [
+            {
+              "node": "decision",
+              "label": "Evaluate transition"
+            },
+            {
+              "node": "shell",
+              "label": "Apply in owner"
+            },
+            {
+              "node": "evidence",
+              "label": "Record observation"
+            },
+            {
+              "node": "projection",
+              "label": "Project values"
+            }
+          ]
+        }
+      ],
+      "laws": [
+        {
+          "id": "CORE-1",
+          "title": "Deterministic core",
+          "formula": "step(s, a) = step(s, a)",
+          "assumptions": [
+            "Same immutable inputs; no hidden effects."
+          ],
+          "derivation": [
+            "Clock, IO, random and process state are injected or outside.",
+            "Transitions and law checks operate on plain values."
+          ],
+          "scope": "Design obligation; tested for selected modules, not a whole-program purity proof."
+        }
+      ],
+      "sources": [
+        {
+          "id": "model",
+          "path": "lib/tax/core/model.ex",
+          "start": 17,
+          "end": 36,
+          "sha256": "3aa2956729ab3b0453009c39d0b3c74593b3c8d6001aeafd8ae963cc4e985ea1",
+          "excerpt": "  def frames(card, scenario) do\n    id = card[\"id\"]\n    initial = %{node: card[\"initial\"], label: \"Initial state\", state: initial(id), laws: laws(id, initial(id)), provenance: provenance(id)}\n    case module(id) do\n      nil -> [initial | Enum.map(scenario[\"actions\"], &walkthrough/1)]\n      m ->\n        {_, frames} = Enum.reduce(scenario[\"actions\"], {initial.state, [initial]}, fn action, {state, acc} ->\n          case m.step(state, action) do\n            {:ok, next, fact} ->\n              frame = Map.merge(fact, %{state: next, laws: laws(id, next), provenance: \"modeled\"})\n              {next, [frame | acc]}\n            {:error, reason} ->\n              frame = %{node: nil, label: \"Invalid action: #{reason}\", state: state, laws: %{}, provenance: \"modeled\"}\n              {state, [frame | acc]}\n          end\n        end)\n        Enum.reverse(frames)\n    end\n  end\n",
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/core/model.ex#L17-L36",
+          "revision": "proposed main (unpublished; not pinned)"
+        },
+        {
+          "id": "admission",
+          "path": "lib/tax/core/admission.ex",
+          "start": 11,
+          "end": 30,
+          "sha256": "436030a96b6858ff4d675e068f5be3028d58d853210efb13a8fca43e3916c939",
+          "excerpt": "  def step(state, %{\"op\" => \"acquire\", \"key\" => key}) when is_binary(key) do\n    cond do\n      key in state.held -> {:ok, state, %{node: \"duplicate\", label: \"Permit already held\"}}\n      length(state.held) >= state.capacity -> {:ok, state, %{node: \"denied\", label: \"Capacity reached\"}}\n      true -> {:ok, %{state | held: state.held ++ [key]}, %{node: \"held\", label: \"Permit acquired\"}}\n    end\n  end\n\n  def step(state, %{\"op\" => \"release\", \"key\" => key}) when is_binary(key) do\n    {:ok, %{state | held: List.delete(state.held, key)}, %{node: \"released\", label: \"Release is idempotent\"}}\n  end\n\n  def step(_state, _action), do: {:error, :invalid_action}\n\n  @spec laws(state()) :: map()\n  def laws(state) do\n    %{\"CAP-1\" => length(state.held) <= state.capacity,\n      \"CAP-2\" => length(state.held) == length(Enum.uniq(state.held))}\n  end\nend",
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/core/admission.ex#L11-L30",
+          "revision": "proposed main (unpublished; not pinned)"
+        },
+        {
+          "id": "ledger",
+          "path": "lib/tax/runtime/ledger.ex",
+          "start": 21,
+          "end": 40,
+          "sha256": "07bbc6fe65fb228e930f6b27cfacccd03ad347c55907c1977cbe3463dd03ee65",
+          "excerpt": "  def handle_call({:command, action}, _from, state) do\n    case Admission.step(state.model, action) do\n      {:ok, next, fact} -> {:reply, {:ok, next, fact}, %{state | model: next}}\n      error -> {:reply, error, state}\n    end\n  end\n  def handle_call(:snapshot, _from, state), do: {:reply, state.model, state}\n\n  @impl true\n  def handle_info(:demo_tick, %{demo: true} = state) do\n    op = if \"heartbeat\" in state.model.held, do: \"release\", else: \"acquire\"\n    {:ok, next, fact} = Admission.step(state.model, %{\"op\" => op, \"key\" => \"heartbeat\"})\n    {:noreply, %{state | model: next}, {:continue, {:report_tick, fact}}}\n  end\n  def handle_info(_, state), do: {:noreply, state}\n\n  @impl true\n  # tax:source heartbeat\n  def handle_continue({:report_tick, fact}, state) do\n    # The next local process state is installed before this continuation. No durable effect is claimed.",
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/ledger.ex#L21-L40",
+          "revision": "proposed main (unpublished; not pinned)"
+        },
+        {
+          "id": "session",
+          "path": "lib/tax/core/session.ex",
+          "start": 11,
+          "end": 16,
+          "sha256": "589e741df12132246ee098c3dcbd2ff60a21c85b58c383060a300365a432197d",
+          "excerpt": "  def step(session, delta) when delta in [-1, 1],\n    do: %{session | cursor: max(0, min(length(session.frames) - 1, session.cursor + delta))}\n  def seek(session, index) when is_integer(index),\n    do: %{session | cursor: max(0, min(length(session.frames) - 1, index))}\n  def current(session), do: Enum.at(session.frames, session.cursor)\nend",
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/core/session.ex#L11-L16",
+          "revision": "proposed main (unpublished; not pinned)"
+        }
+      ],
+      "assumptions": [
+        "Only the curated boundaries are claimed."
+      ],
+      "tags": [
+        "functional core",
+        "architecture",
+        "pure",
+        "effects"
+      ],
+      "related": [
+        "admission",
+        "genserver",
+        "liveview",
+        "journal"
+      ],
+      "version": "1.0.0",
+      "provenance": "curated"
+    },
+    {
+      "id": "delivery",
+      "title": "gen_statem / uncertainty",
+      "family": "OTP machinery",
+      "description": "Separate the lifecycle of an execution from the observer’s knowledge of its result.",
+      "lens": "State machine",
+      "runtime": "execute",
+      "initial": "ready",
+      "nodes": [
+        {
+          "id": "ready",
+          "title": "Ready",
+          "subtitle": "no attempt",
+          "x": 110,
+          "y": 90,
+          "observation": "No fixture attempt is active.",
+          "known": "Dispatch is enabled.",
+          "unknown": "Future effect outcome.",
+          "action": "Dispatch once.",
+          "tone": "neutral"
+        },
+        {
+          "id": "running",
+          "title": "Running",
+          "subtitle": "attempt = 1",
+          "x": 390,
+          "y": 90,
+          "observation": "Dispatch was accepted by the model or adapter.",
+          "known": "An attempt started in this fixture.",
+          "unknown": "Whether an external effect committed.",
+          "action": "Wait for evidence.",
+          "tone": "neutral"
+        },
+        {
+          "id": "unknown",
+          "title": "Outcome unknown",
+          "subtitle": "timeout ≠ failure",
+          "x": 390,
+          "y": 239,
+          "observation": "The local deadline elapsed.",
+          "known": "No result was available to this observer.",
+          "unknown": "Commit vs no commit remains unresolved.",
+          "action": "Block automatic retry until authoritative evidence.",
+          "tone": "warn"
+        },
+        {
+          "id": "done",
+          "title": "Resolved",
+          "subtitle": "commit evidence",
+          "x": 665,
+          "y": 90,
+          "observation": "The fixture supplies positive commit evidence.",
+          "known": "The lifecycle transition accepts this input.",
+          "unknown": "Whether a real durable sink exists; it does not here.",
+          "action": "Close the lifecycle; do not repeat the effect.",
+          "tone": "good"
+        }
+      ],
+      "edges": [
+        {
+          "id": "ready:running",
+          "source": "ready",
+          "target": "running",
+          "label": "dispatch",
+          "kind": "transition"
+        },
+        {
+          "id": "running:unknown",
+          "source": "running",
+          "target": "unknown",
+          "label": "timeout",
+          "kind": "transition"
+        },
+        {
+          "id": "running:done",
+          "source": "running",
+          "target": "done",
+          "label": "confirm",
+          "kind": "transition"
+        },
+        {
+          "id": "unknown:done",
+          "source": "unknown",
+          "target": "done",
+          "label": "reconcile",
+          "kind": "transition"
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "timeout",
+          "title": "Ambiguous timeout",
+          "description": "Dispatch, lose knowledge, deny unsafe retry, then receive fixture evidence.",
+          "actions": [
+            {
+              "op": "dispatch",
+              "preview_node": "running",
+              "preview_label": "Dispatch"
+            },
+            {
+              "op": "timeout",
+              "preview_node": "unknown",
+              "preview_label": "Timeout"
+            },
+            {
+              "op": "retry",
+              "preview_node": "unknown",
+              "preview_label": "Retry denied"
+            },
+            {
+              "op": "confirm",
+              "preview_node": "done",
+              "preview_label": "Reconcile"
+            }
+          ]
+        },
+        {
+          "id": "happy",
+          "title": "Direct confirmation",
+          "description": "Resolve without entering the uncertainty window.",
+          "actions": [
+            {
+              "op": "dispatch",
+              "preview_node": "running",
+              "preview_label": "Dispatch"
+            },
+            {
+              "op": "confirm",
+              "preview_node": "done",
+              "preview_label": "Confirm"
+            }
+          ]
+        }
+      ],
+      "laws": [
+        {
+          "id": "DEL-1",
+          "title": "Completion needs evidence",
+          "formula": "phase = done ⇒ evidence = committed",
+          "assumptions": [
+            "Only trusted confirm transition; fixture evidence is assumed."
+          ],
+          "derivation": [
+            "Ready and running are not done.",
+            "Confirm sets evidence and phase together.",
+            "Timeout cannot complete."
+          ],
+          "scope": "Model state predicate, not storage verification."
+        },
+        {
+          "id": "DEL-2",
+          "title": "No ambiguous retry",
+          "formula": "attempts ≤ 1",
+          "assumptions": [
+            "One-shot lifecycle; retry denied in unknown."
+          ],
+          "derivation": [
+            "Dispatch only from ready.",
+            "No transition returns to ready."
+          ],
+          "scope": "Model state predicate."
+        }
+      ],
+      "sources": [
+        {
+          "id": "delivery",
+          "path": "lib/tax/core/delivery.ex",
+          "start": 7,
+          "end": 19,
+          "sha256": "221267e3700dcc6f5c6dbeec2173bd0825662f71450242e93c87c7b1f8be8ede",
+          "excerpt": "  def step(%{phase: \"ready\"} = s, %{\"op\" => \"dispatch\"}),\n    do: transition(%{s | attempts: s.attempts + 1}, \"running\", \"Dispatched\")\n  def step(%{phase: \"running\"} = s, %{\"op\" => \"timeout\"}),\n    do: transition(s, \"unknown\", \"Local timeout; effect unknown\")\n  def step(%{phase: phase} = s, %{\"op\" => \"confirm\"}) when phase in [\"running\", \"unknown\"],\n    do: transition(%{s | evidence: \"committed\"}, \"done\", \"Fixture supplied commit evidence\")\n  def step(%{phase: \"unknown\"} = s, %{\"op\" => \"retry\"}),\n    do: transition(s, \"unknown\", \"Retry denied without evidence\")\n  def step(_, _), do: {:error, :invalid_action}\n\n  def laws(s), do: %{\"DEL-1\" => s.phase != \"done\" or s.evidence == \"committed\", \"DEL-2\" => s.attempts <= 1}\n  defp transition(s, phase, label), do: {:ok, %{s | phase: phase}, %{node: phase, label: label}}\nend",
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/core/delivery.ex#L7-L19",
+          "revision": "proposed main (unpublished; not pinned)"
+        },
+        {
+          "id": "statem",
+          "path": "lib/tax/runtime/delivery.ex",
+          "start": 15,
+          "end": 22,
+          "sha256": "70f65db5cdf29a8492fa8d7775f4b06773e56f24d20a0631ea8d7c4eaaf83070",
+          "excerpt": "  def handle_event({:call, from}, action, _phase, data) do\n    case Delivery.step(data, action) do\n      {:ok, next, fact} -> {:next_state, next.phase, next, [{:reply, from, {:ok, next, fact}}]}\n      error -> {:keep_state_and_data, [{:reply, from, error}]}\n    end\n  end\n  def handle_event(_, _, _, _), do: :keep_state_and_data\nend",
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/delivery.ex#L15-L22",
+          "revision": "proposed main (unpublished; not pinned)"
+        },
+        {
+          "id": "run",
+          "path": "lib/tax/runtime/experiments.ex",
+          "start": 8,
+          "end": 27,
+          "sha256": "08619e1fa63d599fae2135fdea252575651a3aa0003e095165e47f109cc6b986",
+          "excerpt": "  def execute(id, run, actions) when id in [\"admission\", \"genserver\"] do\n    {:ok, pid} = Ledger.start_link([])\n    try do\n      Observe.emit(id, run, \"ready\", \"Isolated ledger started\", Ledger.snapshot(pid))\n      Enum.each(actions, fn action ->\n        {:ok, state, fact} = Ledger.command(pid, action)\n        Observe.emit(id, run, fact.node, fact.label, state)\n      end)\n      {:ok, \"Real GenServer commands completed; volatile state only\"}\n    after\n      GenServer.stop(pid)\n    end\n  end\n  def execute(\"delivery\", run, actions) do\n    {:ok, pid} = Delivery.start_link()\n    try do\n      Observe.emit(\"delivery\", run, \"ready\", \"gen_statem started\")\n      Enum.each(actions, fn action ->\n        {:ok, state, fact} = Delivery.command(pid, action)\n        Observe.emit(\"delivery\", run, fact.node, fact.label, state)",
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/experiments.ex#L8-L27",
+          "revision": "proposed main (unpublished; not pinned)"
+        }
+      ],
+      "assumptions": [
+        "No real external irreversible effect; confirm is a fixture."
+      ],
+      "tags": [
+        "gen_statem",
+        "timeout",
+        "uncertainty",
+        "lifecycle"
+      ],
+      "related": [
+        "fence",
+        "two-phase",
+        "task"
+      ],
+      "version": "1.0.0",
+      "provenance": "curated"
+    },
+    {
+      "id": "task",
+      "title": "Task / monitored work",
+      "family": "OTP machinery",
+      "description": "The caller observes a supervised task result or its absence; result and effect are different facts.",
+      "lens": "Lifecycle",
+      "runtime": "execute",
+      "initial": "spawn",
+      "nodes": [
+        {
+          "id": "spawn",
+          "title": "Spawn task",
+          "subtitle": "supervised child",
+          "x": 120,
+          "y": 92,
+          "observation": "A task is requested from the task supervisor.",
+          "known": "No result is known yet.",
+          "unknown": "Whether computation succeeds.",
+          "action": "Start bounded work.",
+          "tone": "neutral"
+        },
+        {
+          "id": "working",
+          "title": "Executing",
+          "subtitle": "monitor reference",
+          "x": 390,
+          "y": 92,
+          "observation": "The adapter obtained a task handle.",
+          "known": "A monitored task was started.",
+          "unknown": "Whether it is still running at display time.",
+          "action": "Yield with a deadline.",
+          "tone": "neutral"
+        },
+        {
+          "id": "result",
+          "title": "Result received",
+          "subtitle": "5050",
+          "x": 665,
+          "y": 92,
+          "observation": "The caller received the expected sum.",
+          "known": "The fixture result was observed.",
+          "unknown": "No remote effects or persistence are implied.",
+          "action": "Return the observed result.",
+          "tone": "good"
+        },
+        {
+          "id": "down",
+          "title": "Result absent",
+          "subtitle": "failure / deadline",
+          "x": 390,
+          "y": 240,
+          "observation": "The expected result was unavailable.",
+          "known": "The adapter did not obtain that result.",
+          "unknown": "A remote side effect would remain unknown.",
+          "action": "Clean up and report uncertainty.",
+          "tone": "warn"
+        }
+      ],
+      "edges": [
+        {
+          "id": "spawn:working",
+          "source": "spawn",
+          "target": "working",
+          "label": "async_nolink",
+          "kind": "transition"
+        },
+        {
+          "id": "working:result",
+          "source": "working",
+          "target": "result",
+          "label": "yield",
+          "kind": "transition"
+        },
+        {
+          "id": "working:down",
+          "source": "working",
+          "target": "down",
+          "label": "no result",
+          "kind": "transition"
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "sum",
+          "title": "Supervised calculation",
+          "description": "Run an actual bounded task returning 5050.",
+          "actions": [
+            {
+              "node": "working",
+              "label": "Task started"
+            },
+            {
+              "node": "result",
+              "label": "Result observed"
+            }
+          ]
+        }
+      ],
+      "laws": [
+        {
+          "id": "TASK-1",
+          "title": "Result attribution",
+          "formula": "result belongs to task handle",
+          "assumptions": [
+            "Caller waits on its own Task struct."
+          ],
+          "derivation": [
+            "Task.yield correlates the task handle.",
+            "Adapter compares the result to 5050."
+          ],
+          "scope": "Runtime fixture expectation; no general exactly-once guarantee."
+        }
+      ],
+      "sources": [
+        {
+          "id": "task",
+          "path": "lib/tax/runtime/experiments.ex",
+          "start": 35,
+          "end": 54,
+          "sha256": "08619e1fa63d599fae2135fdea252575651a3aa0003e095165e47f109cc6b986",
+          "excerpt": "  def execute(\"task\", run, _) do\n    Observe.emit(\"task\", run, \"spawn\", \"Starting supervised local task\")\n    task = Task.Supervisor.async_nolink(Tax.TaskSupervisor, fn -> Enum.sum(1..100) end)\n    Observe.emit(\"task\", run, \"working\", \"Task started; caller holds monitor reference\")\n    result = Task.yield(task, 500) || Task.shutdown(task, :brutal_kill)\n    case result do\n      {:ok, 5050} ->\n        Observe.emit(\"task\", run, \"result\", \"Received task result\", %{sum: 5050})\n        {:ok, \"Task result observed\"}\n      _ ->\n        Observe.emit(\"task\", run, \"down\", \"Task did not return expected result\")\n        {:error, \"Task result unavailable\"}\n    end\n  end\n  # tax:source supervisor\n  def execute(\"supervisor\", run, _) do\n    {:ok, sup} = Supervisor.start_link([{Ledger, []}], strategy: :one_for_one, max_restarts: 3, max_seconds: 5)\n    try do\n      [{_, old, _, _}] = Supervisor.which_children(sup)\n      Observe.emit(\"supervisor\", run, \"child\", \"Fixture child running\")",
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/experiments.ex#L35-L54",
+          "revision": "proposed main (unpublished; not pinned)"
+        },
+        {
+          "id": "application",
+          "path": "lib/tax/application.ex",
+          "start": 7,
+          "end": 25,
+          "sha256": "fa02a31ca37d139c9575d6e48b6229b4fee9ba002a3985e943da231c288698f3",
+          "excerpt": "  def start(_type, _args) do\n    children = [\n      {Phoenix.PubSub, name: Tax.PubSub},\n      {Registry, keys: :unique, name: Tax.Registry},\n      {Tax.Runtime.Journal, name: Tax.Runtime.Journal},\n      {Task.Supervisor, name: Tax.TaskSupervisor, max_children: 16},\n      {Tax.Runtime.Ledger, name: Tax.Runtime.Ledger, demo: Application.get_env(:tax, :demo_tick, true)},\n      TaxWeb.Endpoint\n    ]\n\n    Supervisor.start_link(children, strategy: :one_for_one, name: Tax.Supervisor)\n  end\n\n  @impl true\n  def config_change(changed, _new, removed) do\n    TaxWeb.Endpoint.config_change(changed, removed)\n    :ok\n  end\nend",
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/application.ex#L7-L25",
+          "revision": "proposed main (unpublished; not pinned)"
+        }
+      ],
+      "assumptions": [
+        "Single VM, finite local computation."
+      ],
+      "tags": [
+        "task",
+        "monitor",
+        "async",
+        "yield"
+      ],
+      "related": [
+        "supervisor",
+        "delivery"
+      ],
+      "version": "1.0.0",
+      "provenance": "curated"
+    },
+    {
+      "id": "supervisor",
+      "title": "Supervisor / restart boundary",
+      "family": "OTP machinery",
+      "description": "A restart replaces a process, not the durable state or effects that process once owned.",
+      "lens": "Topology",
+      "runtime": "execute",
+      "initial": "child",
+      "nodes": [
+        {
+          "id": "child",
+          "title": "Child running",
+          "subtitle": "permanent worker",
+          "x": 120,
+          "y": 92,
+          "observation": "The fixture supervisor reports a child.",
+          "known": "A child PID was returned at sample time.",
+          "unknown": "Future health or durable state.",
+          "action": "Stop this isolated fixture child.",
+          "tone": "neutral"
+        },
+        {
+          "id": "exit",
+          "title": "Child exited",
+          "subtitle": "shutdown",
+          "x": 390,
+          "y": 92,
+          "observation": "GenServer.stop returned.",
+          "known": "The original fixture process stopped.",
+          "unknown": "Whether a replacement is ready.",
+          "action": "Poll the supervisor with a bounded deadline.",
+          "tone": "warn"
+        },
+        {
+          "id": "restart",
+          "title": "Replacement",
+          "subtitle": "different PID",
+          "x": 665,
+          "y": 92,
+          "observation": "A different child PID is observed.",
+          "known": "The supervisor supplied a replacement.",
+          "unknown": "No durable state restoration is established.",
+          "action": "Treat identity and state separately.",
+          "tone": "good"
+        },
+        {
+          "id": "owner",
+          "title": "Supervisor",
+          "subtitle": "one_for_one",
+          "x": 390,
+          "y": 240,
+          "observation": "Supervisor owns child lifecycle.",
+          "known": "The configured strategy is one_for_one.",
+          "unknown": "No guarantee against restart intensity exhaustion.",
+          "action": "Stop the isolated tree after the experiment.",
+          "tone": "neutral"
+        }
+      ],
+      "edges": [
+        {
+          "id": "child:exit",
+          "source": "child",
+          "target": "exit",
+          "label": "stop",
+          "kind": "transition"
+        },
+        {
+          "id": "exit:restart",
+          "source": "exit",
+          "target": "restart",
+          "label": "restart",
+          "kind": "transition"
+        },
+        {
+          "id": "owner:child",
+          "source": "owner",
+          "target": "child",
+          "label": "owns",
+          "kind": "ownership"
+        },
+        {
+          "id": "owner:restart",
+          "source": "owner",
+          "target": "restart",
+          "label": "owns",
+          "kind": "ownership"
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "restart",
+          "title": "Isolated restart",
+          "description": "A permanent child is shut down and replaced by OTP.",
+          "actions": [
+            {
+              "node": "exit",
+              "label": "Original process stopped"
+            },
+            {
+              "node": "restart",
+              "label": "Replacement observed"
+            }
+          ]
+        }
+      ],
+      "laws": [
+        {
+          "id": "SUP-1",
+          "title": "Replacement identity",
+          "formula": "new_pid ≠ old_pid",
+          "assumptions": [
+            "Permanent child; supervisor healthy; within restart intensity."
+          ],
+          "derivation": [
+            "Terminate the original fixture child.",
+            "Observe a different PID via which_children."
+          ],
+          "scope": "One sampled run; no recovery guarantee."
+        }
+      ],
+      "sources": [
+        {
+          "id": "supervisor",
+          "path": "lib/tax/runtime/experiments.ex",
+          "start": 50,
+          "end": 69,
+          "sha256": "08619e1fa63d599fae2135fdea252575651a3aa0003e095165e47f109cc6b986",
+          "excerpt": "  def execute(\"supervisor\", run, _) do\n    {:ok, sup} = Supervisor.start_link([{Ledger, []}], strategy: :one_for_one, max_restarts: 3, max_seconds: 5)\n    try do\n      [{_, old, _, _}] = Supervisor.which_children(sup)\n      Observe.emit(\"supervisor\", run, \"child\", \"Fixture child running\")\n      GenServer.stop(old, :shutdown)\n      Observe.emit(\"supervisor\", run, \"exit\", \"Original child stopped\")\n      case await_child(sup, old, 50) do\n        {:ok, new} ->\n          Observe.emit(\"supervisor\", run, \"restart\", \"Different live child observed\", %{changed: new != old})\n          {:ok, \"Restart observed; state is not restored\"}\n        :timeout -> {:error, \"Replacement not observed before deadline\"}\n      end\n    after\n      Supervisor.stop(sup)\n    end\n  end\n  # tax:source registry\n  def execute(\"registry\", run, _) do\n    {:ok, _} = Registry.register(Tax.Registry, run, :fixture)",
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/experiments.ex#L50-L69",
+          "revision": "proposed main (unpublished; not pinned)"
+        },
+        {
+          "id": "application",
+          "path": "lib/tax/application.ex",
+          "start": 7,
+          "end": 25,
+          "sha256": "fa02a31ca37d139c9575d6e48b6229b4fee9ba002a3985e943da231c288698f3",
+          "excerpt": "  def start(_type, _args) do\n    children = [\n      {Phoenix.PubSub, name: Tax.PubSub},\n      {Registry, keys: :unique, name: Tax.Registry},\n      {Tax.Runtime.Journal, name: Tax.Runtime.Journal},\n      {Task.Supervisor, name: Tax.TaskSupervisor, max_children: 16},\n      {Tax.Runtime.Ledger, name: Tax.Runtime.Ledger, demo: Application.get_env(:tax, :demo_tick, true)},\n      TaxWeb.Endpoint\n    ]\n\n    Supervisor.start_link(children, strategy: :one_for_one, name: Tax.Supervisor)\n  end\n\n  @impl true\n  def config_change(changed, _new, removed) do\n    TaxWeb.Endpoint.config_change(changed, removed)\n    :ok\n  end\nend",
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/application.ex#L7-L25",
+          "revision": "proposed main (unpublished; not pinned)"
+        }
+      ],
+      "assumptions": [
+        "Isolated tree only; no restart of Tax itself."
+      ],
+      "tags": [
+        "supervisor",
+        "restart",
+        "child spec"
+      ],
+      "related": [
+        "genserver",
+        "task"
+      ],
+      "version": "1.0.0",
+      "provenance": "curated"
+    },
+    {
+      "id": "registry",
+      "title": "Registry / local identity",
+      "family": "OTP machinery",
+      "description": "Discover a local process by a key; a name is not distributed authority.",
+      "lens": "Topology",
+      "runtime": "execute",
+      "initial": "register",
+      "nodes": [
+        {
+          "id": "register",
+          "title": "Register key",
+          "subtitle": "run-scoped",
+          "x": 120,
+          "y": 100,
+          "observation": "The task registered a unique fixture key.",
+          "known": "Registration returned success.",
+          "unknown": "Whether a later lookup is still valid.",
+          "action": "Lookup by the same key.",
+          "tone": "neutral"
+        },
+        {
+          "id": "lookup",
+          "title": "Lookup owner",
+          "subtitle": "local registry",
+          "x": 390,
+          "y": 100,
+          "observation": "Lookup returned entries.",
+          "known": "The fixture checks the owner against self().",
+          "unknown": "Whether the owner will remain alive.",
+          "action": "Use only the observed local identity.",
+          "tone": "good"
+        },
+        {
+          "id": "removed",
+          "title": "Unregister",
+          "subtitle": "key removed",
+          "x": 665,
+          "y": 100,
+          "observation": "The fixture requested unregister.",
+          "known": "The registration was explicitly removed by its owner.",
+          "unknown": "Nothing about external resources.",
+          "action": "Clean up on exit.",
+          "tone": "neutral"
+        }
+      ],
+      "edges": [
+        {
+          "id": "register:lookup",
+          "source": "register",
+          "target": "lookup",
+          "label": "lookup",
+          "kind": "transition"
+        },
+        {
+          "id": "lookup:removed",
+          "source": "lookup",
+          "target": "removed",
+          "label": "unregister",
+          "kind": "transition"
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "local",
+          "title": "Local key lookup",
+          "description": "Register, lookup, and unregister a unique run key.",
+          "actions": [
+            {
+              "node": "lookup",
+              "label": "Owner matches"
+            },
+            {
+              "node": "removed",
+              "label": "Key removed"
+            }
+          ]
+        }
+      ],
+      "laws": [
+        {
+          "id": "REG-1",
+          "title": "Unique local key",
+          "formula": "at most one owner per key",
+          "assumptions": [
+            "Registry keys: :unique, one VM."
+          ],
+          "derivation": [
+            "Registration uses a unique run ID.",
+            "Lookup checks exact local owner."
+          ],
+          "scope": "Fixture expectation; not cluster fencing."
+        }
+      ],
+      "sources": [
+        {
+          "id": "registry",
+          "path": "lib/tax/runtime/experiments.ex",
+          "start": 68,
+          "end": 87,
+          "sha256": "08619e1fa63d599fae2135fdea252575651a3aa0003e095165e47f109cc6b986",
+          "excerpt": "  def execute(\"registry\", run, _) do\n    {:ok, _} = Registry.register(Tax.Registry, run, :fixture)\n    try do\n      Observe.emit(\"registry\", run, \"register\", \"Registered run-scoped local key\")\n      found = Registry.lookup(Tax.Registry, run) == [{self(), :fixture}]\n      Observe.emit(\"registry\", run, \"lookup\", \"Lookup completed\", %{owner_matches: found})\n      if found, do: {:ok, \"Local lookup matched\"}, else: {:error, \"Lookup did not match\"}\n    after\n      Registry.unregister(Tax.Registry, run)\n      Observe.emit(\"registry\", run, \"removed\", \"Key unregistered\")\n    end\n  end\n  # tax:source pubsub\n  def execute(\"pubsub\", run, _) do\n    topic = \"tax:fixture:\" <> run\n    :ok = Phoenix.PubSub.subscribe(Tax.PubSub, topic)\n    try do\n      Observe.emit(\"pubsub\", run, \"subscribe\", \"Run-scoped topic subscribed\")\n      :ok = Phoenix.PubSub.broadcast(Tax.PubSub, topic, {:fixture, run})\n      Observe.emit(\"pubsub\", run, \"broadcast\", \"Broadcast returned\")",
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/experiments.ex#L68-L87",
+          "revision": "proposed main (unpublished; not pinned)"
+        },
+        {
+          "id": "application",
+          "path": "lib/tax/application.ex",
+          "start": 7,
+          "end": 25,
+          "sha256": "fa02a31ca37d139c9575d6e48b6229b4fee9ba002a3985e943da231c288698f3",
+          "excerpt": "  def start(_type, _args) do\n    children = [\n      {Phoenix.PubSub, name: Tax.PubSub},\n      {Registry, keys: :unique, name: Tax.Registry},\n      {Tax.Runtime.Journal, name: Tax.Runtime.Journal},\n      {Task.Supervisor, name: Tax.TaskSupervisor, max_children: 16},\n      {Tax.Runtime.Ledger, name: Tax.Runtime.Ledger, demo: Application.get_env(:tax, :demo_tick, true)},\n      TaxWeb.Endpoint\n    ]\n\n    Supervisor.start_link(children, strategy: :one_for_one, name: Tax.Supervisor)\n  end\n\n  @impl true\n  def config_change(changed, _new, removed) do\n    TaxWeb.Endpoint.config_change(changed, removed)\n    :ok\n  end\nend",
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/application.ex#L7-L25",
+          "revision": "proposed main (unpublished; not pinned)"
+        }
+      ],
+      "assumptions": [
+        "No distributed Registry or authority lease."
+      ],
+      "tags": [
+        "registry",
+        "lookup",
+        "identity"
+      ],
+      "related": [
+        "fence",
+        "supervisor"
+      ],
+      "version": "1.0.0",
+      "provenance": "curated"
+    },
+    {
+      "id": "pubsub",
+      "title": "PubSub / delivery",
+      "family": "OTP machinery",
+      "description": "A transient subscription and a correlated local delivery are not durable messaging.",
+      "lens": "Causal sequence",
+      "runtime": "execute",
+      "initial": "subscribe",
+      "nodes": [
+        {
+          "id": "subscribe",
+          "title": "Subscribe",
+          "subtitle": "run-specific topic",
+          "x": 120,
+          "y": 100,
+          "observation": "The fixture subscribes its task.",
+          "known": "Subscription returned success.",
+          "unknown": "Future subscriber membership.",
+          "action": "Broadcast a tagged fixture.",
+          "tone": "neutral"
+        },
+        {
+          "id": "broadcast",
+          "title": "Broadcast",
+          "subtitle": "transient message",
+          "x": 390,
+          "y": 100,
+          "observation": "Broadcast returned :ok.",
+          "known": "The local call completed.",
+          "unknown": "Delivery to every subscriber is not proven.",
+          "action": "Receive with a deadline.",
+          "tone": "neutral"
+        },
+        {
+          "id": "receive",
+          "title": "Receive",
+          "subtitle": "correlated run ID",
+          "x": 665,
+          "y": 100,
+          "observation": "The task receives the exact fixture tuple.",
+          "known": "This subscriber observed this message.",
+          "unknown": "Other nodes or durable history.",
+          "action": "Unsubscribe and report.",
+          "tone": "good"
+        }
+      ],
+      "edges": [
+        {
+          "id": "subscribe:broadcast",
+          "source": "subscribe",
+          "target": "broadcast",
+          "label": "broadcast",
+          "kind": "transition"
+        },
+        {
+          "id": "broadcast:receive",
+          "source": "broadcast",
+          "target": "receive",
+          "label": "receive",
+          "kind": "transition"
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "local",
+          "title": "Local delivery",
+          "description": "Observe a single tagged message on a unique topic.",
+          "actions": [
+            {
+              "node": "broadcast",
+              "label": "Broadcast returned"
+            },
+            {
+              "node": "receive",
+              "label": "Message received"
+            }
+          ]
+        }
+      ],
+      "laws": [
+        {
+          "id": "PUB-1",
+          "title": "Correlated reception",
+          "formula": "received.run_id = expected.run_id",
+          "assumptions": [
+            "Subscriber is active before local broadcast."
+          ],
+          "derivation": [
+            "Use a fresh topic and match exact message.",
+            "Timeout is reported separately."
+          ],
+          "scope": "Fixture expectation only."
+        }
+      ],
+      "sources": [
+        {
+          "id": "pubsub",
+          "path": "lib/tax/runtime/experiments.ex",
+          "start": 81,
+          "end": 100,
+          "sha256": "08619e1fa63d599fae2135fdea252575651a3aa0003e095165e47f109cc6b986",
+          "excerpt": "  def execute(\"pubsub\", run, _) do\n    topic = \"tax:fixture:\" <> run\n    :ok = Phoenix.PubSub.subscribe(Tax.PubSub, topic)\n    try do\n      Observe.emit(\"pubsub\", run, \"subscribe\", \"Run-scoped topic subscribed\")\n      :ok = Phoenix.PubSub.broadcast(Tax.PubSub, topic, {:fixture, run})\n      Observe.emit(\"pubsub\", run, \"broadcast\", \"Broadcast returned\")\n      receive do\n        {:fixture, ^run} ->\n          Observe.emit(\"pubsub\", run, \"receive\", \"Subscriber received fixture\")\n          {:ok, \"Local delivery observed\"}\n      after\n        500 -> {:error, \"Message not observed before deadline\"}\n      end\n    after\n      Phoenix.PubSub.unsubscribe(Tax.PubSub, topic)\n    end\n  end\n  def execute(_, _, _), do: {:error, \"No real adapter for this mechanism\"}\n",
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/experiments.ex#L81-L100",
+          "revision": "proposed main (unpublished; not pinned)"
+        }
+      ],
+      "assumptions": [
+        "No cluster delivery, durability, ordering or replay promise."
+      ],
+      "tags": [
+        "pubsub",
+        "message",
+        "topic"
+      ],
+      "related": [
+        "journal",
+        "liveview"
+      ],
+      "version": "1.0.0",
+      "provenance": "curated"
+    },
+    {
+      "id": "journal",
+      "title": "Observation journal",
+      "family": "Tax itself",
+      "description": "Inspect the finite evidence buffer behind this workbench, including eviction and restart epochs.",
+      "lens": "Dataflow",
+      "runtime": "observe",
+      "initial": "ingest",
+      "nodes": [
+        {
+          "id": "ingest",
+          "title": "Append observation",
+          "subtitle": "bounded call",
+          "x": 120,
+          "y": 100,
+          "observation": "A curated adapter submits an observation.",
+          "known": "An append request was issued.",
+          "unknown": "Whether ingestion will succeed.",
+          "action": "Stamp sequence and collector epoch.",
+          "tone": "neutral"
+        },
+        {
+          "id": "retained",
+          "title": "Ring buffer",
+          "subtitle": "256 records",
+          "x": 390,
+          "y": 100,
+          "observation": "The journal retains a finite queue.",
+          "known": "Read gives the current retained window.",
+          "unknown": "Events dropped before ingestion; old evicted history.",
+          "action": "Expose loss boundaries.",
+          "tone": "warn"
+        },
+        {
+          "id": "read",
+          "title": "Read projection",
+          "subtitle": "per mechanism / run",
+          "x": 665,
+          "y": 100,
+          "observation": "A LiveView read returns a filtered view.",
+          "known": "Only retained matching records are visible.",
+          "unknown": "Sequence gaps are not necessarily loss for the filter.",
+          "action": "Do not reconstruct unobserved transitions.",
+          "tone": "good"
+        }
+      ],
+      "edges": [
+        {
+          "id": "ingest:retained",
+          "source": "ingest",
+          "target": "retained",
+          "label": "append",
+          "kind": "transition"
+        },
+        {
+          "id": "retained:read",
+          "source": "retained",
+          "target": "read",
+          "label": "filter",
+          "kind": "transition"
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "retention",
+          "title": "Evidence window",
+          "description": "Illustrate a bounded observation pipeline.",
+          "actions": [
+            {
+              "node": "retained",
+              "label": "Retain newest records"
+            },
+            {
+              "node": "read",
+              "label": "Read partial history"
+            }
+          ]
+        }
+      ],
+      "laws": [
+        {
+          "id": "OBS-1",
+          "title": "Bounded retention",
+          "formula": "retained ≤ 256",
+          "assumptions": [
+            "All appends use the journal."
+          ],
+          "derivation": [
+            "Queue is trimmed on append at capacity.",
+            "Sequence counts accepted observations only."
+          ],
+          "scope": "Design invariant; retained length tested."
+        }
+      ],
+      "sources": [
+        {
+          "id": "journal",
+          "path": "lib/tax/runtime/journal.ex",
+          "start": 15,
+          "end": 26,
+          "sha256": "a3d44e18377a86b1bb51657da51e3d4714a0e085abf94304413a6abc58d190cd",
+          "excerpt": "  def handle_call({:append, event}, _from, s) do\n    seq = s.seq + 1\n    stamped = Map.merge(event, %{seq: seq, event_id: s.epoch <> \":\" <> Integer.to_string(seq), journal_epoch: s.epoch, observed_at_ms: System.system_time(:millisecond), provenance: \"observed\"})\n    q = :queue.in(stamped, s.queue)\n    q = if s.retained >= @limit, do: elem(:queue.out(q), 1), else: q\n    {:reply, stamped, %{s | seq: seq, queue: q, retained: min(s.retained + 1, @limit)}}\n  end\n  def handle_call({:read, mechanism, run_id}, _from, s) do\n    events = s.queue |> :queue.to_list() |> Enum.filter(&(&1.mechanism == mechanism and (is_nil(run_id) or &1.run_id == run_id)))\n    {:reply, %{epoch: s.epoch, head: s.seq, retained: s.retained, evicted: max(0, s.seq - s.retained), events: events}, s}\n  end\nend",
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/journal.ex#L15-L26",
+          "revision": "proposed main (unpublished; not pinned)"
+        },
+        {
+          "id": "observe",
+          "path": "lib/tax/runtime/observe.ex",
+          "start": 7,
+          "end": 20,
+          "sha256": "13eba2a08b614ef999d867a14c197ca46d5ace0d9bd3c0bb3be6c5d2537fdb46",
+          "excerpt": "  def emit(mechanism, run_id, node, label, fields \\\\ %{}) do\n    :telemetry.execute([:tax, :observation], %{count: 1}, %{mechanism: mechanism})\n    Journal.append(%{mechanism: mechanism, run_id: run_id, node: node, label: label,\n      fields: fields, revision: \"curated-spike-v1\", observer: \"tax adapter\", causal_parents: [], source: \"curated\", descriptor_version: \"1.0.0\", source_anchor: anchor(mechanism, run_id)})\n  catch\n    :exit, _ -> {:error, :observation_unavailable}\n  end\n\n  defp anchor(id, \"shared-ledger\") when id in [\"admission\", \"genserver\"], do: \"heartbeat\"\n  defp anchor(id, _) when id in [\"admission\", \"genserver\"], do: \"ledger\"\n  defp anchor(\"delivery\", _), do: \"statem\"\n  defp anchor(id, _) when id in [\"task\", \"supervisor\", \"registry\", \"pubsub\", \"journal\", \"liveview\"], do: id\n  defp anchor(_, _), do: nil\nend",
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/observe.ex#L7-L20",
+          "revision": "proposed main (unpublished; not pinned)"
+        }
+      ],
+      "assumptions": [
+        "Memory only, no complete trace, no causal reconstruction."
+      ],
+      "tags": [
+        "journal",
+        "telemetry",
+        "evidence",
+        "retention"
+      ],
+      "related": [
+        "liveview",
+        "core"
+      ],
+      "version": "1.0.0",
+      "provenance": "curated"
+    },
+    {
+      "id": "liveview",
+      "title": "LiveView / self-inspection",
+      "family": "Tax itself",
+      "description": "The workbench samples its own connected process without tracing arbitrary messages or replaying its own observation loop.",
+      "lens": "Dataflow",
+      "runtime": "observe",
+      "initial": "browser",
+      "nodes": [
+        {
+          "id": "browser",
+          "title": "Browser intent",
+          "subtitle": "hook → event",
+          "x": 120,
+          "y": 92,
+          "observation": "A browser sends a curated action.",
+          "known": "The event is an input to the server.",
+          "unknown": "Delivery or completion until acknowledged.",
+          "action": "Validate against known actions.",
+          "tone": "neutral"
+        },
+        {
+          "id": "reduce",
+          "title": "LiveView process",
+          "subtitle": "session reducer",
+          "x": 390,
+          "y": 92,
+          "observation": "A sample action reaches the LiveView handler.",
+          "known": "Mailbox length is sampled locally at that instant.",
+          "unknown": "Other process mailboxes and causes of queueing.",
+          "action": "Emit a bounded observation; do not trace the poll.",
+          "tone": "good"
+        },
+        {
+          "id": "render",
+          "title": "Projection",
+          "subtitle": "push_event payload",
+          "x": 665,
+          "y": 92,
+          "observation": "The server prepares a view payload.",
+          "known": "The session is represented as data.",
+          "unknown": "Browser rendering or frame timing.",
+          "action": "Use the common renderer.",
+          "tone": "neutral"
+        },
+        {
+          "id": "journal",
+          "title": "Journal",
+          "subtitle": "read once / second",
+          "x": 390,
+          "y": 240,
+          "observation": "The session polls retained observations.",
+          "known": "It can see matching records.",
+          "unknown": "Full runtime execution history.",
+          "action": "Keep read separate from append.",
+          "tone": "warn"
+        }
+      ],
+      "edges": [
+        {
+          "id": "browser:reduce",
+          "source": "browser",
+          "target": "reduce",
+          "label": "handle_event",
+          "kind": "transition"
+        },
+        {
+          "id": "reduce:render",
+          "source": "reduce",
+          "target": "render",
+          "label": "publish",
+          "kind": "transition"
+        },
+        {
+          "id": "reduce:journal",
+          "source": "reduce",
+          "target": "journal",
+          "label": "sample",
+          "kind": "transition"
+        },
+        {
+          "id": "journal:render",
+          "source": "journal",
+          "target": "render",
+          "label": "poll",
+          "kind": "transition"
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "interaction",
+          "title": "Self-observation",
+          "description": "Use a real sample command in Observe mode.",
+          "actions": [
+            {
+              "node": "reduce",
+              "label": "Handle input"
+            },
+            {
+              "node": "journal",
+              "label": "Record sample"
+            },
+            {
+              "node": "render",
+              "label": "Publish view"
+            }
+          ]
+        }
+      ],
+      "laws": [
+        {
+          "id": "LV-1",
+          "title": "No feedback observation loop",
+          "formula": "poll does not append",
+          "assumptions": [
+            "Only explicit sample handler emits liveview events."
+          ],
+          "derivation": [
+            "Poll reads Journal.",
+            "Publish pushes data without emitting a new observation."
+          ],
+          "scope": "Curated implementation obligation, not proof of all Phoenix internals."
+        }
+      ],
+      "sources": [
+        {
+          "id": "liveview",
+          "path": "lib/tax_web/live/workbench_live.ex",
+          "start": 35,
+          "end": 54,
+          "sha256": "95b2beae48db66af46b18889513a385541f3718bdf24db1e598518938ed8dcf4",
+          "excerpt": "  def handle_event(\"tax\", %{\"action\" => \"select\", \"id\" => id}, socket) do\n    case Catalog.get(id) do\n      nil -> {:noreply, socket}\n      card -> {:noreply, push_patch(socket, to: \"/mechanisms/\" <> card[\"id\"])}\n    end\n  end\n  def handle_event(\"tax\", %{\"action\" => \"scenario\", \"id\" => id}, socket) do\n    card = socket.assigns.session.card\n    case Enum.find(card[\"scenarios\"], &(&1[\"id\"] == id)) do\n      nil -> {:noreply, socket}\n      scenario -> {:noreply, assign(socket, session: Session.select(card, scenario), mode: \"model\") |> publish()}\n    end\n  end\n  def handle_event(\"tax\", %{\"action\" => \"seek\", \"index\" => i}, socket) when is_integer(i) do\n    {:noreply, update(socket, :session, &Session.seek(&1, i)) |> publish()}\n  end\n  def handle_event(\"tax\", %{\"action\" => \"mode\", \"mode\" => mode}, socket) when mode in [\"model\", \"run\", \"observe\"] do\n    socket = assign(socket, mode: mode) |> refresh()\n    {:noreply, publish(socket)}\n  end",
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax_web/live/workbench_live.ex#L35-L54",
+          "revision": "proposed main (unpublished; not pinned)"
+        },
+        {
+          "id": "session",
+          "path": "lib/tax/core/session.ex",
+          "start": 11,
+          "end": 16,
+          "sha256": "589e741df12132246ee098c3dcbd2ff60a21c85b58c383060a300365a432197d",
+          "excerpt": "  def step(session, delta) when delta in [-1, 1],\n    do: %{session | cursor: max(0, min(length(session.frames) - 1, session.cursor + delta))}\n  def seek(session, index) when is_integer(index),\n    do: %{session | cursor: max(0, min(length(session.frames) - 1, index))}\n  def current(session), do: Enum.at(session.frames, session.cursor)\nend",
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/core/session.ex#L11-L16",
+          "revision": "proposed main (unpublished; not pinned)"
+        }
+      ],
+      "assumptions": [
+        "Local operator; shared journal; no arbitrary message capture."
+      ],
+      "tags": [
+        "liveview",
+        "phoenix",
+        "self",
+        "mailbox"
+      ],
+      "related": [
+        "journal",
+        "core"
+      ],
+      "version": "1.0.0",
+      "provenance": "curated"
+    },
+    {
+      "id": "fence",
+      "title": "Fenced idempotent sink",
+      "family": "Distributed primitives",
+      "description": "An atomic abstract sink checks authority, stable operation identity, and payload compatibility before applying an effect.",
+      "lens": "State machine",
+      "runtime": "model",
+      "initial": "authority",
+      "nodes": [
+        {
+          "id": "authority",
+          "title": "Current epoch",
+          "subtitle": "monotonic authority",
+          "x": 110,
+          "y": 90,
+          "observation": "The model advances its authority epoch.",
+          "known": "The abstract owner token changed.",
+          "unknown": "No physical lease or distributed leader exists.",
+          "action": "Require the exact current epoch at commit.",
+          "tone": "neutral"
+        },
+        {
+          "id": "committed",
+          "title": "Effect committed",
+          "subtitle": "atomic in model",
+          "x": 390,
+          "y": 90,
+          "observation": "A new logical key passes both guards.",
+          "known": "Model effect count increased once.",
+          "unknown": "No real durable transaction is present.",
+          "action": "Retain key and payload identity.",
+          "tone": "good"
+        },
+        {
+          "id": "duplicate",
+          "title": "Duplicate key",
+          "subtitle": "same payload",
+          "x": 665,
+          "y": 90,
+          "observation": "Current authority submits an existing key.",
+          "known": "Same payload is already represented.",
+          "unknown": "External side effects are not represented.",
+          "action": "Return existing outcome without new effect.",
+          "tone": "good"
+        },
+        {
+          "id": "stale",
+          "title": "Stale epoch",
+          "subtitle": "reject",
+          "x": 110,
+          "y": 239,
+          "observation": "An older token reaches the sink.",
+          "known": "The commit guard rejects this request.",
+          "unknown": "Whether the old worker is still running.",
+          "action": "Enforce at sink; do not trust local belief.",
+          "tone": "warn"
+        },
+        {
+          "id": "conflict",
+          "title": "Key conflict",
+          "subtitle": "different payload",
+          "x": 665,
+          "y": 239,
+          "observation": "A key is reused with a different payload.",
+          "known": "No model mutation occurs.",
+          "unknown": "Caller intent requires resolution.",
+          "action": "Reject incompatible reuse.",
+          "tone": "warn"
+        }
+      ],
+      "edges": [
+        {
+          "id": "authority:committed",
+          "source": "authority",
+          "target": "committed",
+          "label": "valid commit",
+          "kind": "transition"
+        },
+        {
+          "id": "authority:stale",
+          "source": "authority",
+          "target": "stale",
+          "label": "old epoch",
+          "kind": "transition"
+        },
+        {
+          "id": "committed:duplicate",
+          "source": "committed",
+          "target": "duplicate",
+          "label": "retry",
+          "kind": "transition"
+        },
+        {
+          "id": "committed:conflict",
+          "source": "committed",
+          "target": "conflict",
+          "label": "payload mismatch",
+          "kind": "transition"
+        },
+        {
+          "id": "committed:authority",
+          "source": "committed",
+          "target": "authority",
+          "label": "transfer",
+          "kind": "transition"
+        },
+        {
+          "id": "stale:committed",
+          "source": "stale",
+          "target": "committed",
+          "label": "fresh epoch",
+          "kind": "transition"
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "stale",
+          "title": "Stale owner",
+          "description": "Advance authority, reject the old token, then commit once.",
+          "actions": [
+            {
+              "op": "advance",
+              "preview_node": "authority",
+              "preview_label": "Advance to epoch 2"
+            },
+            {
+              "op": "commit",
+              "preview_node": "stale",
+              "preview_label": "Reject epoch 1",
+              "epoch": 1,
+              "key": "job",
+              "payload": "X"
+            },
+            {
+              "op": "commit",
+              "preview_node": "committed",
+              "preview_label": "Commit epoch 2",
+              "epoch": 2,
+              "key": "job",
+              "payload": "X"
+            },
+            {
+              "op": "commit",
+              "preview_node": "duplicate",
+              "preview_label": "Retry same key",
+              "epoch": 2,
+              "key": "job",
+              "payload": "X"
+            }
+          ]
+        },
+        {
+          "id": "conflict",
+          "title": "Payload conflict",
+          "description": "A conflicting request must not overwrite a committed effect.",
+          "actions": [
+            {
+              "op": "commit",
+              "preview_node": "committed",
+              "preview_label": "Commit X",
+              "epoch": 1,
+              "key": "job",
+              "payload": "X"
+            },
+            {
+              "op": "commit",
+              "preview_node": "conflict",
+              "preview_label": "Reject Y",
+              "epoch": 1,
+              "key": "job",
+              "payload": "Y"
+            }
+          ]
+        }
+      ],
+      "laws": [
+        {
+          "id": "FEN-1",
+          "title": "At most one modeled effect per key",
+          "formula": "commit_count = |effects|",
+          "assumptions": [
+            "Guard and insertion are one indivisible modeled step.",
+            "Stable key; no deletion."
+          ],
+          "derivation": [
+            "Base: empty map and count 0.",
+            "Only absent key increments count and inserts.",
+            "Stale, duplicate and conflict leave state unchanged."
+          ],
+          "scope": "Executable invariant; actual transaction/locking obligations remain open."
+        }
+      ],
+      "sources": [
+        {
+          "id": "fence",
+          "path": "lib/tax/core/fence.ex",
+          "start": 6,
+          "end": 18,
+          "sha256": "1059bba4ac0b4c5ad97ffaab3f6213b373676780b236d72b66e9fc5c90be3f9b",
+          "excerpt": "  def step(s, %{\"op\" => \"advance\"}),\n    do: {:ok, %{s | epoch: s.epoch + 1}, %{node: \"authority\", label: \"Epoch advanced\"}}\n  def step(s, %{\"op\" => \"commit\", \"epoch\" => e, \"key\" => k, \"payload\" => p}) do\n    cond do\n      e != s.epoch -> {:ok, s, %{node: \"stale\", label: \"Authority rejected\"}}\n      Map.has_key?(s.effects, k) and s.effects[k] != p -> {:ok, s, %{node: \"conflict\", label: \"Conflicting payload rejected\"}}\n      Map.has_key?(s.effects, k) -> {:ok, s, %{node: \"duplicate\", label: \"Existing effect reused\"}}\n      true -> {:ok, %{s | effects: Map.put(s.effects, k, p), commit_count: s.commit_count + 1}, %{node: \"committed\", label: \"Atomic effect committed in model\"}}\n    end\n  end\n  def step(_, _), do: {:error, :invalid_action}\n  def laws(s), do: %{\"FEN-1\" => s.commit_count == map_size(s.effects)}\nend",
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/core/fence.ex#L6-L18",
+          "revision": "proposed main (unpublished; not pinned)"
+        }
+      ],
+      "assumptions": [
+        "Volatile abstract map; no PostgreSQL, no actual distributed lease."
+      ],
+      "tags": [
+        "fencing",
+        "dedup",
+        "atomic",
+        "authority"
+      ],
+      "related": [
+        "delivery",
+        "registry",
+        "two-phase"
+      ],
+      "version": "1.0.0",
+      "provenance": "curated"
+    },
+    {
+      "id": "raft",
+      "title": "Raft / election safety",
+      "family": "Distributed primitives",
+      "description": "A three-voter election-only abstraction makes split votes and majority intersection visible.",
+      "lens": "State machine",
+      "runtime": "model",
+      "initial": "follower",
+      "nodes": [
+        {
+          "id": "follower",
+          "title": "Follower",
+          "subtitle": "higher term",
+          "x": 110,
+          "y": 90,
+          "observation": "The model begins a new term.",
+          "known": "Votes reset for this term in the abstraction.",
+          "unknown": "Log freshness, persistence and networking are absent.",
+          "action": "Allow eligible candidates to campaign.",
+          "tone": "neutral"
+        },
+        {
+          "id": "candidate",
+          "title": "Candidate",
+          "subtitle": "one vote per voter",
+          "x": 390,
+          "y": 90,
+          "observation": "A candidate receives or requests votes.",
+          "known": "The abstract vote map retains first vote per voter.",
+          "unknown": "Whether messages arrive or another term begins.",
+          "action": "Require two distinct voters.",
+          "tone": "neutral"
+        },
+        {
+          "id": "leader",
+          "title": "Leader elected",
+          "subtitle": "majority ≥ 2",
+          "x": 665,
+          "y": 90,
+          "observation": "A candidate reaches a majority.",
+          "known": "This abstraction records an elected candidate for the term.",
+          "unknown": "No log replication, current real-world leader, or liveness claim.",
+          "action": "Retain term-scoped election evidence.",
+          "tone": "good"
+        },
+        {
+          "id": "split",
+          "title": "Split / denied",
+          "subtitle": "no second vote",
+          "x": 390,
+          "y": 239,
+          "observation": "A competing request reaches a voter that already voted.",
+          "known": "Its original vote remains.",
+          "unknown": "When a new election will occur.",
+          "action": "Wait for a higher term.",
+          "tone": "warn"
+        }
+      ],
+      "edges": [
+        {
+          "id": "follower:candidate",
+          "source": "follower",
+          "target": "candidate",
+          "label": "campaign",
+          "kind": "transition"
+        },
+        {
+          "id": "candidate:leader",
+          "source": "candidate",
+          "target": "leader",
+          "label": "majority",
+          "kind": "transition"
+        },
+        {
+          "id": "candidate:split",
+          "source": "candidate",
+          "target": "split",
+          "label": "vote denied",
+          "kind": "transition"
+        },
+        {
+          "id": "split:follower",
+          "source": "split",
+          "target": "follower",
+          "label": "higher term",
+          "kind": "transition"
+        },
+        {
+          "id": "leader:follower",
+          "source": "leader",
+          "target": "follower",
+          "label": "higher term",
+          "kind": "transition"
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "split",
+          "title": "Split vote → recovery",
+          "description": "Two candidates split votes; a repeated vote is denied; the next term elects one.",
+          "actions": [
+            {
+              "op": "term",
+              "preview_node": "follower",
+              "preview_label": "Start term 1"
+            },
+            {
+              "op": "candidate",
+              "preview_node": "candidate",
+              "preview_label": "A campaigns",
+              "id": "A"
+            },
+            {
+              "op": "candidate",
+              "preview_node": "candidate",
+              "preview_label": "B campaigns",
+              "id": "B"
+            },
+            {
+              "op": "vote",
+              "preview_node": "split",
+              "preview_label": "A cannot vote twice",
+              "from": "A",
+              "to": "B"
+            },
+            {
+              "op": "term",
+              "preview_node": "follower",
+              "preview_label": "Start term 2"
+            },
+            {
+              "op": "candidate",
+              "preview_node": "candidate",
+              "preview_label": "B campaigns",
+              "id": "B"
+            },
+            {
+              "op": "vote",
+              "preview_node": "leader",
+              "preview_label": "C votes B",
+              "from": "C",
+              "to": "B"
+            }
+          ]
+        }
+      ],
+      "laws": [
+        {
+          "id": "RAFT-1",
+          "title": "Election safety",
+          "formula": "∀ term : |elected(term)| ≤ 1",
+          "assumptions": [
+            "Fixed membership of 3, majority of 2.",
+            "Each voter votes at most once per term."
+          ],
+          "derivation": [
+            "Any two majorities intersect.",
+            "Intersection voter cannot vote for two candidates.",
+            "Thus two different candidates cannot each hold a majority in one term."
+          ],
+          "scope": "Election-only model; not full Raft, no crash persistence proof."
+        }
+      ],
+      "sources": [
+        {
+          "id": "raft",
+          "path": "lib/tax/core/raft.ex",
+          "start": 7,
+          "end": 26,
+          "sha256": "5642b57c3429bf23946ae868e226abc77e1d6f60f5ad2336fec2c2f1ad2dead2",
+          "excerpt": "  def step(s, %{\"op\" => \"term\"}),\n    do: {:ok, %{s | term: s.term + 1, votes: %{}, candidates: []}, %{node: \"follower\", label: \"Higher term starts; old authority ends\"}}\n  def step(s, %{\"op\" => \"candidate\", \"id\" => id}) when id in @members do\n    if s.term > 0 and not Map.has_key?(s.leaders, Integer.to_string(s.term)) do\n      votes = Map.put_new(s.votes, id, id)\n      {:ok, %{s | candidates: Enum.uniq([id | s.candidates]), votes: votes}, %{node: \"candidate\", label: \"#{id} campaigns in current term\"}}\n    else\n      {:error, :invalid_action}\n    end\n  end\n  def step(s, %{\"op\" => \"vote\", \"from\" => from, \"to\" => to}) when from in @members and to in @members do\n    if to not in s.candidates do\n      {:error, :invalid_action}\n    else\n      votes = Map.put_new(s.votes, from, to)\n      count = Enum.count(votes, fn {_, v} -> v == to end)\n      term = Integer.to_string(s.term)\n      cond do\n        count >= 2 ->\n          leaders = Map.update(s.leaders, term, [to], &Enum.uniq([to | &1]))",
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/core/raft.ex#L7-L26",
+          "revision": "proposed main (unpublished; not pinned)"
+        }
+      ],
+      "assumptions": [
+        "No real cluster, message network, log freshness or election timing."
+      ],
+      "tags": [
+        "raft",
+        "quorum",
+        "election",
+        "split vote"
+      ],
+      "related": [
+        "paxos",
+        "fence"
+      ],
+      "version": "1.0.0",
+      "provenance": "curated"
+    },
+    {
+      "id": "two-phase",
+      "title": "2PC / uncertainty window",
+      "family": "Distributed primitives",
+      "description": "A prepared participant cannot safely infer an outcome from a missing coordinator decision.",
+      "lens": "State machine",
+      "runtime": "model",
+      "initial": "active",
+      "nodes": [
+        {
+          "id": "active",
+          "title": "Active transaction",
+          "subtitle": "not prepared",
+          "x": 110,
+          "y": 90,
+          "observation": "The participant begins in active.",
+          "known": "No modeled vote has been recorded.",
+          "unknown": "Whether the transaction can commit.",
+          "action": "Prepare under the model assumptions.",
+          "tone": "neutral"
+        },
+        {
+          "id": "prepared",
+          "title": "Prepared",
+          "subtitle": "vote recorded",
+          "x": 390,
+          "y": 90,
+          "observation": "The participant enters prepared.",
+          "known": "It has not learned the coordinator decision.",
+          "unknown": "Whether the coordinator committed or aborted.",
+          "action": "Wait for decision; cannot unilaterally infer abort.",
+          "tone": "warn"
+        },
+        {
+          "id": "decision",
+          "title": "Decision recorded",
+          "subtitle": "coordinator only",
+          "x": 665,
+          "y": 90,
+          "observation": "The model records commit or abort.",
+          "known": "The abstract coordinator knows the decision.",
+          "unknown": "The participant may not know it.",
+          "action": "Deliver or recover decision.",
+          "tone": "neutral"
+        },
+        {
+          "id": "uncertain",
+          "title": "Uncertainty window",
+          "subtitle": "local timeout",
+          "x": 390,
+          "y": 239,
+          "observation": "The participant times out after prepare.",
+          "known": "The participant has not observed the decision.",
+          "unknown": "Commit and abort remain possible from its perspective.",
+          "action": "Block until authoritative decision.",
+          "tone": "warn"
+        },
+        {
+          "id": "resolved",
+          "title": "Resolved",
+          "subtitle": "decision delivered",
+          "x": 665,
+          "y": 239,
+          "observation": "The participant receives the recorded outcome.",
+          "known": "The model participant matches the decision.",
+          "unknown": "No actual durable log exists here.",
+          "action": "Apply outcome and report.",
+          "tone": "good"
+        }
+      ],
+      "edges": [
+        {
+          "id": "active:prepared",
+          "source": "active",
+          "target": "prepared",
+          "label": "prepare",
+          "kind": "transition"
+        },
+        {
+          "id": "prepared:decision",
+          "source": "prepared",
+          "target": "decision",
+          "label": "decide",
+          "kind": "transition"
+        },
+        {
+          "id": "prepared:uncertain",
+          "source": "prepared",
+          "target": "uncertain",
+          "label": "timeout",
+          "kind": "transition"
+        },
+        {
+          "id": "decision:uncertain",
+          "source": "decision",
+          "target": "uncertain",
+          "label": "no delivery",
+          "kind": "transition"
+        },
+        {
+          "id": "uncertain:resolved",
+          "source": "uncertain",
+          "target": "resolved",
+          "label": "deliver",
+          "kind": "transition"
+        },
+        {
+          "id": "decision:resolved",
+          "source": "decision",
+          "target": "resolved",
+          "label": "deliver",
+          "kind": "transition"
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "window",
+          "title": "Commit, lost decision",
+          "description": "The coordinator decides commit; participant times out; decision is delivered.",
+          "actions": [
+            {
+              "op": "prepare",
+              "preview_node": "prepared",
+              "preview_label": "Prepare"
+            },
+            {
+              "op": "decide",
+              "preview_node": "decision",
+              "preview_label": "Record commit",
+              "value": "commit"
+            },
+            {
+              "op": "timeout",
+              "preview_node": "uncertain",
+              "preview_label": "Timeout"
+            },
+            {
+              "op": "deliver",
+              "preview_node": "resolved",
+              "preview_label": "Deliver commit"
+            }
+          ]
+        },
+        {
+          "id": "abort",
+          "title": "Abort decision",
+          "description": "An abort becomes known only when delivered.",
+          "actions": [
+            {
+              "op": "prepare",
+              "preview_node": "prepared",
+              "preview_label": "Prepare"
+            },
+            {
+              "op": "decide",
+              "preview_node": "decision",
+              "preview_label": "Record abort",
+              "value": "abort"
+            },
+            {
+              "op": "deliver",
+              "preview_node": "resolved",
+              "preview_label": "Deliver abort"
+            }
+          ]
+        }
+      ],
+      "laws": [
+        {
+          "id": "2PC-1",
+          "title": "Decision agreement",
+          "formula": "terminal(participant) ⇒ participant = decision",
+          "assumptions": [
+            "Single immutable coordinator decision; trusted delivery."
+          ],
+          "derivation": [
+            "Prepare and timeout do not terminate.",
+            "Deliver copies the recorded decision.",
+            "Decision cannot change once recorded."
+          ],
+          "scope": "Simplified one-participant state predicate; no actual durable coordinator."
+        }
+      ],
+      "sources": [
+        {
+          "id": "two_phase",
+          "path": "lib/tax/core/two_phase.ex",
+          "start": 5,
+          "end": 15,
+          "sha256": "42bcf93bbbccae149623fa4305218cb1842c33814a0747521c27a8d0c5c06562",
+          "excerpt": "  def step(%{participant: \"active\"} = s, %{\"op\" => \"prepare\"}),\n    do: {:ok, %{s | participant: \"prepared\", phase: \"prepared\"}, %{node: \"prepared\", label: \"Participant prepared in model\"}}\n  def step(%{participant: \"prepared\", decision: \"none\"} = s, %{\"op\" => \"decide\", \"value\" => v}) when v in [\"commit\", \"abort\"],\n    do: {:ok, %{s | decision: v, phase: \"decision\"}, %{node: \"decision\", label: \"Coordinator decision recorded\"}}\n  def step(%{participant: \"prepared\"} = s, %{\"op\" => \"timeout\"}),\n    do: {:ok, %{s | phase: \"uncertain\"}, %{node: \"uncertain\", label: \"Prepared participant cannot infer decision\"}}\n  def step(%{participant: \"prepared\", decision: v} = s, %{\"op\" => \"deliver\"}) when v in [\"commit\", \"abort\"],\n    do: {:ok, %{s | participant: v, phase: \"resolved\"}, %{node: \"resolved\", label: \"Decision delivered: #{v}\"}}\n  def step(_, _), do: {:error, :invalid_action}\n  def laws(s), do: %{\"2PC-1\" => s.participant not in [\"commit\", \"abort\"] or s.participant == s.decision}\nend",
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/core/two_phase.ex#L5-L15",
+          "revision": "proposed main (unpublished; not pinned)"
+        }
+      ],
+      "assumptions": [
+        "One participant, no real storage, crash recovery or progress guarantee."
+      ],
+      "tags": [
+        "two phase commit",
+        "2pc",
+        "uncertainty"
+      ],
+      "related": [
+        "delivery",
+        "fence"
+      ],
+      "version": "1.0.0",
+      "provenance": "curated"
+    },
+    {
+      "id": "paxos",
+      "title": "Paxos / value adoption",
+      "family": "Distributed primitives",
+      "description": "A higher ballot must adopt the highest accepted value learned from its prepare quorum.",
+      "lens": "State machine",
+      "runtime": "model",
+      "initial": "idle",
+      "nodes": [
+        {
+          "id": "idle",
+          "title": "Idle",
+          "subtitle": "fixed acceptors A B C",
+          "x": 110,
+          "y": 100,
+          "observation": "No ballot has been prepared.",
+          "known": "The abstract acceptor state is empty.",
+          "unknown": "Nothing about concurrent real proposers.",
+          "action": "Select a higher unique ballot.",
+          "tone": "neutral"
+        },
+        {
+          "id": "adopt",
+          "title": "Prepare + adopt",
+          "subtitle": "quorum promises",
+          "x": 390,
+          "y": 100,
+          "observation": "A prepare quorum promises the ballot and exposes prior accepts.",
+          "known": "The model selects the highest prior accepted value, if any.",
+          "unknown": "No real message delivery or persistence.",
+          "action": "Send the selected value to the abstract accept quorum.",
+          "tone": "warn"
+        },
+        {
+          "id": "chosen",
+          "title": "Value chosen",
+          "subtitle": "majority accepted",
+          "x": 665,
+          "y": 100,
+          "observation": "Two or more abstract acceptors accepted a value.",
+          "known": "The model records a chosen value.",
+          "unknown": "Liveness and persistence outside the model.",
+          "action": "A higher ballot must preserve chosen value.",
+          "tone": "good"
+        }
+      ],
+      "edges": [
+        {
+          "id": "idle:adopt",
+          "source": "idle",
+          "target": "adopt",
+          "label": "prepare",
+          "kind": "transition"
+        },
+        {
+          "id": "adopt:chosen",
+          "source": "adopt",
+          "target": "chosen",
+          "label": "accept",
+          "kind": "transition"
+        },
+        {
+          "id": "chosen:adopt",
+          "source": "chosen",
+          "target": "adopt",
+          "label": "higher ballot",
+          "kind": "transition"
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "adoption",
+          "title": "Quorum intersection",
+          "description": "A/B choose X; B/C prepare a higher ballot proposing Y but adopt X.",
+          "actions": [
+            {
+              "op": "prepare",
+              "preview_node": "adopt",
+              "preview_label": "Ballot 1 / propose X",
+              "ballot": 1,
+              "quorum": [
+                "A",
+                "B"
+              ],
+              "value": "X"
+            },
+            {
+              "op": "accept",
+              "preview_node": "chosen",
+              "preview_label": "Choose X"
+            },
+            {
+              "op": "prepare",
+              "preview_node": "adopt",
+              "preview_label": "Ballot 2 / adopt X",
+              "ballot": 2,
+              "quorum": [
+                "B",
+                "C"
+              ],
+              "value": "Y"
+            },
+            {
+              "op": "accept",
+              "preview_node": "chosen",
+              "preview_label": "Choose X again"
+            }
+          ]
+        }
+      ],
+      "laws": [
+        {
+          "id": "PAX-1",
+          "title": "Agreement",
+          "formula": "|chosen_values| ≤ 1",
+          "assumptions": [
+            "Fixed 3 acceptors, majority of 2.",
+            "Unique increasing ballots; atomic model phases.",
+            "Retain promises and highest accepted value."
+          ],
+          "derivation": [
+            "Quorum intersection carries information about chosen values.",
+            "Higher prepare adopts highest accepted ballot.",
+            "Under this sequential abstraction, later accepts preserve the prior value."
+          ],
+          "scope": "Executable bounded state predicate; proof sketch for this model, not full Paxos."
+        }
+      ],
+      "sources": [
+        {
+          "id": "paxos",
+          "path": "lib/tax/core/paxos.ex",
+          "start": 6,
+          "end": 25,
+          "sha256": "91eb196ce3398a72c9e9d7ddd36987c1f252c809c03fd6d369236f6c798229c6",
+          "excerpt": "  def step(s, %{\"op\" => \"prepare\", \"ballot\" => b, \"quorum\" => q, \"value\" => v}) do\n    if valid_quorum?(q) and is_integer(b) and b > s.ballot and Enum.all?(q, &(b > Map.get(s.promises, &1, 0))) do\n      prior = q |> Enum.map(&Map.get(s.accepted, &1)) |> Enum.reject(&is_nil/1) |> Enum.max_by(& &1.ballot, fn -> nil end)\n      proposal = if prior, do: prior.value, else: v\n      promises = Enum.reduce(q, s.promises, &Map.put(&2, &1, b))\n      {:ok, %{s | promises: promises, ballot: b, quorum: q, proposal: proposal}, %{node: \"adopt\", label: \"Ballot #{b}: propose #{proposal}\"}}\n    else\n      {:error, :invalid_action}\n    end\n  end\n  def step(%{quorum: q, ballot: b, proposal: v} = s, %{\"op\" => \"accept\"}) when length(q) >= 2 and not is_nil(v) do\n    if Enum.all?(q, &(b >= Map.get(s.promises, &1, 0))) do\n      accepted = Enum.reduce(q, s.accepted, &Map.put(&2, &1, %{ballot: b, value: v}))\n      {:ok, %{s | accepted: accepted, chosen: Enum.uniq([v | s.chosen])}, %{node: \"chosen\", label: \"Quorum accepted #{v}\"}}\n    else\n      {:error, :invalid_action}\n    end\n  end\n  def step(_, _), do: {:error, :invalid_action}\n  def laws(s), do: %{\"PAX-1\" => length(s.chosen) <= 1}",
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/core/paxos.ex#L6-L25",
+          "revision": "proposed main (unpublished; not pinned)"
+        }
+      ],
+      "assumptions": [
+        "Sequential abstract phases; no independent accept messages, durable storage, or liveness."
+      ],
+      "tags": [
+        "paxos",
+        "quorum",
+        "promise",
+        "adoption"
+      ],
+      "related": [
+        "raft",
+        "two-phase"
+      ],
+      "version": "1.0.0",
+      "provenance": "curated"
+    }
+  ]
+}

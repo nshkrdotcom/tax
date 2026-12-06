@@ -1,0 +1,143 @@
+<p align="center">
+  <img src="assets/tax.svg" width="200" height="200" alt="Tax: the coordination toll, a hexagonal distributed circuit and precision balance" />
+</p>
+
+<h1 align="center">Tax</h1>
+<p align="center"><em>The machinery is the interface.</em></p>
+<p align="center">
+  <a href="https://github.com/nshkrdotcom/tax"><img alt="GitHub" src="https://img.shields.io/badge/GitHub-nshkrdotcom%2Ftax-364652?style=flat-square&amp;logo=github" /></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-829c89?style=flat-square" /></a>
+</p>
+
+Tax is a local-first, evidence-aware engineering workbench for Elixir and OTP. It makes a codebase intelligible through the mechanisms it realizes, not just through files, functions, and call graphs. Select machinery; inspect its semantics, laws, and source; step through a bounded model; run an actual local experiment; or watch a mechanism that is already running. The same visual vocabulary connects those activities without pretending they are the same kind of evidence.
+
+The name is a nod to the unavoidable tax of distributed systems: coordination, uncertainty, identity, state ownership, time, and recovery. Pay that cost explicitly. See where it enters the system and what guarantees it buys.
+
+## Status: curated vertical spike
+
+Tax is a **source skeleton and UX spike**, not a published or production-ready package. The intended repository is [nshkrdotcom/tax](https://github.com/nshkrdotcom/tax). It is not claimed to exist or contain this code yet. The workbench uses a curated catalog of 14 mechanisms, 19 scenarios, 17 laws/obligations and 30 source anchors against Tax's own implementation. Seven cards expose local executable adapters; the application also runs a small shared ledger heartbeat. Six pure model modules cover seven cards (admission and GenServer share one). The other cards use explicitly illustrative walkthroughs. Distributed algorithms are bounded abstractions, not actual cluster implementations.
+
+The offline `preview/index.html` bundles the exact same CSS and renderer, with illustrative fixture inputs and disabled runtime controls. Open it directly in a browser. It is useful for UI review without installing Elixir; it does **not** execute the Elixir models or observe a BEAM. The preview was smoke-tested in Chromium. The Elixir toolchain was not available when this skeleton was assembled: dependency solving, compilation, formatting, ExUnit, Credo, Dialyzer, and the actual Phoenix session remain first-run validation gates. `mix.lock` is intentionally absent rather than invented.
+
+## Experience
+
+- **Explore machinery, not a file tree.** Search a semantic catalog, follow related mechanisms, select a node, inspect a source anchor, or jump to the exact bundled excerpt.
+- **One visual contract.** Declared edges, highlighted execution cursor, independent inspection cursor, timeline, state diffs, source and epistemic inspector. Every mechanism uses the same renderer.
+- **Model.** Deterministically replay curated pure transitions, inspect the state at each cursor, evaluate local state predicates, or request finite exploration. Illustrative walkthroughs stay labeled.
+- **Real command.** Execute only allowlisted fixtures using real GenServer, `:gen_statem`, Task, Supervisor, Registry and PubSub boundaries. Observe actual outcomes with a correlated run identity.
+- **Observe.** Follow the shared GenServer ledger's autonomous heartbeat or sample Tax's own LiveView and observation journal. A retained sample is not a complete trace or proof.
+- **Assurance.** Laws include assumptions, formulas, derivation sketches, executable predicates where implemented, and scope. A passing trace is not a universal proof; a runtime observation is not a modeled state.
+
+## Start
+
+Requires Elixir **1.20 or later within the 1.x series**, with a compatible OTP (27–29 for Elixir 1.20; develop on OTP 28), Hex and Rebar. No database, Docker, npm install, external AI, or cloud service is required. Python 3 is a development-time catalog/preview regeneration utility; browser testing additionally uses Playwright.
+
+```sh
+mix local.hex --force
+mix local.rebar --force
+mix deps.get
+mix format
+python3 scripts/build_catalog.py
+python3 scripts/build_preview.py
+mix assets.setup
+mix assets.build
+mix phx.server
+```
+
+Open [http://localhost:4000](http://localhost:4000). Select Bounded admission, choose Saturation, step through the rejected third acquisition, and inspect CAP-1. Run the real command, then switch to Observe live. The shared ledger emits an acquire/release heartbeat every 2.5 seconds. Open a second browser tab to see the same retained observations. Select LiveView / self-inspection and sample the actual connected process. All commands are local fixtures; do not expose this developer workbench publicly.
+
+```sh
+mix tax.catalog
+mix tax.catalog quorum
+mix tax.model raft
+mix tax.check admission 4
+mix tax.run genserver saturation
+mix tax.run delivery timeout
+mix tax.match lib/tax/runtime/ledger.ex
+mix docs
+```
+
+CLI commands start the application in their own VM, so their journal is not the running web server's journal. `iex -S mix phx.server` permits `Tax.Runtime.Experiments.pulse()` in the same VM as the UI. Real command mode displays the result of an allowlisted local adapter, not arbitrary shell execution. No remote code or module name is evaluated.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  K[Curated machinery catalog] --> M[Pure model / laws / exploration]
+  K --> P[Pure projection]
+  M --> P
+  A[Actual OTP adapters] --> J[Bounded observation journal]
+  J --> W[LiveView session shell]
+  W --> P
+  P --> V[Shared SVG / DOM workbench]
+  V -->|allowlisted intent| W
+  W -->|finite scenario| A
+  W -->|selection / seek| M
+```
+
+One Mix application, one local VM, no Ecto. Pure functions own semantics, session transitions, matching and projection. OTP processes own only meaningful temporal resources: process state, lifecycle, finite retained observations, task ownership and web connections. The renderer does not execute laws or infer causality. The knowledge base is a separate catalog of reusable mechanism descriptions, not the source of runtime truth.
+
+```text
+tax/
+  assets/                 hex logo; shared CSS, JS/SVG renderer
+  lib/tax/core/           pure models, reducer, projection, bounded explorer
+  lib/tax/knowledge/      catalog, syntax extractor, candidate matcher
+  lib/tax/runtime/        actual local OTP shells, observations, experiments
+  lib/tax_web/            Phoenix endpoint, router, layout, LiveView
+  lib/mix/tasks/          catalog, model, check, run, match
+  priv/catalog/           generated versioned descriptors + source snapshots
+  guides/                 HexDocs engineering guides
+  docs/design/            normative spike contracts and delivery plan
+  scripts/                deterministic regeneration and browser smoke tests
+  test/                   pure, property, adapter, integration tests
+  preview/index.html      standalone interactive preview (illustrative)
+```
+
+## Development and assurance
+
+After editing anchored source files, regenerate the catalog before compiling or running the catalog checks. Format first because line numbers and hashes are part of the source contract. This is a development workflow, not a runtime file browser.
+
+```sh
+mix format
+python3 scripts/build_catalog.py
+python3 scripts/build_preview.py
+python3 scripts/verify_catalog.py
+mix compile --warnings-as-errors
+mix test
+mix credo --strict
+mix dialyzer
+mix assets.build
+mix docs
+```
+
+`mix check` combines the BEAM quality gates. The included CI definition targets Elixir 1.20.5 / OTP 28. Resolve and commit `mix.lock` on the first successful dependency solve; review current advisories and run all gates before considering the app operational. Run `python3 scripts/check_preview.py` with Playwright and Chromium for the browser smoke suite. See [validation](guides/11_validation.md) for what has and has not been executed.
+
+## Documentation
+
+All guides are included in the ExDoc menu. The design contracts are included in the source distribution and separate document archive.
+
+| Guide | Purpose |
+|---|---|
+| [01 / Start](guides/01_start.md) | Installation, commands and the demo route |
+| [02 / Experience](guides/02_experience.md) | Workbench interaction and visual grammar |
+| [03 / Architecture](guides/03_architecture.md) | Functional core, effect shell and OTP process ownership |
+| [04 / Machinery contract](guides/04_machinery_contract.md) | Descriptors, identifiers and rendering protocol |
+| [05 / Evidence](guides/05_evidence.md) | Model, runtime, correlation, uncertainty and retention |
+| [06 / Laws](guides/06_laws.md) | Derivation, state predicates and independent assurance |
+| [07 / Knowledge](guides/07_knowledge.md) | Traditional discovery and reviewable candidate matching |
+| [08 / Implementation](guides/08_implementation.md) | Build sequence, extension recipe and future architecture |
+| [09 / Operations](guides/09_operations.md) | Local-only constraints, lifecycle and performance |
+| [10 / Catalog](guides/10_catalog.md) | Complete curated mechanism inventory |
+| [11 / Validation](guides/11_validation.md) | Verification status, test matrix and release gates |
+
+Design supplements: [requirements](docs/design/01_requirements.md), [runtime machines](docs/design/02_runtime_machines.md), [discovery and evolution](docs/design/03_discovery.md), [implementation backlog](docs/design/04_backlog.md), [reference and decisions](docs/design/05_references.md).
+
+## Scope and non-goals
+
+This spike does not automatically recover arbitrary semantics from arbitrary Elixir code, trace arbitrary remote nodes, run untrusted code, implement distributed Raft/Paxos/2PC, provide persistence, or certify implementation correctness. It intentionally establishes the machinery and evidence contract before adding those capabilities. The deterministic extractor offers candidates from trusted local AST syntax; human review is mandatory. Do not infer hidden transitions, authority, durability, or total ordering from a visual path.
+
+## License
+
+Tax is released under the [MIT License](LICENSE).
+
+Copyright (c) 2026 nshkrdotcom.
