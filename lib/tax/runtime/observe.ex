@@ -13,6 +13,8 @@ defmodule Tax.Runtime.Observe do
     :persistent_term.put({__MODULE__, :boot}, run_id())
   end
 
+  def vm_id, do: :persistent_term.get({__MODULE__, :boot}, "uninitialized")
+
   def incarnation(pid) when is_pid(pid) do
     boot = :persistent_term.get({__MODULE__, :boot}, "uninitialized")
 

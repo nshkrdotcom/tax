@@ -56,7 +56,11 @@ def derived_status(revision):
     else:
         frame_revision = None
         preview_status = 'historical illustrative fixture; regenerate with BEAM'
-    return {'discovery_revision': discovery['revision'], 'discovery_parser': discovery.get('parser', 'lexical-v1'),
+    catalog = json.loads((ROOT / 'priv/catalog/machinery.json').read_text())
+    implementation = [(str(p.relative_to(ROOT)), hashlib.sha256(p.read_bytes()).hexdigest()) for p in sorted([*(ROOT / 'lib').rglob('*.ex'), ROOT / 'priv/catalog/rules.json', ROOT / 'mix.lock'])]
+    current = 'sha256:' + hashlib.sha256(json.dumps([implementation, catalog['mechanisms']], sort_keys=True).encode()).hexdigest()
+    atlas = json.loads((ROOT / 'priv/catalog/atlas.json').read_text()) if (ROOT / 'priv/catalog/atlas.json').exists() else {}
+    return {'implementation_revision': current, 'legacy_matches_implementation': current == revision, 'atlas_revision': atlas.get('descriptor_revision'), 'discovery_revision': discovery['revision'], 'discovery_parser': discovery.get('parser', 'lexical-v1'),
             'preview_catalog_revision': preview_revision, 'preview_frames_revision': frame_revision,
             'preview_status': preview_status}
 

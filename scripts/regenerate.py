@@ -18,7 +18,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 ARTIFACTS = ('priv/catalog/machinery.json', 'priv/catalog/discovery.json',
-             'preview/frames.json', 'preview/index.html', 'MANIFEST.json')
+             'preview/frames.json', 'preview/index.html', 'priv/catalog/atlas.json', 'preview/atlas.html', 'MANIFEST.json')
 
 
 def run(*args):
@@ -60,6 +60,8 @@ def generate(legacy):
     else:
         print('NO BEAM: historical preview preserved, no executable frame export generated.', flush=True)
     python('verify_catalog.py')
+    python('build_atlas.py')
+    python('build_atlas_preview.py')
     python('check_source.py', '--write')
     python('check_source.py')
 

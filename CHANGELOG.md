@@ -2,6 +2,17 @@
 
 ## [Unreleased]
 
+- Add the curated living codebase atlas, multiscale routes, exact source index,
+  Git origin normalization and immutable verified source URLs.
+- Add shared runtime sampling, typed opt-in local lab controls, actual process
+  owners, a bounded capture and historical prefix inspection.
+- Add fenced authority/effect transitions, permit ownership, channel faults,
+  barrier-driven scenarios and a scoped synced-file replacement experiment.
+- Add atlas generation, offline rendering and focused tests. BEAM execution,
+  legacy artifact refresh and full release validation remain pending; see HANDOFF.
+
+### Baseline workbench changes (historical recorded verification)
+
 - Serialize shared ledger pulses under the owner callback with fresh per-pulse
   keys, truthful transition reporting across cards, and zero leaked permits.
 - Reject late conflicting Raft votes before majority reporting; separate

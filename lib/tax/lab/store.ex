@@ -1,0 +1,100 @@
+defmodule Tax.Lab.Store do
+  @moduledoc "Single local owner for authority and effect. A restarted owner begins write-blocked."
+  use GenServer
+  alias Tax.Lab.{Storage, StoreLogic}
+  alias Tax.Atlas.Capture
+  def start_link(config), do: GenServer.start_link(__MODULE__, config, name: __MODULE__)
+  def snapshot, do: GenServer.call(__MODULE__, :snapshot, 250)
+
+  def activate(job, epoch, attempt, owner, payload),
+    do: GenServer.call(__MODULE__, {:activate, job, epoch, attempt, owner, payload}, 500)
+
+  def lookup(job), do: GenServer.call(__MODULE__, {:lookup, job}, 250)
+  def gate(open), do: GenServer.call(__MODULE__, {:gate, open}, 250)
+  @impl true
+  def init({run, "volatile", nil}),
+    do: {:ok, %{data: StoreLogic.new(run), profile: "volatile", file: nil, open: false}}
+
+  def init({run, "synced-file", path}) do
+    case Storage.read(path, run) do
+      {:ok, data} -> {:ok, %{data: data, profile: "synced-file", file: path, open: false}}
+      {:error, reason} -> {:stop, reason}
+    end
+  end
+
+  defp view(s),
+    do:
+      Map.merge(s.data, %{profile: s.profile, write_gate: if(s.open, do: "open", else: "blocked")})
+
+  defp persist(%{profile: "volatile"}, _), do: :ok
+  defp persist(%{file: file}, data), do: Storage.write(file, data)
+  @impl true
+  def handle_call(:snapshot, _, s), do: {:reply, view(s), s}
+  def handle_call({:lookup, job}, _, s), do: {:reply, get_in(s.data, [:records, job, :effect]), s}
+  def handle_call({:gate, open}, _, s) when is_boolean(open), do: {:reply, :ok, %{s | open: open}}
+
+  def handle_call({:activate, job, epoch, attempt, owner, payload}, from, %{open: true} = s) do
+    case StoreLogic.activate(s.data, job, epoch, attempt, owner, payload) do
+      {:ok, next, record} ->
+        case persist(s, next) do
+          :ok -> {:noreply, %{s | data: next}, {:continue, {:activated, from, record}}}
+          {:error, reason} -> {:stop, {:storage_unavailable, reason}, %{s | open: false}}
+        end
+
+      error ->
+        {:reply, error, s}
+    end
+  end
+
+  def handle_call({:activate, _, _, _, _, _}, _, s), do: {:reply, {:error, :write_gate_closed}, s}
+  @impl true
+  def handle_info({:write, channel, envelope, parent}, s) do
+    if channel == Process.whereis(Tax.Lab.Channel) and s.open do
+      case StoreLogic.commit(s.data, envelope.request) do
+        {:ok, next, kind, effect} ->
+          persisted = if next == s.data, do: :ok, else: persist(s, next)
+
+          case persisted do
+            :ok ->
+              {:noreply, %{s | data: next},
+               {:continue, {:result, channel, envelope, parent, kind, effect}}}
+
+            {:error, reason} ->
+              {:stop, {:storage_unavailable, reason}, %{s | open: false}}
+          end
+
+        {:error, reason} ->
+          {:noreply, s,
+           {:continue, {:result, channel, envelope, parent, :write_rejected, reason}}}
+      end
+    else
+      if channel == Process.whereis(Tax.Lab.Channel),
+        do: send(channel, {:store_unknown, self(), envelope.id})
+
+      {:noreply, s}
+    end
+  end
+
+  def handle_info(_, s), do: {:noreply, s}
+  @impl true
+  def handle_continue({:activated, from, record}, s) do
+    Capture.emit(s.data.run_id, "lab.store", "authority_activated", record, view(s))
+    GenServer.reply(from, {:ok, record})
+    {:noreply, s}
+  end
+
+  def handle_continue({:result, channel, envelope, parent, kind, result}, s) do
+    event =
+      Capture.emit(
+        s.data.run_id,
+        "lab.store",
+        Atom.to_string(kind),
+        %{message_id: envelope.id, outcome: result},
+        view(s),
+        parents: Enum.filter([parent], &is_binary/1)
+      )
+
+    send(channel, {:store_result, self(), envelope.id, kind, result, event})
+    {:noreply, s}
+  end
+end

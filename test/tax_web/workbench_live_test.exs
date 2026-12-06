@@ -15,7 +15,7 @@ defmodule TaxWeb.WorkbenchLiveTest do
   end
 
   test "unknown identifiers and actions do not dispatch arbitrary code" do
-    {:ok, view, _} = live(build_conn(), "/")
+    {:ok, view, _} = live(build_conn(), "/mechanisms/admission")
     render_hook(view, "tax", %{"action" => "select", "id" => "not-in-catalog"})
     render_hook(view, "tax", %{"action" => "shell", "command" => "not executable"})
     assert has_element?(view, "#tax-workbench")

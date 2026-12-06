@@ -13,7 +13,14 @@ defmodule TaxWeb.Router do
 
   scope "/", TaxWeb do
     pipe_through :browser
-    live "/", WorkbenchLive, :index
+    live "/", AtlasLive, :overview
+    live "/atlas", AtlasLive, :overview
+    live "/atlas/sources", AtlasLive, :sources
+    live "/atlas/sources/:source_id", AtlasLive, :source
+    live "/atlas/templates", AtlasLive, :templates
+    live "/atlas/coverage", AtlasLive, :coverage
+    live "/atlas/:subsystem", AtlasLive, :circuit
+    live "/atlas/:subsystem/:node", AtlasLive, :interior
     live "/mechanisms/:id", WorkbenchLive, :show
   end
 end

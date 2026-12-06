@@ -9,6 +9,8 @@ defmodule Tax.Runtime.Journal do
   def read(mechanism, run_id \\ nil),
     do: GenServer.call(__MODULE__, {:read, mechanism, run_id}, 1_000)
 
+  def atlas_snapshot, do: GenServer.call(__MODULE__, :atlas_snapshot, 250)
+
   @impl true
   def init(_),
     do:
@@ -68,6 +70,17 @@ defmodule Tax.Runtime.Journal do
        retained: s.retained,
        evicted: max(0, s.seq - s.retained),
        events: events
+     }, s}
+  end
+
+  def handle_call(:atlas_snapshot, _from, s) do
+    {:reply,
+     %{
+       epoch: s.epoch,
+       head: s.seq,
+       retained: s.retained,
+       evicted: max(0, s.seq - s.retained),
+       events: :queue.to_list(s.queue) |> Enum.take(-32)
      }, s}
   end
 end

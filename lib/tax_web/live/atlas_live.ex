@@ -1,0 +1,255 @@
+defmodule TaxWeb.AtlasLive do
+  @moduledoc "Read-only atlas navigation and explicitly scoped laboratory commands."
+  use Phoenix.LiveView, layout: false
+  alias Tax.Atlas.{Capture, Descriptor, Sampler, Self}
+  alias Tax.Runtime.Observe
+
+  @lenses ~w(architecture supervision communication resources authority source)
+  @modes ~w(live replay fixture)
+
+  @impl true
+  def mount(_params, _session, socket) do
+    if connected?(socket) do
+      Sampler.subscribe()
+      Registry.register(Tax.Registry, {:atlas_session, Observe.run_id()}, nil)
+    end
+
+    {:ok,
+     assign(socket,
+       context: %{mode: "live", route: "app", lens: "architecture"},
+       latest: latest(),
+       initial_payload: nil
+     )}
+  end
+
+  @impl true
+  def handle_params(params, _uri, socket) do
+    mode = params["mode"] || "live"
+    lens = params["lens"] || "architecture"
+    route = route(socket.assigns.live_action, params)
+
+    ctx = %{
+      mode: if(mode in @modes, do: mode, else: "invalid"),
+      route: route,
+      lens: if(lens in @lenses, do: lens, else: "architecture"),
+      run: bounded(params["run"]),
+      epoch: bounded(params["epoch"]),
+      pos: position(params["pos"]),
+      focus: bounded(params["focus"], 512)
+    }
+
+    socket = assign(socket, context: ctx, latest: latest())
+    socket = assign(socket, initial_payload: Jason.encode!(payload(socket.assigns, true)))
+    {:noreply, publish(socket)}
+  end
+
+  defp route(:overview, _), do: "app"
+
+  defp route(:sources, %{"id" => id}),
+    do: if(Descriptor.source(id), do: "source:" <> id, else: "not-found")
+
+  defp route(:sources, _), do: "sources"
+
+  defp route(:source, %{"source_id" => id}),
+    do: if(Descriptor.source(id), do: "source:" <> id, else: "not-found")
+
+  defp route(:templates, _), do: "templates"
+  defp route(:coverage, _), do: "coverage"
+
+  defp route(:circuit, %{"subsystem" => id}),
+    do: if(match?(%{"parent_id" => "app"}, Descriptor.node(id)), do: id, else: "not-found")
+
+  defp route(:interior, %{"subsystem" => sub, "node" => id}) do
+    case Descriptor.node(id) do
+      %{"subsystem_id" => ^sub, "parent_id" => ^sub} -> id
+      _ -> "not-found"
+    end
+  end
+
+  defp route(_, _), do: "not-found"
+
+  defp bounded(value, max \\ 128)
+  defp bounded(value, max) when is_binary(value) and byte_size(value) <= max, do: value
+  defp bounded(_, _), do: nil
+
+  defp position(value) when is_binary(value) and byte_size(value) <= 4 do
+    case Integer.parse(value) do
+      {n, ""} when n in 0..512 -> n
+      _ -> nil
+    end
+  end
+
+  defp position(_), do: nil
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+    <div id="tax-atlas" phx-hook="TaxAtlas" phx-update="ignore" data-state={@initial_payload}>
+      <h1>Tax / Living codebase atlas</h1>
+      <p>Connecting to the local application. Runtime values require a live connection.</p>
+      <a href="/mechanisms/admission">Open original workbench</a>
+    </div>
+    """
+  end
+
+  @impl true
+  def handle_info({:atlas_sample, _, _}, socket) do
+    # Coalesce notifications already waiting in this mailbox; refresh from the shared head.
+    drain()
+    {:noreply, socket |> assign(latest: latest()) |> publish()}
+  end
+
+  def handle_info(_, socket), do: {:noreply, socket}
+
+  defp drain do
+    receive do
+      {:atlas_sample, _, _} -> drain()
+    after
+      0 -> :ok
+    end
+  end
+
+  @impl true
+  def handle_event("atlas", %{"action" => "refresh"}, socket) do
+    socket = assign(socket, latest: latest())
+    {:reply, payload(socket.assigns, true), socket}
+  end
+
+  def handle_event("atlas", %{"action" => "atlas_command", "request" => request}, socket) do
+    if connected?(socket) and socket.assigns.context.mode == "live" and
+         socket.assigns.context.route != "not-found" do
+      result =
+        try do
+          Tax.Lab.Controller.command(request)
+        catch
+          :exit, _ -> {:error, :lab_unavailable_or_outcome_unknown}
+        end
+
+      response =
+        case result do
+          :ok -> %{ok: true, message: "Operation acknowledged; inspect live owner evidence."}
+          {:error, reason} -> %{ok: false, message: to_string(reason)}
+        end
+
+      {:reply, response, socket}
+    else
+      {:reply, %{ok: false, message: "Live lab context required"}, socket}
+    end
+  end
+
+  def handle_event(
+        "atlas",
+        %{"action" => "export_capture", "run" => run, "epoch" => epoch},
+        socket
+      ) do
+    capture = Self.safe(fn -> Capture.read() end)
+    active_run = Self.safe(fn -> Tax.Lab.Controller.snapshot().run_id end)
+
+    if connected?(socket) and socket.assigns.context.mode in ["live", "replay"] and
+         active_run == run and is_map(capture) and capture.run_id == run and
+         capture.epoch == epoch and is_binary(run) do
+      {:reply,
+       %{
+         ok: true,
+         capture: %{
+           schema_version: "1.0.0",
+           descriptor_revision: Descriptor.revision(),
+           catalog_revision: Tax.Knowledge.Catalog.revision(),
+           vm_id: Observe.vm_id(),
+           consistent_cut: false,
+           capture: capture
+         }
+       }, socket}
+    else
+      {:reply, %{ok: false, message: "Capture unavailable or context changed"}, socket}
+    end
+  end
+
+  def handle_event(_, _, socket), do: {:noreply, socket}
+
+  defp latest,
+    do:
+      Self.safe(fn -> Sampler.latest() end) ||
+        %{frame: nil, source: %{repository: nil, revision: nil, files: %{}}}
+
+  defp publish(socket) do
+    if connected?(socket),
+      do: push_event(socket, "atlas:state", payload(socket.assigns, false)),
+      else: socket
+  end
+
+  defp payload(a, descriptor?) do
+    ctx = a.context
+    live = a.latest.frame
+
+    frame =
+      case ctx.mode do
+        "live" ->
+          live
+
+        "replay" ->
+          replay(ctx, live)
+
+        _ ->
+          %{
+            mode: ctx.mode,
+            provenance: "declared",
+            instances: %{},
+            events: [],
+            metrics: [],
+            quality: %{status: "No live data in this mode"}
+          }
+      end
+
+    data = %{context: ctx, frame: frame, source: a.latest.source}
+    if descriptor?, do: Map.put(data, :descriptor, Descriptor.document()), else: data
+  end
+
+  defp replay(ctx, live) do
+    capture = Self.safe(fn -> Capture.read() end)
+    active_run = Self.safe(fn -> Tax.Lab.Controller.snapshot().run_id end)
+    capture = if is_binary(active_run) and active_run == ctx.run, do: capture, else: nil
+
+    case Capture.frame_at(capture, ctx.run, ctx.epoch, ctx.pos) do
+      {:ok, historical} ->
+        instances =
+          Map.new(historical.states, fn {id, sample} ->
+            {id,
+             %{
+               physical_id: id,
+               physical_instance_id: id,
+               incarnation_id: sample.incarnation_id,
+               runtime_status: "unknown",
+               state_origin: "retained_owner_record",
+               state: sample.state,
+               quality: %{status: "historical"},
+               metrics: %{}
+             }}
+          end)
+
+        %{
+          mode: "replay",
+          provenance: "observed",
+          consistent_cut: false,
+          context: %{run_id: ctx.run, journal_epoch: ctx.epoch},
+          instances: instances,
+          metrics: [],
+          events: Enum.take(historical.events, -64),
+          capture: %{head: historical.head, run_id: ctx.run, epoch: ctx.epoch},
+          cursor: %{pos: ctx.pos},
+          quality: %{status: "Retained prefix only; self samples unavailable in history"},
+          live_head: live && get_in(live, [:capture, :head])
+        }
+
+      _ ->
+        %{
+          mode: "replay",
+          provenance: "declared",
+          instances: %{},
+          metrics: [],
+          events: [],
+          quality: %{status: "Historical position unavailable; return to live explicitly"}
+        }
+    end
+  end
+end

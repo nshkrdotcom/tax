@@ -13,23 +13,26 @@ Tax is a local-first, evidence-aware engineering workbench for Elixir and OTP. I
 
 The name is a nod to the unavoidable tax of distributed systems: coordination, uncertainty, identity, state ownership, time, and recovery. Pay that cost explicitly. See where it enters the system and what guarantees it buys.
 
-## Status: next workbench iteration (locally verified)
+## Status: living codebase atlas implementation candidate
 
-Built from `739de443f2aa2ce7eab90eb90b7d886694a8e7bb` on Elixir 1.20.5 / OTP 29
-with the unchanged lock, curated laws, 14 cards, 19 scenarios and 17 laws.
-Pulse transitions are owner-serialized with no residual permit, command rejection
-and owner sampling are reported independently, active same-card sessions are
-preserved, and the shared DOM reconciles in place across live polls. Trusted
-discovery ships as `ast-v1` (`priv/catalog/discovery.json`) and standalone
-offline preview frames are exported directly from the Elixir reducer
-(`preview/frames.json` embedded into `preview/index.html`). All BEAM, static
-analysis, CLI, offline `file://` and live Phoenix/Chromium gates passed locally;
-see [maintainer handoff](HANDOFF.md) for the complete execution ledger.
+The new root view is a curated, multiscale map of the actual Tax codebase.
+It adds exact source excerpts and Git provenance, a shared read-only runtime
+sampler, a bounded retained-prefix capture and an opt-in fenced-work laboratory.
+The original 14 mechanism workbenches remain under `/mechanisms/:id`.
 
-Open `preview/index.html` directly for offline interaction review: it embeds the
-same renderer and actual reducer-exported frame values, with illustrative
-provenance and no law verdicts or runtime controls. Observations remain scoped;
-an offline preview never establishes actual runtime outcomes.
+The baseline workbench had recorded local verification on Elixir 1.20.5 / OTP
+29. That result does not verify this implementation. The atlas descriptor and
+offline renderer have been checked statically and through a Chromium content
+walkthrough. The new Elixir code, live browser paths, persistence and legacy
+regeneration need host verification. See [HANDOFF.md](HANDOFF.md) for precise
+coverage, limitations and QC instructions, and [the atlas specification](docs/atlas-spec/README.md)
+for the target design. The existing AST and reducer-exported artifacts are
+retained at the baseline revision pending full BEAM regeneration.
+
+Open `preview/atlas.html` for the declared-only atlas. `preview/index.html`
+remains the original illustrative mechanism preview. Neither establishes actual
+runtime behavior. Start with `TAX_LAB=1 mix phx.server` to opt in to the lab in a
+local development VM; navigation alone never starts a run.
 
 ## Experience
 
@@ -51,7 +54,7 @@ mix setup
 mix phx.server
 ```
 
-Open [http://127.0.0.1:4000](http://127.0.0.1:4000). Select Bounded admission, choose Saturation, step through the rejected third acquisition, and inspect CAP-1. Run the real command, then switch to Observe live. The shared ledger emits an acquire/release heartbeat every 2.5 seconds. Open a second browser tab to see the same retained observations. Select LiveView / self-inspection and sample the actual connected process. All commands are local fixtures; do not expose this developer workbench publicly.
+Open [http://127.0.0.1:4000](http://127.0.0.1:4000) for the atlas. For the original workbench, open `/mechanisms/admission`, choose Saturation, step through the rejected third acquisition, and inspect CAP-1. Run the real command, then switch to Observe live. The shared ledger emits an acquire/release heartbeat every 2.5 seconds. Open a second browser tab to see the same retained observations. Select LiveView / self-inspection and sample the actual connected process. All commands are local fixtures; do not expose this developer workbench publicly.
 
 ```sh
 mix tax.catalog

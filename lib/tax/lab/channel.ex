@@ -1,0 +1,183 @@
+defmodule Tax.Lab.Channel do
+  @moduledoc "Bounded asynchronous envelopes; explicit suppression is distinct from timeout."
+  use GenServer
+  alias Tax.Atlas.Capture
+  def start_link(run), do: GenServer.start_link(__MODULE__, run, name: __MODULE__)
+  def snapshot, do: GenServer.call(__MODULE__, :snapshot, 250)
+  def rule(kind, worker), do: GenServer.call(__MODULE__, {:rule, kind, worker}, 500)
+  def release(id), do: GenServer.call(__MODULE__, {:release, id}, 500)
+  def prepare_restart(store), do: GenServer.call(__MODULE__, {:prepare_restart, store}, 500)
+  def attach_store(store), do: GenServer.call(__MODULE__, {:attach_store, store}, 500)
+  def submit(envelope, parent), do: GenServer.cast(__MODULE__, {:submit, envelope, parent})
+  @impl true
+  def init(run) do
+    store = Process.whereis(Tax.Lab.Store)
+
+    {:ok,
+     %{
+       run: run,
+       store: store,
+       monitor: Process.monitor(store),
+       pending: %{},
+       held: %{},
+       rules: %{},
+       blocked: false
+     }}
+  end
+
+  defp view(s),
+    do: %{
+      pending_count: map_size(s.pending),
+      pending: Enum.map(s.pending, fn {_, v} -> public(v) end),
+      held: Enum.map(s.held, fn {_, v} -> public(v) end),
+      rules: s.rules,
+      blocked: s.blocked
+    }
+
+  defp public(e), do: %{message_id: e.id, worker_id: e.worker, request: e.request}
+
+  defp report(s, kind, e, parent, edge \\ nil),
+    do:
+      Capture.emit(s.run, "lab.channel", kind, public(e), view(s),
+        parents: Enum.filter([parent], &is_binary/1),
+        edge: edge
+      )
+
+  @impl true
+  def handle_call(:snapshot, _, s), do: {:reply, view(s), s}
+
+  def handle_call({:prepare_restart, store}, _, %{store: store, blocked: false} = s) do
+    if map_size(s.pending) == 0 and map_size(s.held) == 0 do
+      Process.demonitor(s.monitor, [:flush])
+      {:reply, :ok, %{s | blocked: true, store: nil, monitor: nil}}
+    else
+      {:reply, {:error, :channel_not_quiescent}, s}
+    end
+  end
+
+  def handle_call({:attach_store, store}, _, %{blocked: true, store: nil} = s) do
+    if is_pid(store) and store == Process.whereis(Tax.Lab.Store) and Process.alive?(store) do
+      {:reply, :ok, %{s | blocked: false, store: store, monitor: Process.monitor(store)}}
+    else
+      {:reply, {:error, :store_unavailable}, s}
+    end
+  end
+
+  def handle_call({:prepare_restart, _}, _, s), do: {:reply, {:error, :invalid_restart}, s}
+  def handle_call({:attach_store, _}, _, s), do: {:reply, {:error, :invalid_restart}, s}
+
+  def handle_call({:rule, kind, worker}, _, s)
+      when kind in [:hold, :drop] and worker in ["a", "b"] do
+    next = %{s | rules: Map.put(s.rules, kind, worker)}
+
+    Capture.emit(
+      s.run,
+      "lab.channel",
+      "rule_installed",
+      %{rule: kind, worker_id: worker},
+      view(next)
+    )
+
+    {:reply, :ok, next}
+  end
+
+  def handle_call({:release, id}, _, s) do
+    case Map.pop(s.held, id) do
+      {nil, _} ->
+        {:reply, {:error, :not_held}, s}
+
+      {e, held} ->
+        next = %{s | held: held}
+        event = report(next, "message_released", e, nil)
+        {:reply, :ok, forward(next, e, event)}
+    end
+  end
+
+  @impl true
+  def handle_cast({:submit, e, parent}, s) do
+    cond do
+      e.request.run_id != s.run ->
+        {:noreply, s}
+
+      s.blocked or map_size(s.pending) + map_size(s.held) >= 32 or
+          (s.rules[:hold] == e.worker and map_size(s.held) >= 8) ->
+        send(e.pid, {:lab_unknown, e.id})
+        {:noreply, s}
+
+      true ->
+        event =
+          report(s, "channel_received", e, parent, "lab.worker-#{e.worker}:messages:lab.channel")
+
+        if s.rules[:hold] == e.worker do
+          next = %{s | held: Map.put(s.held, e.id, e), rules: Map.delete(s.rules, :hold)}
+          report(next, "message_held", e, event)
+          {:noreply, next}
+        else
+          {:noreply, forward(s, e, event)}
+        end
+    end
+  end
+
+  defp forward(%{blocked: true} = s, e, _parent) do
+    send(e.pid, {:lab_unknown, e.id})
+    s
+  end
+
+  defp forward(s, e, parent) do
+    next = %{s | pending: Map.put(s.pending, e.id, e)}
+    event = report(next, "request_forwarded", e, parent, "lab.channel:writes:lab.sink")
+    send(s.store, {:write, self(), e, event})
+    next
+  end
+
+  @impl true
+  def handle_info({:store_result, store, id, kind, result, parent}, %{store: store} = s) do
+    case Map.pop(s.pending, id) do
+      {nil, _} ->
+        {:noreply, s}
+
+      {e, pending} ->
+        next = %{s | pending: pending}
+
+        if s.rules[:drop] == e.worker do
+          next = %{next | rules: Map.delete(next.rules, :drop)}
+          report(next, "message_dropped", e, parent)
+          {:noreply, next}
+        else
+          event =
+            report(
+              next,
+              "reply_forwarded",
+              e,
+              parent,
+              "lab.channel:messages:lab.worker-#{e.worker}"
+            )
+
+          send(e.pid, {:lab_reply, self(), id, kind, result, event})
+          {:noreply, next}
+        end
+    end
+  end
+
+  def handle_info({:store_unknown, store, id}, %{store: store} = s) do
+    case Map.pop(s.pending, id) do
+      {nil, _} ->
+        {:noreply, s}
+
+      {e, pending} ->
+        send(e.pid, {:lab_unknown, id})
+        next = %{s | pending: pending}
+        report(next, "outcome_unknown", e, nil)
+        {:noreply, next}
+    end
+  end
+
+  def handle_info({:DOWN, ref, :process, store, _}, %{monitor: ref, store: store} = s) do
+    for {id, e} <- Map.merge(s.pending, s.held), do: send(e.pid, {:lab_unknown, id})
+    next = %{s | blocked: true, pending: %{}, held: %{}}
+    Capture.emit(s.run, "lab.channel", "store_unavailable", %{}, view(next))
+    {:noreply, next}
+  end
+
+  def handle_info(_, s), do: {:noreply, s}
+end

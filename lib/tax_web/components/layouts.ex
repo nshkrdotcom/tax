@@ -9,7 +9,7 @@ defmodule TaxWeb.Layouts do
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <meta name="csrf-token" content={Plug.CSRFProtection.get_csrf_token()} />
-        <title>Tax — Machinery workbench</title>
+        <title>Tax — Living codebase atlas</title>
         <link rel="icon" href="/assets/tax.svg" type="image/svg+xml" />
         <link rel="stylesheet" href="/assets/app.css" />
         <script defer phx-track-static type="text/javascript" src="/assets/app.js">

@@ -71,7 +71,7 @@ defmodule Tax.MixProject do
       licenses: ["MIT"],
       links: %{"GitHub" => @source},
       files:
-        ~w(lib config priv/catalog priv/static/assets/tax.svg assets guides docs/design scripts preview test experiments mix.exs mix.lock README.md HANDOFF.md CHANGELOG.md LICENSE MANIFEST.json .formatter.exs .gitignore)
+        ~w(lib config priv/catalog priv/static/assets/tax.svg assets guides docs/design docs/atlas-spec docs/baseline-handoff.md scripts preview test experiments mix.exs mix.lock README.md HANDOFF.md CHANGELOG.md LICENSE MANIFEST.json .formatter.exs .gitignore)
     ]
   end
 
