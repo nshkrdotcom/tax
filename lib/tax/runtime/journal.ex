@@ -25,8 +25,24 @@ defmodule Tax.Runtime.Journal do
   def handle_call({:append, event}, _from, s) do
     seq = s.seq + 1
 
+    # A parent is a supplied reference, never inferred from arrival order.
+    # Keep unresolved references separately instead of silently joining epochs.
+    parents = Map.get(event, :causal_parents, [])
+    retained = :queue.to_list(s.queue)
+
+    {known, missing} =
+      Enum.split_with(parents, fn parent ->
+        Enum.any?(
+          retained,
+          &(&1.event_id == parent and &1.run_id == event.run_id and
+              &1.mechanism == event.mechanism)
+        )
+      end)
+
     stamped =
       Map.merge(event, %{
+        causal_parents: known,
+        missing_parents: missing,
         seq: seq,
         event_id: s.epoch <> ":" <> Integer.to_string(seq),
         journal_epoch: s.epoch,

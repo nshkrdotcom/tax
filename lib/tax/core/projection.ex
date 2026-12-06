@@ -13,7 +13,9 @@ defmodule Tax.Core.Projection do
       status: context.status,
       check: context.check,
       observation: context.observation,
-      revision: "curated-spike-v1",
+      manifest: Map.get(context, :manifest),
+      discovery: Tax.Knowledge.Discovery.view(Map.get(context, :reviews, %{})),
+      revision: Tax.Knowledge.Catalog.revision(),
       preview: false
     }
   end

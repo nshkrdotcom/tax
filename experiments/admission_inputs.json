@@ -1,0 +1,9 @@
+{
+  "capacity": 1,
+  "actions": [
+    {"op": "acquire", "key": "A"},
+    {"op": "acquire", "key": "B"},
+    {"op": "release", "key": "A"},
+    {"op": "acquire", "key": "B"}
+  ]
+}

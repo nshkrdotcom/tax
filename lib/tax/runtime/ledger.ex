@@ -7,7 +7,7 @@ defmodule Tax.Runtime.Ledger do
   def start_link(opts) do
     GenServer.start_link(
       __MODULE__,
-      {Admission.initial(), Keyword.get(opts, :demo, false)},
+      {Admission.initial(Keyword.get(opts, :capacity, 2)), Keyword.get(opts, :demo, false)},
       Keyword.take(opts, [:name])
     )
   end
@@ -48,7 +48,9 @@ defmodule Tax.Runtime.Ledger do
     run = "shared-ledger"
 
     for id <- ["genserver", "admission"] do
-      Observe.emit(id, run, fact.node, "Shared ledger heartbeat: " <> fact.label, state.model)
+      Observe.emit(id, run, fact.node, "Shared ledger heartbeat: " <> fact.label, state.model,
+        owner: self()
+      )
     end
 
     Process.send_after(self(), :demo_tick, 2_500)

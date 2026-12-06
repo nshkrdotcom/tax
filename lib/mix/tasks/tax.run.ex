@@ -1,40 +1,64 @@
 defmodule Mix.Tasks.Tax.Run do
-  @moduledoc "Runs an allowlisted real fixture and prints observations."
-  @shortdoc "Runs an allowlisted real fixture and prints observations"
+  @moduledoc "Runs an allowlisted fixture, optionally with a finite input JSON file."
+  @shortdoc "Runs an allowlisted real fixture and prints a manifest"
   use Mix.Task
 
+  alias Tax.Core.Session
   alias Tax.Knowledge.Catalog
-  alias Tax.Runtime.Experiments
-  alias Tax.Runtime.Journal
-  alias Tax.Runtime.Observe
+  alias Tax.Runtime.{Experiments, Journal, Observe, Run}
 
   @impl true
   def run([id | rest]) do
     Mix.Task.run("app.start")
     card = Catalog.get(id) || Mix.raise("Unknown mechanism")
-    if not Experiments.runnable?(id), do: Mix.raise("No runtime adapter")
-
-    scenario =
-      case rest do
-        [] ->
-          hd(card["scenarios"])
-
-        [name] ->
-          Enum.find(card["scenarios"], &(&1["id"] == name)) || Mix.raise("Unknown scenario")
-
-        _ ->
-          Mix.raise("Usage: mix tax.run ID [SCENARIO]")
-      end
-
+    unless Experiments.runnable?(id), do: Mix.raise("No runtime adapter")
+    {rest, output} = output_option(rest)
+    session = session(card, rest)
     run = Observe.run_id()
-    result = Experiments.execute(id, run, scenario["actions"])
-
-    Mix.shell().info(
-      Jason.encode!(%{result: inspect(result), observation: Journal.read(id, run)},
-        pretty: true
-      )
-    )
+    manifest = Run.manifest(session, run, Run.epoch())
+    {{result, message}, comparisons, capture} = Run.execute(session, run)
+    status = if result == :ok, do: "completed", else: "failed"
+    manifest = Run.finish(manifest, status, message, Run.epoch(), comparisons, capture)
+    observation = read_observation(id, run)
+    manifest = Run.note_epoch(manifest, observation.epoch)
+    json = Jason.encode!(%{manifest: manifest, observation: observation}, pretty: true)
+    if output, do: File.write!(output, json <> "\n", [:exclusive]), else: Mix.shell().info(json)
   end
 
-  def run(_), do: Mix.raise("Usage: mix tax.run ID [SCENARIO]")
+  def run(_),
+    do: Mix.raise("Usage: mix tax.run ID [SCENARIO | --inputs FILE] [--output NEW_FILE]")
+
+  defp output_option(args) do
+    case Enum.reverse(args) do
+      [path, "--output" | reversed] -> {Enum.reverse(reversed), path}
+      _ -> {args, nil}
+    end
+  end
+
+  defp read_observation(id, run) do
+    Journal.read(id, run)
+  catch
+    :exit, _ -> %{epoch: nil, head: 0, retained: 0, evicted: 0, events: [], unavailable: true}
+  end
+
+  defp session(card, []), do: Session.new(card)
+
+  defp session(card, ["--inputs", path]) do
+    with {:ok, %{size: size}} when size <= 4096 <- File.stat(path),
+         {:ok, bytes} <- File.read(path),
+         {:ok, params} <- Jason.decode(bytes),
+         {:ok, session} <- Session.configure(Session.new(card), params) do
+      session
+    else
+      _ -> Mix.raise("Invalid bounded inputs file")
+    end
+  end
+
+  defp session(card, [name]) do
+    scenario = Enum.find(card["scenarios"], &(&1["id"] == name)) || Mix.raise("Unknown scenario")
+    Session.select(card, scenario)
+  end
+
+  defp session(_, _),
+    do: Mix.raise("Usage: mix tax.run ID [SCENARIO | --inputs FILE] [--output NEW_FILE]")
 end

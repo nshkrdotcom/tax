@@ -9,7 +9,7 @@ def src(path, anchor):
     raw=(ROOT/path).read_bytes(); lines=raw.decode().splitlines()
     i=next(i for i,s in enumerate(lines) if s.strip()==f'# tax:source {anchor}')
     start=i+2; end=min(len(lines),start+19)
-    return dict(id=anchor,path=path,start=start,end=end,sha256=hashlib.sha256(raw).hexdigest(),excerpt='\n'.join(lines[start-1:end]),url=f'https://github.com/nshkrdotcom/tax/blob/main/{path}#L{start}-L{end}',revision='proposed main (unpublished; not pinned)')
+    return dict(id=anchor,path=path,start=start,end=end,sha256=hashlib.sha256(raw).hexdigest(),excerpt='\n'.join(lines[start-1:end]),url=f'https://github.com/nshkrdotcom/tax/blob/main/{path}#L{start}-L{end}',revision='sha256:'+hashlib.sha256(raw).hexdigest())
 
 def n(id,title,sub,x,y,ob,known,unknown,action,tone='neutral'):
     return dict(id=id,title=title,subtitle=sub,x=x,y=y,observation=ob,known=known,unknown=unknown,action=action,tone=tone)
@@ -59,6 +59,19 @@ add('two-phase','2PC / uncertainty window','Distributed primitives','A prepared 
 add('paxos','Paxos / value adoption','Distributed primitives','A higher ballot must adopt the highest accepted value learned from its prepare quorum.','State machine','model','idle',[
  n('idle','Idle','fixed acceptors A B C',110,100,'No ballot has been prepared.','The abstract acceptor state is empty.','Nothing about concurrent real proposers.','Select a higher unique ballot.'),n('adopt','Prepare + adopt','quorum promises',390,100,'A prepare quorum promises the ballot and exposes prior accepts.','The model selects the highest prior accepted value, if any.','No real message delivery or persistence.','Send the selected value to the abstract accept quorum.','warn'),n('chosen','Value chosen','majority accepted',665,100,'Two or more abstract acceptors accepted a value.','The model records a chosen value.','Liveness and persistence outside the model.','A higher ballot must preserve chosen value.','good')],[e('idle','adopt','prepare'),e('adopt','chosen','accept'),e('chosen','adopt','higher ballot')],[sc('adoption','Quorum intersection','A/B choose X; B/C prepare a higher ballot proposing Y but adopt X.',[a('prepare','adopt','Ballot 1 / propose X',ballot=1,quorum=['A','B'],value='X'),a('accept','chosen','Choose X'),a('prepare','adopt','Ballot 2 / adopt X',ballot=2,quorum=['B','C'],value='Y'),a('accept','chosen','Choose X again')])],[law('PAX-1','Agreement','|chosen_values| ≤ 1',['Fixed 3 acceptors, majority of 2.','Unique increasing ballots; atomic model phases.','Retain promises and highest accepted value.'],['Quorum intersection carries information about chosen values.','Higher prepare adopts highest accepted ballot.','Under this sequential abstraction, later accepts preserve the prior value.'],'Executable bounded state predicate; proof sketch for this model, not full Paxos.')],[src(P+'paxos.ex','paxos')],['Sequential abstract phases; no independent accept messages, durable storage, or liveness.'],['paxos','quorum','promise','adoption'],['raft','two-phase'])
 
+# Views are typed projections of the same canonical card and frame records.
+for card in C:
+    card['lenses'] = ['graph', 'sequence']
+    card['lanes'] = [dict(id=node['id'], title=node['title'], nodes=[node['id']]) for node in card['nodes']]
+    if card['id'] == 'pubsub':
+        card['lanes'] = [dict(id='subscriber', title='Subscriber', nodes=['subscribe', 'receive']),
+                         dict(id='publisher', title='Publisher', nodes=['broadcast'])]
+    if card['id'] in ('raft', 'paxos'):
+        card['lenses'].append('quorum')
+        fields = ['votes'] if card['id'] == 'raft' else ['promises', 'accepted']
+        card['quorum'] = dict(members=[dict(id=m, role='voter' if card['id']=='raft' else 'acceptor') for m in 'ABC'],
+                              fields=fields, context=['term','leaders'] if card['id']=='raft' else ['ballot','proposal','chosen'], threshold=2)
+
 # Validate IDs, graph references, related references and scenarios before writing.
 ids={c['id'] for c in C}; assert len(ids)==len(C)
 for c in C:
@@ -67,6 +80,10 @@ for c in C:
     assert all(r in ids for r in c['related'])
     assert all((x.get('node') or x.get('preview_node')) in ns for s in c['scenarios'] for x in s['actions'])
 # Place core first in architecture grouping but default admission for visual demo.
-output={'schema_version':'1.0.0','project':'tax','revision':'curated-spike-v1','mechanisms':C}
+# Content-address the actual implementation files and descriptor semantics.
+implementation = [(str(p.relative_to(ROOT)), hashlib.sha256(p.read_bytes()).hexdigest())
+                  for p in sorted([*(ROOT/'lib').rglob('*.ex'), ROOT/'priv/catalog/rules.json', ROOT/'mix.lock'])]
+revision = 'sha256:' + hashlib.sha256(json.dumps([implementation, C], sort_keys=True).encode()).hexdigest()
+output={'schema_version':'1.0.0','project':'tax','revision':revision,'mechanisms':C}
 (ROOT/'priv/catalog/machinery.json').write_text(json.dumps(output,indent=2,ensure_ascii=False)+'\n')
 print(f'{len(C)} mechanisms, {sum(len(c["scenarios"]) for c in C)} scenarios, {sum(len(c["laws"]) for c in C)} laws')

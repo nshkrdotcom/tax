@@ -5,7 +5,33 @@ defmodule Tax.Core.Session do
   def new(card), do: select(card, hd(card["scenarios"]))
 
   def select(card, scenario) do
-    %{card: card, scenario: scenario["id"], frames: Model.frames(card, scenario), cursor: 0}
+    %{
+      card: card,
+      scenario: scenario["id"],
+      frames: Model.frames(card, scenario),
+      cursor: 0,
+      inputs: nil
+    }
+  end
+
+  def configure(session, params) do
+    with {:ok, inputs} <- Tax.Core.Inputs.validate(session.card["id"], params) do
+      scenario = %{"actions" => inputs.actions}
+
+      {:ok,
+       %{
+         session
+         | inputs: inputs,
+           frames: Model.frames(session.card, scenario, inputs.capacity),
+           cursor: 0
+       }}
+    end
+  end
+
+  def actions(%{inputs: %{actions: actions}}), do: actions
+
+  def actions(session) do
+    Enum.find(session.card["scenarios"], &(&1["id"] == session.scenario))["actions"]
   end
 
   # tax:source session

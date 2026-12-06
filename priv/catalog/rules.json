@@ -1,0 +1,11 @@
+{
+  "version": "1.0.0",
+  "rules": [
+    {"id":"genserver","required":["use:GenServer","callback:handle_call/3"]},
+    {"id":"delivery","required":["behaviour:gen_statem","callback:handle_event/4"]},
+    {"id":"supervisor","required":["call:Supervisor.start_link/2","call:Supervisor.which_children/1"]},
+    {"id":"task","required":["call:Task.Supervisor.async_nolink/2","call:Task.yield/2"]},
+    {"id":"registry","required":["call:Registry.register/3","call:Registry.lookup/2"]},
+    {"id":"pubsub","required":["call:Phoenix.PubSub.subscribe/2","call:Phoenix.PubSub.broadcast/3"]}
+  ]
+}

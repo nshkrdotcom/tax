@@ -141,14 +141,16 @@ defmodule Tax.Runtime.Experiments do
   end
 
   # tax:source shared
-  def pulse do
-    run = Observe.run_id()
+  def pulse(run \\ Observe.run_id()) do
     # Unique logical keys are unnecessary here: fixture command is idempotent.
     {:ok, _, _} = Ledger.command(Ledger, %{"op" => "acquire", "key" => "shared"})
     state = Ledger.snapshot(Ledger)
 
     for id <- ["genserver", "admission"] do
-      Observe.emit(id, run, "held", "Shared application ledger sampled after acquire", state)
+      Observe.emit(id, run, "held", "Shared application ledger sampled after acquire", state,
+        owner: Process.whereis(Ledger),
+        shared: true
+      )
     end
 
     {:ok, "Shared lab command completed"}

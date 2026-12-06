@@ -1,0 +1,222 @@
+{
+  "schema_version": "0.1.0",
+  "id": "permit-delivery",
+  "templates": [
+    {
+      "id": "admission"
+    },
+    {
+      "id": "delivery"
+    }
+  ],
+  "roles": [
+    {
+      "id": "permit"
+    },
+    {
+      "id": "client"
+    }
+  ],
+  "instances": [
+    {
+      "id": "pool",
+      "template": "admission",
+      "role": "permit"
+    },
+    {
+      "id": "client-a",
+      "template": "delivery",
+      "role": "client"
+    },
+    {
+      "id": "client-b",
+      "template": "delivery",
+      "role": "client"
+    }
+  ],
+  "bindings": [
+    {
+      "role": "permit",
+      "instance": "pool"
+    },
+    {
+      "role": "client",
+      "instance": "client-a"
+    },
+    {
+      "role": "client",
+      "instance": "client-b"
+    }
+  ],
+  "atomic_groups": [
+    {
+      "id": "start_a",
+      "instances": [
+        "pool",
+        "client-a"
+      ],
+      "guards": {
+        "phase_a": 0,
+        "held_a": 0,
+        "held_b": 0
+      },
+      "writes": {
+        "held_a": 1,
+        "phase_a": 1
+      }
+    },
+    {
+      "id": "timeout_a",
+      "instances": [
+        "pool",
+        "client-a"
+      ],
+      "guards": {
+        "phase_a": 1
+      },
+      "writes": {
+        "phase_a": 2
+      }
+    },
+    {
+      "id": "confirm_a_1",
+      "instances": [
+        "pool",
+        "client-a"
+      ],
+      "guards": {
+        "phase_a": 1,
+        "held_a": 1
+      },
+      "writes": {
+        "held_a": 0,
+        "phase_a": 3
+      }
+    },
+    {
+      "id": "confirm_a_2",
+      "instances": [
+        "pool",
+        "client-a"
+      ],
+      "guards": {
+        "phase_a": 2,
+        "held_a": 1
+      },
+      "writes": {
+        "held_a": 0,
+        "phase_a": 3
+      }
+    },
+    {
+      "id": "start_b",
+      "instances": [
+        "pool",
+        "client-b"
+      ],
+      "guards": {
+        "phase_b": 0,
+        "held_b": 0,
+        "held_a": 0
+      },
+      "writes": {
+        "held_b": 1,
+        "phase_b": 1
+      }
+    },
+    {
+      "id": "timeout_b",
+      "instances": [
+        "pool",
+        "client-b"
+      ],
+      "guards": {
+        "phase_b": 1
+      },
+      "writes": {
+        "phase_b": 2
+      }
+    },
+    {
+      "id": "confirm_b_1",
+      "instances": [
+        "pool",
+        "client-b"
+      ],
+      "guards": {
+        "phase_b": 1,
+        "held_b": 1
+      },
+      "writes": {
+        "held_b": 0,
+        "phase_b": 3
+      }
+    },
+    {
+      "id": "confirm_b_2",
+      "instances": [
+        "pool",
+        "client-b"
+      ],
+      "guards": {
+        "phase_b": 2,
+        "held_b": 1
+      },
+      "writes": {
+        "held_b": 0,
+        "phase_b": 3
+      }
+    }
+  ],
+  "relations": [
+    {
+      "id": "start_a",
+      "source": "client-a",
+      "target": "pool",
+      "atomic_group": "start_a"
+    },
+    {
+      "id": "timeout_a",
+      "source": "client-a",
+      "target": "pool",
+      "atomic_group": "timeout_a"
+    },
+    {
+      "id": "confirm_a_1",
+      "source": "client-a",
+      "target": "pool",
+      "atomic_group": "confirm_a_1"
+    },
+    {
+      "id": "confirm_a_2",
+      "source": "client-a",
+      "target": "pool",
+      "atomic_group": "confirm_a_2"
+    },
+    {
+      "id": "start_b",
+      "source": "client-b",
+      "target": "pool",
+      "atomic_group": "start_b"
+    },
+    {
+      "id": "timeout_b",
+      "source": "client-b",
+      "target": "pool",
+      "atomic_group": "timeout_b"
+    },
+    {
+      "id": "confirm_b_1",
+      "source": "client-b",
+      "target": "pool",
+      "atomic_group": "confirm_b_1"
+    },
+    {
+      "id": "confirm_b_2",
+      "source": "client-b",
+      "target": "pool",
+      "atomic_group": "confirm_b_2"
+    }
+  ],
+  "revision": "sha256:5fa1c1baff97a107c0929871dca78c430439403515dee58e84bce1fb2f542996"
+}

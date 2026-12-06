@@ -19,7 +19,13 @@ jobs:
       - run: mix local.rebar --force
       - run: mix deps.get
       - run: mix format --check-formatted
+      - run: python3 -m pip install jsonschema
       - run: python3 scripts/verify_catalog.py
+      - run: python3 scripts/check_discovery.py
+      - run: python3 scripts/check_evidence.py
+      - run: python3 scripts/formal_probe.py
+      - run: python3 scripts/foundry_projection.py
+      - run: git diff --exit-code -- experiments/formal experiments/foundry
       - run: mix compile --warnings-as-errors
       - run: mix test
       - run: mix credo --strict

@@ -5,6 +5,8 @@ defmodule Tax.Application do
   @impl true
   # tax:source application
   def start(_type, _args) do
+    Tax.Runtime.Observe.boot()
+
     children = [
       {Phoenix.PubSub, name: Tax.PubSub},
       {Registry, keys: :unique, name: Tax.Registry},

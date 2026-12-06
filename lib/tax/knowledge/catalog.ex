@@ -2,7 +2,9 @@ defmodule Tax.Knowledge.Catalog do
   @moduledoc "Versioned curated descriptors embedded at compile time, independently of LiveView."
   @path Path.expand("../../../priv/catalog/machinery.json", __DIR__)
   @external_resource @path
-  @cards @path |> File.read!() |> Jason.decode!() |> Map.fetch!("mechanisms")
+  @document @path |> File.read!() |> Jason.decode!()
+  @cards Map.fetch!(@document, "mechanisms")
+  def revision, do: @document["revision"]
   @index Map.new(@cards, &{&1["id"], &1})
   def all, do: @cards
   def get(id), do: Map.get(@index, id)

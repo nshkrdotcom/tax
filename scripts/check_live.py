@@ -28,7 +28,7 @@ def expect_observation(page, text):
 
 def main():
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch()
+        browser = playwright.chromium.launch(executable_path=os.environ.get("TAX_CHROMIUM"))
         primary = browser.new_page()
         mobile = browser.new_page(
             viewport={"width": 390, "height": 844}, reduced_motion="reduce"
@@ -77,6 +77,30 @@ def main():
             select(primary, mechanism)
             click(primary, "sample")
             expect(primary.locator(".state-content")).to_contain_text(field)
+
+        for mechanism in ["core", "fence", "two-phase", "paxos", "raft", "admission"]:
+            select(primary, mechanism)
+            click(primary, "lens", "sequence")
+            expect(primary.locator(".sequence-view")).to_be_visible()
+            if mechanism in ["raft", "paxos"]:
+                click(primary, "lens", "quorum")
+                expect(primary.locator(".quorum-view tbody tr")).to_have_count(3)
+                click(primary, "member", "B")
+                expect(primary.locator(".member-inspector")).to_contain_text("Selected member B")
+        select(primary, "admission")
+        primary.locator(".input-editor summary").click()
+        primary.locator("#tax-capacity").fill("1")
+        primary.locator("#tax-schedule").fill("acquire A\nacquire B\nrelease A")
+        click(primary, "configure")
+        expect(primary.locator(".counter")).to_have_text("1 / 4")
+        click(primary, "run")
+        expect(primary.locator(".manifest .tag")).to_have_text("completed")
+        expect(primary.locator(".manifest tbody tr")).to_have_count(4)
+        expect(primary.locator(".manifest tbody tr").filter(has_text="match")).to_have_count(4)
+        mobile.add_style_tag(content="html {font-size:200% !important}")
+        assert mobile.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
+        click(mobile, "mode", "model")
+        expect(mobile.locator('[data-action="play"]')).to_be_disabled()
 
         select(primary, "raft")
         node = primary.locator(".graph-node").last

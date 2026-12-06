@@ -1,5 +1,8 @@
 # Validation and release gates
 
+**Continuation:** the historical checks below describe the pre-continuation
+baseline. See [maintainer handoff](../HANDOFF.md) for current tests and gates.
+
 ## Local checkout verification
 
 The committed lockfile is in use. GitHub Actions passed on Elixir 1.20.5 / OTP 28.
@@ -41,6 +44,7 @@ mix local.rebar --force
 mix deps.get
 mix format
 python3 scripts/build_catalog.py
+python3 scripts/discovery.py --output priv/catalog/discovery.json
 python3 scripts/build_preview.py
 python3 scripts/verify_catalog.py
 mix compile --warnings-as-errors
@@ -52,7 +56,7 @@ mix assets.build
 mix docs
 ```
 
-Do not change laws or weaken tests to force a green result. Fix actual findings and regenerate exact source anchors after formatting or editing anchored files. Commit a real `mix.lock` from successful resolution; the supplied dependency versions are recent stable release constraints, not a verified dependency graph. Verify `mix phx.server`, open `localhost:4000`, and execute the demo route in [Start](01_start.md). CI will initially require formatter and dependency bootstrap. The supplied CI should be treated as a gate to satisfy, not a claim it already ran.
+Do not change laws or weaken tests to force a green result. Fix actual findings and regenerate exact source anchors after formatting or editing anchored files. Preserve the actual resolved `mix.lock` from the baseline; only update it after a genuine dependency resolution. Verify `mix phx.server`, open `localhost:4000`, and execute the demo route in [Start](01_start.md). CI will initially require formatter and dependency bootstrap. The supplied CI should be treated as a gate to satisfy, not a claim it already ran.
 
 ## Test inventory
 

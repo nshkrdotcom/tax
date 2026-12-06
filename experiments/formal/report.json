@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0.0",
+  "provenance": "modeled",
+  "scope": "Two clients, one permit, atomic local start/confirm; timeout retains permit. No distributed or liveness claim.",
+  "normal": {
+    "status": "holds_within_complete_finite_model",
+    "states_discovered": 12,
+    "transitions": 16
+  },
+  "mutant": {
+    "status": "violated",
+    "law": "capacity",
+    "states_discovered": 10,
+    "transitions": 11,
+    "trace": [
+      "start_a",
+      "start_b"
+    ],
+    "final": {
+      "held_a": 1,
+      "held_b": 1,
+      "phase_a": 1,
+      "phase_b": 1
+    }
+  },
+  "extla": "not executed by Python checker"
+}

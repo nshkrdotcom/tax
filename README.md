@@ -13,11 +13,22 @@ Tax is a local-first, evidence-aware engineering workbench for Elixir and OTP. I
 
 The name is a nod to the unavoidable tax of distributed systems: coordination, uncertainty, identity, state ownership, time, and recovery. Pay that cost explicitly. See where it enters the system and what guarantees it buys.
 
-## Status: curated vertical spike
+## Status: continuation of the verified local baseline
 
-Tax is a **source skeleton and UX spike**, not a published or production-ready package. The intended repository is [nshkrdotcom/tax](https://github.com/nshkrdotcom/tax). It is not claimed to exist or contain this code yet. The workbench uses a curated catalog of 14 mechanisms, 19 scenarios, 17 laws/obligations and 30 source anchors against Tax's own implementation. Seven cards expose local executable adapters; the application also runs a small shared ledger heartbeat. Six pure model modules cover seven cards (admission and GenServer share one). The other cards use explicitly illustrative walkthroughs. Distributed algorithms are bounded abstractions, not actual cluster implementations.
+This tree extends local commit `05d8f51`, with the actual resolved `mix.lock`
+retained. The 14 mechanism cards, 19 curated scenarios, 17 laws and 30 exact
+source anchors remain. The earlier checkpoint verified the baseline on BEAM;
+this continuation was developed without Elixir/Erlang, so its BEAM gates must
+be rerun. The updated offline preview and extended browser regressions passed.
+See [maintainer handoff](HANDOFF.md) for the ticket matrix, first-run gates,
+known limits and exact commands. This remains a local engineering workbench,
+not a production or published package.
 
-The offline `preview/index.html` bundles the exact same CSS and renderer, with illustrative fixture inputs and disabled runtime controls. Open it directly in a browser. It is useful for UI review without installing Elixir; it does **not** execute the Elixir models or observe a BEAM. The preview was smoke-tested in Chromium. The Elixir toolchain was not available when this skeleton was assembled: dependency solving, compilation, formatting, ExUnit, Credo, Dialyzer, and the actual Phoenix session remain first-run validation gates. `mix.lock` is intentionally absent rather than invented.
+Open `preview/index.html` directly for an offline interaction review. It uses
+exactly the shared renderer and illustrative fixture records, not the actual
+Elixir model or runtime. Graph, sequence and quorum views project the same
+catalog; observations are scoped and evidence gaps explicit. Discovery and
+assurance experiments are documented in [experiments](experiments/README.md).
 
 ## Experience
 
@@ -38,6 +49,7 @@ mix local.rebar --force
 mix deps.get
 mix format
 python3 scripts/build_catalog.py
+python3 scripts/discovery.py --output priv/catalog/discovery.json
 python3 scripts/build_preview.py
 mix assets.setup
 mix assets.build
@@ -53,6 +65,7 @@ mix tax.model raft
 mix tax.check admission 4
 mix tax.run genserver saturation
 mix tax.run delivery timeout
+mix tax.run admission --inputs experiments/admission_inputs.json --output /tmp/tax-run.json
 mix tax.match lib/tax/runtime/ledger.ex
 mix docs
 ```
@@ -100,6 +113,7 @@ After editing anchored source files, regenerate the catalog before compiling or 
 ```sh
 mix format
 python3 scripts/build_catalog.py
+python3 scripts/discovery.py --output priv/catalog/discovery.json
 python3 scripts/build_preview.py
 python3 scripts/verify_catalog.py
 mix compile --warnings-as-errors
@@ -110,7 +124,29 @@ mix assets.build
 mix docs
 ```
 
-`mix check` combines the BEAM quality gates. The included CI definition targets Elixir 1.20.5 / OTP 28. Resolve and commit `mix.lock` on the first successful dependency solve; review current advisories and run all gates before considering the app operational. Run `python3 scripts/check_preview.py` with Playwright and Chromium for the browser smoke suite. See [validation](guides/11_validation.md) for what has and has not been executed.
+`mix check` combines the BEAM quality gates. The included CI definition targets Elixir 1.20.5 / OTP 28. Keep the supplied resolved `mix.lock`; review any changes to it and run all gates before considering the app operational. Run `python3 scripts/check_preview.py` with Playwright and Chromium for the browser smoke suite. See [validation](guides/11_validation.md) for what has and has not been executed.
+
+## Revisioned discovery and evidence
+
+Select the Discovery inspector to see structural candidates and exact matched
+facts. Reviews are session-local and revision-bound; acceptance is not semantic
+proof. The index is a trusted developer-generated bounded lexical snapshot,
+not an arbitrary runtime filesystem browser or full AST analyzer. The existing
+`mix tax.match` still uses the AST feature extractor.
+
+On a real run, use Export run or the CLI `--output NEW_FILE` to obtain a bounded
+manifest and current retained samples. Archive only explicitly exported files:
+
+```sh
+python3 scripts/evidence_store.py --store evidence-local import /tmp/tax-run.json
+python3 scripts/evidence_store.py --store evidence-local list
+python3 scripts/evidence_store.py --store evidence-local prune --older-than-days 30
+```
+
+Use `--apply` to enact the prune. The local archive does not automatically
+persist server state or imply complete trace coverage. Preserve the matching
+source revision with the exported evidence. See the handoff for further
+assurance experiments and their unverified gates.
 
 ## Documentation
 

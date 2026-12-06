@@ -9,3 +9,7 @@
 *.plt.hash
 *.ez
 erl_crash.dump
+
+__pycache__/
+*.pyc
+/evidence-local/

@@ -2,8 +2,8 @@ defmodule TaxWeb.WorkbenchLive do
   @moduledoc "Per-connection UI shell. It owns a cursor, not the canonical model or shared runtime."
   use Phoenix.LiveView, layout: false
   alias Tax.Core.{Explorer, Projection, Session}
-  alias Tax.Knowledge.Catalog
-  alias Tax.Runtime.{Experiments, Journal, Observe}
+  alias Tax.Knowledge.{Catalog, Discovery}
+  alias Tax.Runtime.{Experiments, Journal, Observe, Run}
 
   @impl true
   def mount(_params, _session, socket) do
@@ -15,6 +15,9 @@ defmodule TaxWeb.WorkbenchLive do
         mode: "model",
         run: nil,
         task: nil,
+        deadline: nil,
+        manifest: nil,
+        reviews: %{},
         status: "Ready",
         check: nil,
         observation: empty_observation(),
@@ -61,8 +64,7 @@ defmodule TaxWeb.WorkbenchLive do
         {:noreply, socket}
 
       scenario ->
-        {:noreply,
-         assign(socket, session: Session.select(card, scenario), mode: "model") |> publish()}
+        {:noreply, socket |> choose_session(Session.select(card, scenario)) |> publish()}
     end
   end
 
@@ -80,7 +82,10 @@ defmodule TaxWeb.WorkbenchLive do
     id = socket.assigns.session.card["id"]
 
     if id in ["admission", "genserver"] do
-      {:noreply, start_work(socket, "observe", fn _ -> Experiments.pulse() end)}
+      {:noreply,
+       start_work(socket, "observe", fn run ->
+         Run.capture(fn -> {Experiments.pulse(run), []} end)
+       end)}
     else
       {:noreply, socket}
     end
@@ -89,20 +94,35 @@ defmodule TaxWeb.WorkbenchLive do
   def handle_event("tax", %{"action" => "run"}, %{assigns: %{task: nil}} = socket) do
     s = socket.assigns.session
     id = s.card["id"]
-    scenario = Enum.find(s.card["scenarios"], &(&1["id"] == s.scenario))
 
     if Experiments.runnable?(id) do
-      {:noreply,
-       start_work(socket, "run", fn run -> Experiments.execute(id, run, scenario["actions"]) end)}
+      {:noreply, start_work(socket, "run", fn run -> Run.execute(s, run) end)}
     else
       {:noreply, assign(socket, status: "No execution adapter") |> publish()}
     end
   end
 
+  def handle_event("tax", %{"action" => "configure", "inputs" => inputs}, socket) do
+    case Session.configure(socket.assigns.session, inputs) do
+      {:ok, session} -> {:noreply, socket |> choose_session(session) |> publish()}
+      {:error, reason} -> {:noreply, assign(socket, status: reason) |> publish()}
+    end
+  end
+
+  def handle_event("tax", %{"action" => "review"} = params, socket) do
+    case Discovery.review(socket.assigns.reviews, params) do
+      {:ok, reviews} -> {:noreply, assign(socket, reviews: reviews) |> publish()}
+      {:error, reason} -> {:noreply, assign(socket, status: reason) |> publish()}
+    end
+  end
+
+  def handle_event("tax", %{"action" => "cancel"}, socket),
+    do: {:noreply, socket |> cancel_work() |> refresh() |> publish()}
+
   def handle_event(
         "tax",
         %{"action" => "check"},
-        %{assigns: %{mode: "model", check: nil}} = socket
+        %{assigns: %{mode: "model", check: nil, session: %{inputs: nil}}} = socket
       ) do
     result = Explorer.check(socket.assigns.session.card, 4, 512)
     {:noreply, assign(socket, check: result) |> publish()}
@@ -149,107 +169,137 @@ defmodule TaxWeb.WorkbenchLive do
   @impl true
   def handle_info(:poll, socket) do
     Process.send_after(self(), :poll, 1_000)
+    next = refresh(socket)
 
-    if socket.assigns.mode != "model" do
-      next = refresh(socket)
-
-      if next.assigns.observation != socket.assigns.observation,
-        do: {:noreply, publish(next)},
-        else: {:noreply, next}
+    if next.assigns.observation != socket.assigns.observation or
+         next.assigns.manifest != socket.assigns.manifest do
+      {:noreply, publish(next)}
     else
-      {:noreply, socket}
+      {:noreply, next}
     end
   end
 
   def handle_info(
-        {:tax_done, token, result},
-        %{assigns: %{task: %{token: token, monitor: mon, run: run}}} = socket
+        {ref, {result, comparison, capture}},
+        %{assigns: %{task: %Task{ref: ref}}} = socket
       ) do
-    Process.demonitor(mon, [:flush])
+    Process.demonitor(ref, [:flush])
 
-    text =
+    {status, message} =
       case result do
-        {:ok, message} -> message
-        {:error, message} -> "Experiment failed: #{message}"
+        {:ok, text} -> {"completed", text}
+        {:error, text} -> {"failed", "Experiment failed: #{text}"}
       end
 
     {:noreply,
-     assign(socket,
-       task: nil,
-       status: if(socket.assigns.run == run, do: text, else: socket.assigns.status)
-     )
+     socket |> finish_work(status, message, comparison, capture) |> refresh() |> publish()}
+  end
+
+  def handle_info({:DOWN, ref, :process, _, _}, %{assigns: %{task: %Task{ref: ref}}} = socket) do
+    {:noreply,
+     socket
+     |> finish_work("failed", "Experiment ended without result", [])
      |> refresh()
      |> publish()}
   end
 
-  def handle_info(
-        {:DOWN, mon, :process, _, _},
-        %{assigns: %{task: %{monitor: mon, run: run}}} = socket
-      ) do
+  def handle_info({:run_timeout, ref}, %{assigns: %{task: %Task{ref: ref}}} = socket) do
+    Task.shutdown(socket.assigns.task, :brutal_kill)
+
     {:noreply,
-     assign(socket,
-       task: nil,
-       status:
-         if(socket.assigns.run == run,
-           do: "Experiment ended without result",
-           else: socket.assigns.status
-         )
-     )
-     |> refresh()
-     |> publish()}
+     socket |> finish_work("failed", "Experiment deadline exceeded", []) |> refresh() |> publish()}
   end
 
   def handle_info(_, socket), do: {:noreply, socket}
 
+  @impl true
+  def terminate(_reason, socket) do
+    if socket.assigns[:task], do: Task.shutdown(socket.assigns.task, :brutal_kill)
+    :ok
+  end
+
   defp start_work(socket, mode, fun) do
-    parent = self()
-    token = make_ref()
     run = Observe.run_id()
 
-    case Task.Supervisor.start_child(Tax.TaskSupervisor, fn ->
-           send(parent, {:tax_done, token, fun.(run)})
-         end) do
-      {:ok, pid} ->
-        assign(socket,
-          task: %{token: token, monitor: Process.monitor(pid), run: run},
-          mode: mode,
-          run: run,
-          status: "Experiment running",
-          observation: empty_observation()
-        )
-        |> publish()
+    manifest =
+      Run.manifest(
+        socket.assigns.session,
+        run,
+        Run.epoch(),
+        if(mode == "run", do: "command", else: "pulse")
+      )
 
-      {:error, _} ->
-        assign(socket, status: "Experiment capacity unavailable") |> publish()
+    socket =
+      assign(socket, mode: mode, run: run, manifest: manifest, observation: empty_observation())
+
+    try do
+      task = Task.Supervisor.async_nolink(Tax.TaskSupervisor, fn -> fun.(run) end)
+      deadline = Process.send_after(self(), {:run_timeout, task.ref}, 10_000)
+      assign(socket, task: task, deadline: deadline, status: "Experiment running") |> publish()
+    rescue
+      _ in RuntimeError ->
+        finish_work(socket, "failed", "Experiment capacity unavailable", []) |> publish()
+    catch
+      :exit, _ ->
+        finish_work(socket, "failed", "Experiment supervisor unavailable", []) |> publish()
     end
   end
 
-  defp choose(socket, card),
-    do:
-      assign(socket,
-        session: Session.new(card),
-        mode: "model",
-        run: nil,
-        status: "Ready",
-        check: nil,
-        observation: empty_observation()
-      )
+  defp finish_work(socket, status, message, comparison, capture \\ nil) do
+    if socket.assigns.deadline, do: Process.cancel_timer(socket.assigns.deadline)
 
-  defp refresh(%{assigns: %{mode: "model"}} = socket), do: socket
+    manifest =
+      Run.finish(socket.assigns.manifest, status, message, Run.epoch(), comparison, capture)
 
-  defp refresh(%{assigns: %{mode: "run", run: nil}} = socket),
-    do: assign(socket, observation: empty_observation())
+    assign(socket, task: nil, deadline: nil, manifest: manifest, status: message)
+  end
+
+  defp cancel_work(%{assigns: %{task: nil}} = socket), do: socket
+
+  defp cancel_work(socket) do
+    Task.shutdown(socket.assigns.task, :brutal_kill)
+    finish_work(socket, "cancelled", "Cancelled locally; external effects not inferred", [])
+  end
+
+  defp choose(socket, card), do: choose_session(socket, Session.new(card))
+
+  defp choose_session(socket, session) do
+    socket
+    |> cancel_work()
+    |> assign(
+      session: session,
+      mode: "model",
+      run: nil,
+      manifest: nil,
+      status: "Ready",
+      check: nil,
+      observation: empty_observation()
+    )
+  end
+
+  defp refresh(%{assigns: %{mode: "model", manifest: nil}} = socket), do: socket
+
+  defp refresh(%{assigns: %{mode: "model"}} = socket),
+    do: update(socket, :manifest, &Run.note_epoch(&1, Run.epoch()))
 
   defp refresh(socket) do
     a = socket.assigns
-    run = if a.mode == "run", do: a.run, else: nil
-    assign(socket, observation: Journal.read(a.session.card["id"], run))
-  catch
-    :exit, _ -> assign(socket, observation: Map.put(empty_observation(), :unavailable, true))
+
+    observation =
+      if a.mode == "run" and is_nil(a.run) do
+        empty_observation()
+      else
+        safe_read(a.session.card["id"], if(a.mode == "run", do: a.run, else: nil))
+      end
+
+    assign(socket,
+      observation: observation,
+      manifest: Run.note_epoch(a.manifest, observation.epoch)
+    )
   end
 
-  defp safe_read(id) do
-    Journal.read(id)
+  defp safe_read(id, run \\ nil) do
+    Journal.read(id, run)
   catch
     :exit, _ -> Map.put(empty_observation(), :unavailable, true)
   end
@@ -265,6 +315,6 @@ defmodule TaxWeb.WorkbenchLive do
       Projection.workbench(
         Catalog.summary(),
         a.session,
-        Map.take(a, [:mode, :run, :task, :status, :observation, :check])
+        Map.take(a, [:mode, :run, :task, :status, :observation, :check, :manifest, :reviews])
       )
 end

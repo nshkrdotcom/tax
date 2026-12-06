@@ -1,0 +1,4 @@
+{
+  "description": "Authored independent fixture project, labeled at module/mechanism granularity. Dynamic dispatch is a known miss; lexical callback alone is not state ownership.",
+  "positives": [["Benchmark.Queue", "genserver"], ["Benchmark.Worker", "task"], ["Benchmark.Receiver", "delivery"], ["Benchmark.Conditional", "pubsub"], ["Benchmark.Dynamic", "task"]]
+}
