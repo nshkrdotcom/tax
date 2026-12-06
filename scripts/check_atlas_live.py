@@ -2,6 +2,7 @@
 """Real two-client atlas gate against a running, opted-in loopback endpoint."""
 import json
 import os
+import re
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
@@ -31,7 +32,13 @@ def command(page, name, **args):
 
 
 def reset(page, profile='volatile'):
+    run = page.get_by_text('run id', exact=True).and_(page.locator('#atlas-state dt'))
+    run = run.locator('xpath=following-sibling::dd[1]')
+    previous = run.text_content(timeout=15000)
     command(page, 'reset_lab', profile=profile)
+    # A reset acknowledgement can arrive before the shared sampler sees the new run.
+    new_run = re.compile(rf"^(?!{re.escape(previous)}$)[\w-]+$")
+    expect(run).to_have_text(new_run, timeout=15000)
     expect(page.get_by_text('Ready; commands are real', exact=True)).to_be_visible(timeout=15000)
 
 

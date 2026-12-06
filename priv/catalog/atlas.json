@@ -8065,8 +8065,8 @@
       "symbol": "file",
       "start": 1,
       "end": 14,
-      "sha256": "9427551a2bd953e08597e17f06bd54a0b7e343c47182cea50299f28c332828ca",
-      "excerpt": "# Atlas continuation (00020)\n\nThis tree continues the stabilized `2034e4d` handoff. It is a development\ncandidate, not a release-certified build. The separate `00020_handoff.md`\ncontains the verification ledger and the remaining host and implementation work.\n\n## Normal entry points\n\n- `/` and `/atlas`: system overview, drill to `/atlas/lab/lab.controller`.\n- `/mechanisms/:id`: unchanged original workbench; its existing catalog,\n  discovery and reducer exports are retained from the stabilized host build.\n- `TAX_LAB=1 mix phx.server`: fixed local lab operations, no remote evaluator.\n- `preview/atlas.html`: shared offline renderer, declared topology; the explicit\n  Lab walkthrough is illustrative and has no mutation transport.",
+      "sha256": "b8a35b4250a4bf1126a7eb01f7a70ba55ff4e31814aa40e77dc6ce7a28af9494",
+      "excerpt": "# Atlas continuation (00020)\n\nThis tree continues the stabilized `2034e4d` handoff. It is a development\ncandidate, not a release-certified build. The separate `00020_handoff.md`\nrecords the pre-QC delivery. The separate `00030_handoff.md` records the\ncurrent host verification and remaining implementation work.\n\n## Normal entry points\n\n- `/` and `/atlas`: system overview, drill to `/atlas/lab/lab.controller`.\n- `/mechanisms/:id`: unchanged original workbench; its catalog, discovery\n  and reducer exports were regenerated during the 00030 host QC pass.\n- `TAX_LAB=1 mix phx.server`: fixed local lab operations, no remote evaluator.\n- `preview/atlas.html`: shared offline renderer, declared topology; the explicit",
       "nodes": [
         "tooling.docs"
       ]
@@ -19030,7 +19030,7 @@
       "symbol": "file",
       "start": 1,
       "end": 14,
-      "sha256": "cccd392886a4a408c4376837a2d2bc4d7561b7d879f6b0007e64783539d00982",
+      "sha256": "7cbf7d746cd24b0aebd67acf56ecbb856f714b2f9ba82ca8bed109565f7d063b",
       "excerpt": "# Isolated host QC only. Fixed stdin commands; never exposed through a route.\nalias Tax.Atlas.{Capture, Descriptor, Self}\nalias Tax.Lab.{Channel, Controller, Pool, Store}\nalias Tax.Runtime.Observe\n\nApplication.put_env(:tax, :lab_enabled, true)\nApplication.put_env(:tax, :lab_storage_root, System.fetch_env!(\"TAX_ATLAS_QC_STORAGE\"))\nendpoint = Application.fetch_env!(:tax, TaxWeb.Endpoint)\nApplication.put_env(:tax, TaxWeb.Endpoint, Keyword.put(endpoint, :server, true))\n{:ok, _} = Application.ensure_all_started(:tax)\nIO.puts(\"TAX_FIXTURE_READY\")\n\nStream.repeatedly(fn -> IO.gets(\"\") end)\n|> Enum.reduce_while(nil, fn line, saved ->",
       "nodes": [
         "tooling.scripts"
@@ -19378,8 +19378,8 @@
       "symbol": "file",
       "start": 1,
       "end": 14,
-      "sha256": "0de83c91e3ceb5e5914293e5b505da9b216e4802711ba37e13fe6b2ecbd72578",
-      "excerpt": "#!/usr/bin/env python3\n\"\"\"Real two-client atlas gate against a running, opted-in loopback endpoint.\"\"\"\nimport json\nimport os\nfrom pathlib import Path\nfrom playwright.sync_api import expect, sync_playwright\n\nURL = 'http://127.0.0.1:4000/atlas/lab/lab.controller'\n\n\ndef controller(page):\n    page.goto(URL)\n    expect(page.locator('#atlas-command-form')).to_be_visible(timeout=15000)\n    expect(page.locator('#atlas-command-name')).to_be_enabled(timeout=15000)",
+      "sha256": "a4ab29a308d324458896947c175bc14cddca632c9de02bd84ec5bad496f1d3b7",
+      "excerpt": "#!/usr/bin/env python3\n\"\"\"Real two-client atlas gate against a running, opted-in loopback endpoint.\"\"\"\nimport json\nimport os\nimport re\nfrom pathlib import Path\nfrom playwright.sync_api import expect, sync_playwright\n\nURL = 'http://127.0.0.1:4000/atlas/lab/lab.controller'\n\n\ndef controller(page):\n    page.goto(URL)\n    expect(page.locator('#atlas-command-form')).to_be_visible(timeout=15000)",
       "nodes": [
         "tooling.scripts"
       ]
@@ -19388,9 +19388,9 @@
       "id": "source:scripts/check_atlas_live.py:controller:1",
       "path": "scripts/check_atlas_live.py",
       "symbol": "controller",
-      "start": 11,
-      "end": 24,
-      "sha256": "0de83c91e3ceb5e5914293e5b505da9b216e4802711ba37e13fe6b2ecbd72578",
+      "start": 12,
+      "end": 25,
+      "sha256": "a4ab29a308d324458896947c175bc14cddca632c9de02bd84ec5bad496f1d3b7",
       "excerpt": "def controller(page):\n    page.goto(URL)\n    expect(page.locator('#atlas-command-form')).to_be_visible(timeout=15000)\n    expect(page.locator('#atlas-command-name')).to_be_enabled(timeout=15000)\n    return page\n\n\ndef command(page, name, **args):\n    form = page.locator('#atlas-command-form')\n    form.locator('#atlas-command-name').select_option(name)\n    for key, value in args.items():\n        field = form.locator(f'[name=\"{key}\"]')\n        if field.evaluate('(e) => e.tagName') == 'SELECT':\n            field.select_option(str(value))",
       "nodes": [
         "tooling.scripts"
@@ -19400,9 +19400,9 @@
       "id": "source:scripts/check_atlas_live.py:command:1",
       "path": "scripts/check_atlas_live.py",
       "symbol": "command",
-      "start": 18,
-      "end": 31,
-      "sha256": "0de83c91e3ceb5e5914293e5b505da9b216e4802711ba37e13fe6b2ecbd72578",
+      "start": 19,
+      "end": 32,
+      "sha256": "a4ab29a308d324458896947c175bc14cddca632c9de02bd84ec5bad496f1d3b7",
       "excerpt": "def command(page, name, **args):\n    form = page.locator('#atlas-command-form')\n    form.locator('#atlas-command-name').select_option(name)\n    for key, value in args.items():\n        field = form.locator(f'[name=\"{key}\"]')\n        if field.evaluate('(e) => e.tagName') == 'SELECT':\n            field.select_option(str(value))\n        else:\n            field.fill(str(value))\n    if form.locator('[name=confirmed]').count():\n        form.locator('[name=confirmed]').check()\n    form.locator('[type=submit]').click()\n    expect(page.locator('#atlas-controls [role=status]')).to_contain_text('acknowledged', timeout=15000)\n",
       "nodes": [
         "tooling.scripts"
@@ -19412,10 +19412,10 @@
       "id": "source:scripts/check_atlas_live.py:reset:1",
       "path": "scripts/check_atlas_live.py",
       "symbol": "reset",
-      "start": 33,
-      "end": 46,
-      "sha256": "0de83c91e3ceb5e5914293e5b505da9b216e4802711ba37e13fe6b2ecbd72578",
-      "excerpt": "def reset(page, profile='volatile'):\n    command(page, 'reset_lab', profile=profile)\n    expect(page.get_by_text('Ready; commands are real', exact=True)).to_be_visible(timeout=15000)\n\n\ndef scenario(page, id):\n    command(page, 'run_scenario', scenario_id=id)\n    expect(page.locator('#atlas-scenario h3')).to_have_text(f'{id} · completed', timeout=30000)\n\n\ndef export(page):\n    with page.expect_download(timeout=15000) as info:\n        page.get_by_role('button', name='Export capture', exact=True).click()\n    result = json.loads(Path(info.value.path()).read_text())",
+      "start": 34,
+      "end": 47,
+      "sha256": "a4ab29a308d324458896947c175bc14cddca632c9de02bd84ec5bad496f1d3b7",
+      "excerpt": "def reset(page, profile='volatile'):\n    run = page.get_by_text('run id', exact=True).and_(page.locator('#atlas-state dt'))\n    run = run.locator('xpath=following-sibling::dd[1]')\n    previous = run.text_content(timeout=15000)\n    command(page, 'reset_lab', profile=profile)\n    # A reset acknowledgement can arrive before the shared sampler sees the new run.\n    new_run = re.compile(rf\"^(?!{re.escape(previous)}$)[\\w-]+$\")\n    expect(run).to_have_text(new_run, timeout=15000)\n    expect(page.get_by_text('Ready; commands are real', exact=True)).to_be_visible(timeout=15000)\n\n\ndef scenario(page, id):\n    command(page, 'run_scenario', scenario_id=id)\n    expect(page.locator('#atlas-scenario h3')).to_have_text(f'{id} · completed', timeout=30000)",
       "nodes": [
         "tooling.scripts"
       ]
@@ -19424,9 +19424,9 @@
       "id": "source:scripts/check_atlas_live.py:scenario:1",
       "path": "scripts/check_atlas_live.py",
       "symbol": "scenario",
-      "start": 38,
-      "end": 51,
-      "sha256": "0de83c91e3ceb5e5914293e5b505da9b216e4802711ba37e13fe6b2ecbd72578",
+      "start": 45,
+      "end": 58,
+      "sha256": "a4ab29a308d324458896947c175bc14cddca632c9de02bd84ec5bad496f1d3b7",
       "excerpt": "def scenario(page, id):\n    command(page, 'run_scenario', scenario_id=id)\n    expect(page.locator('#atlas-scenario h3')).to_have_text(f'{id} · completed', timeout=30000)\n\n\ndef export(page):\n    with page.expect_download(timeout=15000) as info:\n        page.get_by_role('button', name='Export capture', exact=True).click()\n    result = json.loads(Path(info.value.path()).read_text())\n    capture = result['capture']\n    assert capture['run_id'] and capture['epoch'] and result['vm_id']\n    assert result['consistent_cut'] is False\n    assert len(capture['records']) == capture['head'] <= 512\n    assert capture['bytes'] <= 4 * 1024 * 1024",
       "nodes": [
         "tooling.scripts"
@@ -19436,9 +19436,9 @@
       "id": "source:scripts/check_atlas_live.py:export:1",
       "path": "scripts/check_atlas_live.py",
       "symbol": "export",
-      "start": 43,
-      "end": 56,
-      "sha256": "0de83c91e3ceb5e5914293e5b505da9b216e4802711ba37e13fe6b2ecbd72578",
+      "start": 50,
+      "end": 63,
+      "sha256": "a4ab29a308d324458896947c175bc14cddca632c9de02bd84ec5bad496f1d3b7",
       "excerpt": "def export(page):\n    with page.expect_download(timeout=15000) as info:\n        page.get_by_role('button', name='Export capture', exact=True).click()\n    result = json.loads(Path(info.value.path()).read_text())\n    capture = result['capture']\n    assert capture['run_id'] and capture['epoch'] and result['vm_id']\n    assert result['consistent_cut'] is False\n    assert len(capture['records']) == capture['head'] <= 512\n    assert capture['bytes'] <= 4 * 1024 * 1024\n    seen = set()\n    for i, e in enumerate(capture['records'], 1):\n        assert e['capture_pos'] == i and e['run_id'] == capture['run_id']\n        assert e['journal_epoch'] == capture['epoch']\n        assert set(e['causal_parents']) <= seen",
       "nodes": [
         "tooling.scripts"
@@ -19448,9 +19448,9 @@
       "id": "source:scripts/check_atlas_live.py:exercise:1",
       "path": "scripts/check_atlas_live.py",
       "symbol": "exercise",
-      "start": 62,
-      "end": 75,
-      "sha256": "0de83c91e3ceb5e5914293e5b505da9b216e4802711ba37e13fe6b2ecbd72578",
+      "start": 69,
+      "end": 82,
+      "sha256": "a4ab29a308d324458896947c175bc14cddca632c9de02bd84ec5bad496f1d3b7",
       "excerpt": "def exercise(browser):\n    first_context = browser.new_context(accept_downloads=True)\n    second_context = browser.new_context(accept_downloads=True)\n    first, second = first_context.new_page(), second_context.new_page()\n    errors = []\n    for page in (first, second):\n        page.on('pageerror', lambda e: errors.append(str(e)))\n        controller(page)\n    reset(first)\n    expect(second.get_by_text('Ready; commands are real', exact=True)).to_be_visible(timeout=15000)\n    scenario(first, 'S01')\n    expect(second.get_by_role('button', name='effect_committed', exact=True)).to_be_visible(timeout=15000)\n    old = export(second)\n    assert sum(e['kind'] == 'effect_committed' for e in old['records']) == 1",
       "nodes": [
         "tooling.scripts"
@@ -44050,5 +44050,5 @@
       }
     }
   ],
-  "descriptor_revision": "sha256:628420fb9180012f412eef5a34a0b6b6c98628f38a289cc5a07011ba4c669336"
+  "descriptor_revision": "sha256:459ae8970e5e9ffb0810cbf533340a9e765d1eac25232e570b843c9eee61c4fa"
 }

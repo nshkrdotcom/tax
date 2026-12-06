@@ -7,7 +7,7 @@
   "derived": {
     "implementation_revision": "sha256:c2fb1d2b15031986f7b38c5fc10d015d4b669675e10f063ecb54c0a4a9c7ac1a",
     "legacy_matches_implementation": true,
-    "atlas_revision": "sha256:628420fb9180012f412eef5a34a0b6b6c98628f38a289cc5a07011ba4c669336",
+    "atlas_revision": "sha256:459ae8970e5e9ffb0810cbf533340a9e765d1eac25232e570b843c9eee61c4fa",
     "discovery_revision": "sha256:45f3056318a75e7f6632ffa5b1aa125be0e62cf9a26dde104213d76e07b83b38",
     "discovery_parser": "ast-v1",
     "preview_catalog_revision": "sha256:c2fb1d2b15031986f7b38c5fc10d015d4b669675e10f063ecb54c0a4a9c7ac1a",
@@ -107,8 +107,8 @@
     },
     {
       "path": "docs/atlas-continuation.md",
-      "bytes": 2377,
-      "sha256": "9427551a2bd953e08597e17f06bd54a0b7e343c47182cea50299f28c332828ca"
+      "bytes": 2409,
+      "sha256": "b8a35b4250a4bf1126a7eb01f7a70ba55ff4e31814aa40e77dc6ce7a28af9494"
     },
     {
       "path": "docs/atlas-spec/01-baseline-and-gap-register.md",
@@ -627,8 +627,8 @@
     },
     {
       "path": "preview/atlas.html",
-      "bytes": 1865296,
-      "sha256": "3ced056907afe3801cc9b468626b5a47d82ebe7c85120fceefc38baee1470a41"
+      "bytes": 1865394,
+      "sha256": "31ae26fd2983ab284d1817109b5d412ddb94387e48d69d942da1f1a6687d3c53"
     },
     {
       "path": "preview/frames.json",
@@ -647,8 +647,8 @@
     },
     {
       "path": "priv/catalog/atlas.json",
-      "bytes": 2128256,
-      "sha256": "f752aef56272c04f2e4cc0ca6c509805f6320a6f5af5f0893c3da564888eb5c5"
+      "bytes": 2128354,
+      "sha256": "4008515621b12843318e36dde0bf47ed3e3fa8fa1e45b98c182cccda8a272ef5"
     },
     {
       "path": "priv/catalog/discovery.json",
@@ -682,8 +682,8 @@
     },
     {
       "path": "scripts/atlas_live_fixture.exs",
-      "bytes": 2233,
-      "sha256": "cccd392886a4a408c4376837a2d2bc4d7561b7d879f6b0007e64783539d00982"
+      "bytes": 2349,
+      "sha256": "7cbf7d746cd24b0aebd67acf56ecbb856f714b2f9ba82ca8bed109565f7d063b"
     },
     {
       "path": "scripts/build_atlas.py",
@@ -717,8 +717,8 @@
     },
     {
       "path": "scripts/check_atlas_live.py",
-      "bytes": 4468,
-      "sha256": "0de83c91e3ceb5e5914293e5b505da9b216e4802711ba37e13fe6b2ecbd72578"
+      "bytes": 4871,
+      "sha256": "a4ab29a308d324458896947c175bc14cddca632c9de02bd84ec5bad496f1d3b7"
     },
     {
       "path": "scripts/check_atlas_renderer.py",

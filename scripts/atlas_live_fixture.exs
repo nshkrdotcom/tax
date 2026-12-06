@@ -13,8 +13,12 @@ IO.puts("TAX_FIXTURE_READY")
 Stream.repeatedly(fn -> IO.gets("") end)
 |> Enum.reduce_while(nil, fn line, saved ->
   case line do
-    :eof -> {:halt, saved}
-    "QUIT\n" -> {:halt, saved}
+    :eof ->
+      {:halt, saved}
+
+    "QUIT\n" ->
+      {:halt, saved}
+
     "STATUS\n" ->
       status = %{
         controller: Self.safe(fn -> Controller.snapshot() end),
@@ -24,31 +28,49 @@ Stream.repeatedly(fn -> IO.gets("") end)
         capture: Self.safe(fn -> Capture.read() |> Map.drop([:records, :baseline]) end),
         runs: DynamicSupervisor.count_children(Tax.Lab.Runs)
       }
+
       IO.puts("TAX_STATUS " <> Jason.encode!(status))
       {:cont, saved}
+
     "SAVE\n" ->
       request = %{
-        "schema_version" => "1.0.0", "command_id" => Observe.run_id(),
-        "expected_context" => %{"vm_id" => Observe.vm_id(), "descriptor_revision" => Descriptor.revision(), "run_id" => Controller.snapshot().run_id},
-        "target" => %{"logical_id" => "lab.pool", "expected_incarnation_id" => Observe.incarnation(Process.whereis(Pool))},
-        "name" => "set_capacity", "args" => %{"value" => 1}, "confirmed" => true
+        "schema_version" => "1.0.0",
+        "command_id" => Observe.run_id(),
+        "expected_context" => %{
+          "vm_id" => Observe.vm_id(),
+          "descriptor_revision" => Descriptor.revision(),
+          "run_id" => Controller.snapshot().run_id
+        },
+        "target" => %{
+          "logical_id" => "lab.pool",
+          "expected_incarnation_id" => Observe.incarnation(Process.whereis(Pool))
+        },
+        "name" => "set_capacity",
+        "args" => %{"value" => 1},
+        "confirmed" => true
       }
+
       IO.puts("TAX_SAVED")
       {:cont, request}
+
     "STALE\n" ->
       result = Controller.command(saved)
       IO.puts("TAX_STALE " <> inspect(result))
       {:cont, saved}
+
     "RESTART_CAPTURE\n" ->
       pid = Process.whereis(Capture)
       ref = Process.monitor(pid)
       Process.exit(pid, :kill)
+
       receive do
         {:DOWN, ^ref, :process, ^pid, _} -> IO.puts("TAX_CAPTURE_STOPPED")
       after
         2000 -> IO.puts("TAX_CAPTURE_TIMEOUT")
       end
+
       {:cont, saved}
+
     _ ->
       IO.puts("TAX_UNSUPPORTED")
       {:cont, saved}

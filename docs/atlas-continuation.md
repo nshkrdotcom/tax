@@ -2,13 +2,14 @@
 
 This tree continues the stabilized `2034e4d` handoff. It is a development
 candidate, not a release-certified build. The separate `00020_handoff.md`
-contains the verification ledger and the remaining host and implementation work.
+records the pre-QC delivery. The separate `00030_handoff.md` records the
+current host verification and remaining implementation work.
 
 ## Normal entry points
 
 - `/` and `/atlas`: system overview, drill to `/atlas/lab/lab.controller`.
-- `/mechanisms/:id`: unchanged original workbench; its existing catalog,
-  discovery and reducer exports are retained from the stabilized host build.
+- `/mechanisms/:id`: unchanged original workbench; its catalog, discovery
+  and reducer exports were regenerated during the 00030 host QC pass.
 - `TAX_LAB=1 mix phx.server`: fixed local lab operations, no remote evaluator.
 - `preview/atlas.html`: shared offline renderer, declared topology; the explicit
   Lab walkthrough is illustrative and has no mutation transport.
@@ -26,8 +27,8 @@ python3 scripts/check_source.py --write
 python3 scripts/check_source.py
 ```
 
-The manifest intentionally identifies the stale legacy implementation revision.
-Full release generation still requires Elixir/OTP/Mix, locked dependencies and
+The 00030 host QC pass regenerated the catalog, AST index and reducer exports.
+Full generation requires Elixir/OTP/Mix, locked dependencies and
 `python3 scripts/regenerate.py` (then `--check`). Do not downgrade the AST index
 or fabricate reducer frames. After formatting or source fixes, regenerate.
 
