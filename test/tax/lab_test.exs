@@ -1,6 +1,6 @@
 defmodule Tax.LabTest do
   use ExUnit.Case, async: false
-  alias Tax.Atlas.{Capture, Descriptor}
+  alias Tax.Atlas.{Capture, Descriptor, Evidence}
   alias Tax.Lab.{Channel, Controller, Pool, Store, Worker}
   alias Tax.Runtime.Observe
 
@@ -8,7 +8,21 @@ defmodule Tax.LabTest do
     unless Process.whereis(Tax.Lab.Supervisor), do: start_supervised!(Tax.Lab.Supervisor)
     old = Application.get_env(:tax, :lab_timeout, 5_000)
     Application.put_env(:tax, :lab_timeout, 100)
-    on_exit(fn -> Application.put_env(:tax, :lab_timeout, old) end)
+    old_root = Application.get_env(:tax, :lab_storage_root)
+    root = Path.join(System.tmp_dir!(), "tax-lab-test-" <> Observe.run_id())
+    File.mkdir_p!(root)
+    Application.put_env(:tax, :lab_storage_root, root)
+
+    on_exit(fn ->
+      Application.put_env(:tax, :lab_timeout, old)
+
+      if old_root,
+        do: Application.put_env(:tax, :lab_storage_root, old_root),
+        else: Application.delete_env(:tax, :lab_storage_root)
+
+      File.rm_rf!(root)
+    end)
+
     :ok
   end
 
@@ -26,6 +40,10 @@ defmodule Tax.LabTest do
         "expected_incarnation_id" => Observe.incarnation(Controller.target_pid(target))
       },
       "name" => name,
+      "expected_worker_incarnation_id" =>
+        if(name == "transfer_authority",
+          do: Observe.incarnation(Controller.target_pid("lab.worker-" <> args["worker_id"]))
+        ),
       "args" => args,
       "confirmed" => true
     }
@@ -79,6 +97,8 @@ defmodule Tax.LabTest do
     assert Store.snapshot().commit_count == 1
     assert Worker.snapshot("a").phase == :done
     assert Pool.snapshot().held_count == 0
+    laws = Evidence.project(Capture.read(), %{}).laws
+    assert Enum.find(laws, &(&1.law_id == "L3")).status == "passed"
   end
 
   test "S02 old held request rejected before B commits" do
@@ -134,6 +154,27 @@ defmodule Tax.LabTest do
     assert Store.lookup("job").result == "applied:X"
   end
 
+  test "transfer cannot acquire a permit for a replaced secondary target" do
+    assert :ok = reset()
+    assert :ok = command("submit_job", "lab.controller", %{"job_id" => "job", "payload" => "X"})
+
+    stale =
+      request("transfer_authority", "lab.authority", %{"job_id" => "job", "worker_id" => "a"})
+
+    old = Controller.target_pid("lab.worker-a")
+    assert :ok = command("crash_worker", "lab.worker-a")
+
+    eventually(fn ->
+      is_pid(Controller.target_pid("lab.worker-a")) and
+        Controller.target_pid("lab.worker-a") != old
+    end)
+
+    before = Store.snapshot()
+    assert {:error, :stale_incarnation} = Controller.command(stale)
+    assert Store.snapshot() == before
+    assert Pool.snapshot().held_count == 0
+  end
+
   test "S09 reset while held and paused rejects an old request" do
     assert :ok = reset()
     assert :ok = command("submit_job", "lab.controller", %{"job_id" => "job", "payload" => "X"})
@@ -156,5 +197,76 @@ defmodule Tax.LabTest do
     assert Channel.snapshot().held == []
     assert Store.snapshot().commit_count == 0
     assert Pool.snapshot().held_count == 0
+  end
+
+  test "S04 conflicting requests use the real channel and preserve the Store" do
+    assert :ok = reset()
+    script("S04")
+    assert Store.snapshot().commit_count == 1
+    records = Capture.read().records
+    assert Enum.count(records, &(&1.kind == "write_rejected")) == 5
+    assert Enum.any?(records, &(&1.kind == "ingress_rejected"))
+    assert Pool.snapshot().held_count == 0
+  end
+
+  test "S08 suspended owner probe is unavailable without releasing its permit" do
+    assert :ok = reset()
+    script("S08")
+    assert Store.snapshot().commit_count == 1
+    assert Pool.snapshot().held_count == 0
+    assert Enum.any?(Capture.read().records, &(&1.kind == "worker_suspended"))
+  end
+
+  test "S09 script resets the active run and rejects the old context" do
+    assert :ok = reset()
+    previous = Controller.snapshot().run_id
+    epoch = Capture.read().epoch
+    script("S09")
+    refute Controller.snapshot().run_id == previous
+    assert {:error, :history_unavailable} = Capture.frame_at(Capture.read(), previous, epoch, 0)
+    assert Pool.snapshot().held_count == 0
+    assert Store.snapshot().commit_count == 0
+  end
+
+  test "volatile replacement does not promise recovery" do
+    assert :ok = reset()
+    script("S01")
+    original = Store.snapshot()
+    assert {:error, _} = command("restart_sink", "lab.sink")
+    assert original.commit_count == 1
+    refute Process.whereis(Store)
+    assert Controller.snapshot().readiness != "ready"
+  end
+
+  test "missing synced record cannot reopen the old namespace" do
+    assert :ok = reset("synced-file")
+    script("S01")
+    root = Application.fetch_env!(:tax, :lab_storage_root)
+    run = Controller.snapshot().run_id
+    file = Path.join([root, "tax-atlas-" <> Observe.vm_id(), run <> ".json"])
+    assert :ok = File.rm(file)
+    assert {:error, _} = command("restart_sink", "lab.sink")
+    assert Controller.snapshot().readiness != "ready"
+    refute File.exists?(file)
+  end
+
+  test "failed authoritative file replacement cannot acknowledge a grant" do
+    assert :ok = reset("synced-file")
+    assert :ok = command("submit_job", "lab.controller", %{"job_id" => "job", "payload" => "X"})
+    root = Application.fetch_env!(:tax, :lab_storage_root)
+    run = Controller.snapshot().run_id
+    file = Path.join([root, "tax-atlas-" <> Observe.vm_id(), run <> ".json"])
+    assert :ok = File.rm(file)
+    assert :ok = File.mkdir(file)
+
+    assert {:error, _} =
+             command("transfer_authority", "lab.authority", %{
+               "job_id" => "job",
+               "worker_id" => "a"
+             })
+
+    eventually(fn -> Controller.snapshot().readiness != "ready" end)
+    refute Enum.any?(Capture.read().records, &(&1.kind == "authority_activated"))
+    assert File.dir?(file)
   end
 end

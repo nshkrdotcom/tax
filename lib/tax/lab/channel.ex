@@ -27,6 +27,7 @@ defmodule Tax.Lab.Channel do
 
   defp view(s),
     do: %{
+      run_id: s.run,
       pending_count: map_size(s.pending),
       pending: Enum.map(s.pending, fn {_, v} -> public(v) end),
       held: Enum.map(s.held, fn {_, v} -> public(v) end),
@@ -97,6 +98,7 @@ defmodule Tax.Lab.Channel do
   def handle_cast({:submit, e, parent}, s) do
     cond do
       e.request.run_id != s.run ->
+        report(s, "ingress_rejected", e, parent)
         {:noreply, s}
 
       s.blocked or map_size(s.pending) + map_size(s.held) >= 32 or
@@ -105,8 +107,8 @@ defmodule Tax.Lab.Channel do
         {:noreply, s}
 
       true ->
-        event =
-          report(s, "channel_received", e, parent, "lab.worker-#{e.worker}:messages:lab.channel")
+        edge = if e.worker in ["a", "b"], do: "lab.worker-#{e.worker}:messages:lab.channel"
+        event = report(s, "channel_received", e, parent, edge)
 
         if s.rules[:hold] == e.worker do
           next = %{s | held: Map.put(s.held, e.id, e), rules: Map.delete(s.rules, :hold)}
@@ -150,7 +152,7 @@ defmodule Tax.Lab.Channel do
               "reply_forwarded",
               e,
               parent,
-              "lab.channel:messages:lab.worker-#{e.worker}"
+              if(e.worker in ["a", "b"], do: "lab.channel:messages:lab.worker-#{e.worker}")
             )
 
           send(e.pid, {:lab_reply, self(), id, kind, result, event})

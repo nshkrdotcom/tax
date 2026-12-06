@@ -13,12 +13,15 @@ defmodule Tax.Lab.Pool do
 
   defp view(s),
     do: %{
+      run_id: s.run,
       capacity: s.capacity,
       held_count: map_size(s.held),
       attempts: Enum.map(s.held, fn {id, v} -> %{attempt_id: id, owner_incarnation: v.owner} end)
     }
 
-  defp report(s, kind, fields), do: Capture.emit(s.run, "lab.pool", kind, fields, view(s))
+  defp report(s, kind, fields, opts \\ []),
+    do: Capture.emit(s.run, "lab.pool", kind, fields, view(s), opts)
+
   @impl true
   def handle_call(:snapshot, _, s), do: {:reply, view(s), s}
 
@@ -44,7 +47,13 @@ defmodule Tax.Lab.Pool do
               })
         }
 
-        report(next, "permit_acquired", %{attempt_id: id})
+        report(
+          next,
+          "permit_acquired",
+          %{attempt_id: id, owner_incarnation: Observe.incarnation(pid)},
+          edge: "lab.controller:calls:lab.pool"
+        )
+
         {:reply, :ok, next}
     end
   end
@@ -77,9 +86,15 @@ defmodule Tax.Lab.Pool do
   @impl true
   def handle_info({:DOWN, ref, :process, pid, _}, s) do
     case Enum.find(s.held, fn {_, v} -> v.ref == ref and v.pid == pid end) do
-      {id, _} ->
+      {id, owner} ->
         next = %{s | held: Map.delete(s.held, id)}
-        report(next, "permit_released", %{attempt_id: id, reason: "owner_down"})
+
+        report(next, "permit_released", %{
+          attempt_id: id,
+          owner_incarnation: owner.owner,
+          reason: "owner_down"
+        })
+
         {:noreply, next}
 
       nil ->

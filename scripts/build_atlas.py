@@ -3,6 +3,7 @@
 import hashlib
 import json
 import re
+from atlas_fixture import frames
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,7 +44,7 @@ for id, title, summary in [
     ('templates', 'Mechanism library', 'Existing educational workbench templates, not running instances.')]:
     node(id, title, summary, kind='subsystem')
 role('web.endpoint', 'Endpoint', 'Local Phoenix listener and endpoint supervisor.', 'web', 'lib/tax_web/endpoint.ex')
-role('web.session', 'Atlas sessions', 'Bounded registered connected atlas sessions.', 'web', 'lib/tax_web/live/atlas_live.ex', runtime='aggregate')
+role('web.session', 'Connected sessions and runs', 'Bounded registered atlas and workbench sessions, disposable tasks.', 'web', 'lib/tax_web/live/atlas_live.ex', runtime='aggregate')
 node('web.workbench', 'Workbench', 'Original per-card model and disposable experiments.', 'web', 'library', files=['lib/tax_web/live/workbench_live.ex'], templates=['liveview'])
 node('web.renderer', 'Renderer / routing', 'Atlas and legacy presentation; code-only.', 'web', 'library', files=['lib/tax_web/router.ex', 'lib/tax_web/components/layouts.ex', 'assets/js/atlas/entry.mjs', 'assets/js/app.js', 'assets/js/workbench.mjs', 'assets/css/app.css'])
 role('runtime.ledger', 'Shared Ledger', 'Serialized actual admission state.', 'runtime', 'lib/tax/runtime/ledger.ex', templates=['admission','genserver'])
@@ -54,6 +55,7 @@ node('runtime.experiments', 'Disposable experiments', 'Local fixture adapters an
 role('observation.journal', 'Journal', 'Bounded legacy observation history.', 'observation', 'lib/tax/runtime/journal.ex', templates=['journal'])
 role('observation.sampler', 'Atlas sampler', 'Shared bounded point samples and frame fanout.', 'observation', 'lib/tax/atlas/sampler.ex')
 node('observation.adapters', 'Observation adapters', 'Explicit read-only probes and observation validation.', 'observation', 'library', files=['lib/tax/runtime/observe.ex','lib/tax/runtime/local_observation.ex','lib/tax/atlas/self.ex'])
+node('observation.evidence', 'Evidence and laws', 'Pure scoped checks of the selected retained prefix; no universal proof.', 'observation', 'library', files=['lib/tax/atlas/evidence.ex'])
 role('observation.capture', 'Lab capture', 'Bounded retained owner records and replay prefix.', 'observation', 'lib/tax/atlas/capture.ex')
 for f in sorted((ROOT/'lib/tax/core').glob('*.ex')):
     id = f.stem
@@ -70,6 +72,7 @@ for id,title,file,summary in [
     ('worker-a','Worker A','worker.ex','Actual local attempt state machine.'),
     ('worker-b','Worker B','worker.ex','Actual local attempt state machine.')]:
     role('lab.'+id,title,summary,'lab','lib/tax/lab/'+file)
+role('lab.run', 'Active run tree', 'Actual temporary supervisor child, when a run exists.', 'lab', 'lib/tax/lab/supervisor.ex')
 role('lab.authority','Authority','Activation at Store is the fencing boundary.','lab','lib/tax/lab/store.ex',physical='lab.store',templates=['fence'])
 role('lab.sink','Sink','Same physical Store; authoritative effect record.','lab','lib/tax/lab/store.ex',physical='lab.store',templates=['fence','delivery'])
 node('lab.logic','Store transition kernel','Pure exact-epoch, attempt and payload guards.','lab','library',files=['lib/tax/lab/store_logic.ex','lib/tax/lab/storage.ex','lib/tax/lab/scenarios.ex'])
@@ -82,14 +85,15 @@ for a,b,k,l in [
     ('app','web.endpoint','supervises','Endpoint child'),('app','runtime.ledger','supervises','Ledger child'),('app','runtime.registry','supervises','Registry child'),('app','runtime.pubsub','supervises','PubSub child'),('app','runtime.tasks','supervises','Task supervisor child'),('app','observation.journal','supervises','Journal child'),('app','observation.sampler','supervises','Shared sampler child'),('app','lab.controller','supervises','Optional lab supervision boundary'),('web.endpoint','web.session','dependency','Live connection'),('web.session','observation.sampler','reads','Read shared frame'),('observation.sampler','web.session','publishes','Sample notification'),('observation.adapters','observation.journal','writes','Append accepted legacy observation'),('runtime.ledger','core.admission','calls','Pure admission step'),('runtime.ledger','observation.adapters','calls','Heartbeat report'),('runtime.experiments','runtime.tasks','calls','Disposable execution'),('web.workbench','runtime.experiments','calls','Execute bounded fixture'),('web.workbench','knowledge.catalog','reads','Select curated card'),('web.workbench','knowledge.discovery','reads','Candidate review'),('web.renderer','web.session','dependency','Render atlas state'),('knowledge.discovery','knowledge.catalog','reads','Catalog matching'),('knowledge.atlas','knowledge.sources','calls','Resolve source anchors'),('web.session','lab.controller','calls','Validated typed controls'),('lab.controller','lab.runs','calls','Start/stop temporary run'),('lab.controller','lab.pool','calls','Reserve permit'),('lab.controller','lab.authority','calls','Activate exact authority'),('lab.authority','lab.store','same_physical','One owner'),('lab.sink','lab.store','same_physical','One owner'),('lab.store','lab.logic','calls','Atomic transition'),('lab.channel','lab.sink','writes','Forward correlated request'),('lab.sink','lab.channel','messages','Correlated result'),('lab.controller','observation.capture','calls','Reset baseline'),('lab.pool','observation.capture','publishes','Permit observations'),('lab.store','observation.capture','publishes','Activation/effect observations'),('lab.channel','observation.capture','publishes','Envelope observations')]:
     edge(a,b,k,l)
 for worker in ['lab.worker-a','lab.worker-b']:
-    edge('lab.runs',worker,'supervises','Run worker')
+    edge('lab.run',worker,'supervises','Run worker')
     edge('lab.controller',worker,'calls','Grant/dispatch')
     edge(worker,'lab.channel','messages','Write request')
     edge('lab.channel',worker,'messages','Forward reply')
     edge(worker,'lab.pool','calls','Release permit')
     edge(worker,'observation.capture','publishes','Attempt observations')
 for child in ['lab.pool','lab.store','lab.channel']:
-    edge('lab.runs',child,'supervises','Run child')
+    edge('lab.run',child,'supervises','Run child')
+edge('lab.runs','lab.run','supervises','Temporary run supervisor')
 for n in N:
     if n['parent_id']: edge(n['parent_id'],n['id'],'contains','Semantic containment')
     if n['kind'] != 'template':
@@ -111,7 +115,7 @@ for name in ['hold_next_request','drop_next_reply']: cap(name,'lab.channel',work
 cap('release_held_request','lab.channel',{'message_id':{'type':'string','max':64}})
 cap('transfer_authority','lab.authority',{**job,**worker})
 cap('restart_sink','lab.sink',{},True)
-cap('run_scenario','lab.controller',{'scenario_id':{'type':'enum','values':['S01','S02','S03','S05','S06','S07']}})
+cap('run_scenario','lab.controller',{'scenario_id':{'type':'enum','values':[f'S{i:02}' for i in range(1,10)]}})
 cap('cancel_scenario','lab.controller',{})
 for name in ['dispatch_granted','reconcile','retry_authorized']:
     for w in ['a','b']: cap(name,'lab.worker-'+w,job)
@@ -155,10 +159,78 @@ for p in paths:
     for owner in owners:
         byid[owner]['source_refs'].extend(associations)
     P.append(dict(path=p,nodes=owners,source_refs=associations,coverage='generated artifact' if generated_only else 'mapped file'))
+# Curated boundary anchors. A lexical anchor is an exact excerpt, not a full AST body.
+by_symbol = {}
+for source in S:
+    by_symbol.setdefault((source['path'], source['symbol']), []).append(source['id'])
+def anchors(path, *symbols):
+    return list(dict.fromkeys(ref for symbol in symbols for ref in by_symbol.get((path,symbol), [])))
+def lab_anchor(file, *symbols):
+    return anchors('lib/tax/lab/'+file+'.ex', *symbols)
+def atlas_anchor(file, *symbols):
+    return anchors('lib/tax/atlas/'+file+'.ex', *symbols)
+
+boundary = {
+    'lab.channel:writes:lab.sink': (['request_forwarded','store_received'], lab_anchor('channel','forward') + lab_anchor('store','commit_write')),
+    'lab.sink:messages:lab.channel': (['effect_committed','duplicate_reused','write_rejected'], lab_anchor('store','handle_continue') + lab_anchor('channel','handle_info')),
+    'lab.controller:calls:lab.authority': (['authority_activated'], lab_anchor('controller','activate_grant')+lab_anchor('store_logic','activate')),
+    'lab.controller:calls:lab.pool': (['permit_acquired'], lab_anchor('controller','grant')+lab_anchor('pool','handle_call')),
+}
+for w in ('a','b'):
+    boundary[f'lab.worker-{w}:messages:lab.channel'] = (['request_sent','channel_received'],lab_anchor('worker','handle_event')+lab_anchor('channel','handle_cast'))
+    boundary[f'lab.channel:messages:lab.worker-{w}'] = (['reply_forwarded','message_dropped','reply_observed'],lab_anchor('channel','handle_info')+lab_anchor('worker','handle_event','matching_reply?'))
 for e in E:
-    e['source_refs']=list(dict.fromkeys(byid[e['from']['node']]['source_refs'][:1]+byid[e['to']['node']]['source_refs'][:1]))
+    a,b=e['from']['node'],e['to']['node']
+    if e['id'] in boundary:
+        kinds, refs=boundary[e['id']]
+        e.update(source_refs=refs,observable_events=kinds,coverage='owner reports',boundary_notes='Named owner boundary; accepted event records establish observations, not declaration or send alone.')
+        e['from']['port']='out:'+e['kind']+':'+b
+        e['to']['port']='in:'+e['kind']+':'+a
+        for side in ('from','to'):
+            byid[e[side]['node']]['ports'].append(e[side]['port'])
+    else:
+        e['source_refs']=list(dict.fromkeys(byid[a]['source_refs'][:1]+byid[b]['source_refs'][:1]))
+command_symbols={'reset_lab':'do_dispatch','submit_job':'queue','surge_load':'do_dispatch','set_capacity':'do_dispatch','hold_next_request':'do_dispatch','drop_next_reply':'do_dispatch','release_held_request':'do_dispatch','transfer_authority':'grant','restart_sink':'restart_store','run_scenario':'do_dispatch','cancel_scenario':'do_dispatch','dispatch_granted':'worker_command','retry_authorized':'worker_command','reconcile':'worker_command','pause_worker':'worker_control','resume_worker':'worker_control','crash_worker':'worker_control'}
 for c in C:
-    c['source_refs']=byid[c['targets'][0]]['source_refs'][:1]
+    c['source_refs']=lab_anchor('controller',command_symbols[c['id']], 'validate_request')
+    c['required_context']=['vm_id','descriptor_revision','run_id','target_incarnation']
+    if c['id']=='transfer_authority':
+        c['source_refs']+=lab_anchor('controller','secondary_target','activate_grant')+lab_anchor('store_logic','activate')
+        c['required_context'].append('expected_worker_incarnation_id')
+    c['acknowledgement']='Operation acknowledgement is separate from domain outcome.'
+    c['source_refs']=list(dict.fromkeys(c['source_refs']))
+
+EVENTS={}
+for role, file, entries in [
+    ('lab.controller','controller',{'run_ready':'do_dispatch','run_blocked':'block','command_accepted':'record_command','command_acknowledged':'record_command','command_requested':'record_command','command_rejected':'record_command','command_unknown':'record_command','job_queued':'queue','job_admitted':'complete_grant','job_terminal_reported':'handle_info','scenario_started':'do_dispatch','scenario_cancelled':'do_dispatch','scenario_completed':'advance','scenario_step_observed':'advance','scenario_failed':'scenario_failed','worker_suspended':'worker_control','worker_resumed':'worker_control','worker_down':'worker_control','worker_restarted':'handle_info','store_restart_expected':'replace_store','store_reopened':'replace_store','store_replacement_blocked':'replace_store'}),
+    ('lab.pool','pool',{'permit_acquired':'handle_call','permit_released':'handle_call','resize_rejected':'handle_call','capacity_changed':'handle_call'}),
+    ('lab.store','store',{'authority_activated':'handle_continue','effect_lookup':'handle_call','store_received':'commit_write','effect_committed':'handle_continue','duplicate_reused':'handle_continue','write_rejected':'handle_continue'}),
+    ('lab.channel','channel',{'rule_installed':'handle_call','channel_received':'handle_cast','message_held':'handle_cast','ingress_rejected':'handle_cast','message_released':'handle_call','request_forwarded':'forward','reply_forwarded':'handle_info','message_dropped':'handle_info','outcome_unknown':'handle_info','store_unavailable':'handle_info'}),
+    *[(f'lab.worker-{w}','worker',{'job_admitted':'handle_event','request_sent':'handle_event','attempt_timeout':'handle_event','outcome_unknown':'handle_event','reply_observed':'finish','attempt_reconciled':'finish','worker_restarted':'handle_event'}) for w in ('a','b')]
+]:
+    EVENTS[role]={kind:{'source_refs':lab_anchor(file,symbol),'owner_role':role} for kind,symbol in {**entries,'snapshot':'view'}.items()}
+LAW_LABELS = ['Capacity and unique permits','Monotonic activation','Exact commit authority','At most one effect','Matching worker evidence','Conflict preserves record','Supported persistence']
+LAWS=[dict(id=f'L{i+1}',title=label,scope='Selected run / epoch / prefix',method='Scoped boundary and point predicates',source_refs=atlas_anchor('evidence','check')+lab_anchor(file,*symbols)) for i,(label,file,symbols) in enumerate(zip(LAW_LABELS,['pool','store_logic','store_logic','store_logic','worker','store_logic','storage'],[('handle_call',),('activate',),('commit','authorized?'),('commit',),('matching_reply?','finish'),('commit',),('write','read')]))]
+# Widgets are associated with concrete renderer functions, owner bindings and explicit dispositions.
+widget_symbols={1:'render',2:'render',3:'search',4:'nav',5:'tree',6:'metricStrip',7:'render',8:'graph',9:'graph',10:'graph',11:'detail',12:'graph',13:'inspector',14:'detail',15:'roleWidgets',16:'roleWidgets',17:'sourceCard',18:'sources',19:'render',20:'detail',21:'detail',22:'timeline',23:'timeline',24:'timeline',25:'roleWidgets',26:'lawPanel',27:'metricStrip',28:'history',29:'roleWidgets',30:'roleWidgets',31:'roleWidgets',32:'roleWidgets',33:'controls',34:'roleWidgets',35:'controls',36:'controls',37:'timeline',38:'roleWidgets',39:'sourcePage',40:'coverage',41:'timeline',42:'render',43:'roleWidgets',44:'roleWidgets',45:'roleWidgets'}
+WIDGETS=[]
+for num,symbol in widget_symbols.items():
+    refs=anchors('assets/js/atlas/entry.mjs',symbol)
+    WIDGETS.append(dict(id=f'UI{num:02}',binding=symbol,source_refs=refs,coverage='renderer mapping' if refs else 'not implemented',verification='host validation required'))
+ASSOCIATIONS=[]
+for kind,rows in [('node',N),('edge',E),('command',C),('law',LAWS),('widget',WIDGETS)]:
+    for row in rows:
+        for ref in row['source_refs']:
+            ASSOCIATIONS.append(dict(subject_kind=kind,subject_id=row['id'],anchor_id=ref,relation='implements'))
+for role,kinds in EVENTS.items():
+    for kind,meta in kinds.items():
+        for ref in meta['source_refs']:
+            ASSOCIATIONS.append(dict(subject_kind='event',subject_id=role+':'+kind,anchor_id=ref,relation='emits'))
+for e in E:
+    if e['id'] in boundary:
+        for side in ('from','to'):
+            for ref in e['source_refs']:
+                ASSOCIATIONS.append(dict(subject_kind='port',subject_id=e[side]['node']+':'+e[side]['port'],anchor_id=ref,relation='boundary'))
 physical=[]
 for id in sorted({n['physical_id'] for n in N if n['physical_id']}):
     members=[n for n in N if n['physical_id']==id]
@@ -167,7 +239,7 @@ for parent in N:
     children=[n for n in N if n['parent_id']==parent['id']]
     for i,n in enumerate(children): n['layout']={'x':20+(i%3)*260,'y':30+(i//3)*110,'w':230,'h':82}
 N[0]['layout']={'x':20,'y':20,'w':230,'h':82}
-D=dict(schema_version='1.0.0',project={'id':'tax','title':'Tax / Living codebase atlas'},catalog_revision=CAT['revision'],nodes=N,edges=E,sources=S,physical_roles=physical,capabilities=C,atomic_groups=[{'id':'store-boundary','physical_id':'lab.store','members':['lab.store','lab.authority','lab.sink'],'reason':'Authority activation and effects share one serialized owner.'}],coverage=P,scenarios=[{'id':id,'title':name,'required_profile':profile} for id,name,profile in [('S01','Clean job',None),('S02','Stale authority before B writes',None),('S03','Lost reply and reuse',None),('S05','Pause and worker replacement',None),('S06','Bounded queue and capacity',None),('S07','Synced-file restart','synced-file')]],laws=[])
+D=dict(schema_version='1.0.0',project={'id':'tax','title':'Tax / Living codebase atlas'},catalog_revision=CAT['revision'],nodes=N,edges=E,sources=S,physical_roles=physical,capabilities=C,atomic_groups=[{'id':'store-boundary','physical_id':'lab.store','members':['lab.store','lab.authority','lab.sink'],'reason':'Authority activation and effects share one serialized owner.'}],coverage=P,scenarios=[{'id':id,'title':name,'required_profile':profile} for id,name,profile in [('S01','Clean job',None),('S02','Stale authority before B writes',None),('S03','Lost reply and reuse',None),('S04','Conflicting requests',None),('S05','Pause and worker replacement',None),('S06','Bounded queue and capacity',None),('S07','Synced-file restart','synced-file'),('S08','Unavailable worker probe',None),('S09','Reset and stale request rejection',None)]],laws=LAWS,source_associations=ASSOCIATIONS,widgets=WIDGETS,event_kinds=EVENTS,fixture_frames=frames())
 D['descriptor_revision']='sha256:'+hashlib.sha256(json.dumps(D,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
 assert len(byid)==len(N) and len({e['id'] for e in E})==len(E)
 assert all(n['parent_id'] is None or n['parent_id'] in byid for n in N)

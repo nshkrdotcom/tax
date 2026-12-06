@@ -23,17 +23,27 @@ defmodule Tax.Lab.Worker do
   def callback_mode, do: :handle_event_function
   @impl true
   def init({run, worker}),
-    do: {:ok, :idle, %{run_id: run, worker_id: worker, grant: nil, message_id: nil, result: nil}}
+    do:
+      {:ok, :idle, %{run_id: run, worker_id: worker, grant: nil, message_id: nil, result: nil},
+       [{:next_event, :internal, :started}]}
 
   defp view(phase, data), do: Map.put(data, :phase, phase)
 
   defp report(phase, data, kind, fields, parent \\ nil),
     do:
       Capture.emit(data.run_id, "lab.worker-" <> data.worker_id, kind, fields, view(phase, data),
-        parents: Enum.filter([parent], &is_binary/1)
+        parents: Enum.filter([parent], &is_binary/1),
+        edge: if(kind == "request_sent", do: "lab.worker-#{data.worker_id}:messages:lab.channel")
       )
 
   @impl true
+  def handle_event(:internal, :started, :idle, d) do
+    if Capture.read().run_id == d.run_id, do: report(:idle, d, "worker_restarted", %{})
+    :keep_state_and_data
+  catch
+    :exit, _ -> :keep_state_and_data
+  end
+
   def handle_event({:call, from}, :snapshot, phase, d),
     do: {:keep_state_and_data, [{:reply, from, view(phase, d)}]}
 
@@ -82,8 +92,7 @@ defmodule Tax.Lab.Worker do
         %{message_id: id} = d
       )
       when phase in [:running, :unknown] do
-    if channel == Process.whereis(Channel) and
-         kind in [:effect_committed, :duplicate_reused, :write_rejected] do
+    if channel == Process.whereis(Channel) and matching_reply?(kind, result, d.grant) do
       terminal = if kind == :write_rejected, do: :rejected, else: :done
       finish(terminal, d, result, "reply_observed", parent)
     else
@@ -92,10 +101,10 @@ defmodule Tax.Lab.Worker do
   end
 
   def handle_event({:call, from}, {:reconcile, job}, :unknown, %{grant: %{scope: job} = g} = d) do
-    case Store.lookup(job) do
-      %{operation_key: key, payload: payload} = effect
+    case Store.lookup_evidence(job) do
+      {%{operation_key: key, payload: payload} = effect, event}
       when key == g.operation_key and payload == g.payload ->
-        case finish(:done, d, effect, "attempt_reconciled", nil) do
+        case finish(:done, d, effect, "attempt_reconciled", event) do
           {:next_state, phase, next} -> {:next_state, phase, next, [{:reply, from, :ok}]}
         end
 
@@ -111,9 +120,26 @@ defmodule Tax.Lab.Worker do
 
   def handle_event(_, _, _, _), do: :keep_state_and_data
 
+  @doc "A definitive success must match the logical effect; a new commit also matches its attempt."
+  def matching_reply?(:effect_committed, result, grant) do
+    matching_reply?(:duplicate_reused, result, grant) and
+      result[:epoch] == grant.epoch and result[:attempt_id] == grant.attempt_id and
+      result[:owner_incarnation] == grant.owner_incarnation
+  end
+
+  def matching_reply?(:duplicate_reused, result, grant) when is_map(result),
+    do:
+      result[:operation_key] == grant.operation_key and result[:payload] == grant.payload and
+        result[:result] == "applied:" <> grant.payload
+
+  def matching_reply?(:write_rejected, reason, _grant),
+    do: reason in [:invalid, :stale_authority, :payload_conflict]
+
+  def matching_reply?(_, _, _), do: false
+
   defp finish(phase, d, result, kind, parent) do
     next = %{d | result: result}
-    report(phase, next, kind, %{message_id: d.message_id}, parent)
+    report(phase, next, kind, %{message_id: d.message_id, grant: d.grant, result: result}, parent)
     Pool.release(d.grant.attempt_id, self())
 
     if controller = Process.whereis(Tax.Lab.Controller),

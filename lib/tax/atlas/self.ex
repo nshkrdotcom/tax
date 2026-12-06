@@ -19,6 +19,10 @@ defmodule Tax.Atlas.Self do
        fn ->
          %{
            active_children: length(Task.Supervisor.children(Tax.TaskSupervisor)),
+           entries:
+             Task.Supervisor.children(Tax.TaskSupervisor)
+             |> Enum.take(16)
+             |> Enum.map(&%{incarnation_id: Observe.incarnation(&1)}),
            max_children: 16
          }
        end},
@@ -28,6 +32,7 @@ defmodule Tax.Atlas.Self do
        fn -> Capture.read() |> Map.drop([:records, :baseline]) end},
       {"lab.controller", Controller, fn -> controller end},
       {"lab.runs", Tax.Lab.Runs, fn -> children(Tax.Lab.Runs) end},
+      {"lab.run", Tax.Lab.RunSupervisor, fn -> children(Tax.Lab.RunSupervisor) end},
       {"lab.pool", Pool, fn -> Pool.snapshot() end},
       {"lab.store", Store, fn -> Store.snapshot() end},
       {"lab.channel", Channel, fn -> Channel.snapshot() end},
@@ -53,7 +58,7 @@ defmodule Tax.Atlas.Self do
         runtime_status: runtime_status(current, suspended),
         state: if(current, do: state),
         state_origin: "independent_sample",
-        sample_at_ms: now,
+        sample_at_ms: System.system_time(:millisecond),
         quality: %{
           status: if(current && state != nil, do: "fresh", else: "unavailable"),
           reason: probe_reason(suspended, state)
@@ -88,12 +93,25 @@ defmodule Tax.Atlas.Self do
 
   defp children(name) do
     counts = Supervisor.count_children(name)
+    children = Supervisor.which_children(name)
 
     %{
       active: counts.active,
       specs: counts.specs,
       supervisors: counts.supervisors,
-      workers: counts.workers
+      workers: counts.workers,
+      children:
+        children
+        |> Enum.take(32)
+        |> Enum.map(fn {id, pid, type, _modules} ->
+          %{
+            id: if(is_atom(id), do: Atom.to_string(id), else: "dynamic child"),
+            type: type,
+            incarnation_id: if(is_pid(pid), do: Observe.incarnation(pid)),
+            status: if(is_pid(pid) and Process.alive?(pid), do: "present", else: "unavailable")
+          }
+        end),
+      omitted_count: max(0, length(children) - 32)
     }
   end
 
@@ -101,7 +119,9 @@ defmodule Tax.Atlas.Self do
     rows =
       safe(fn ->
         Registry.select(Tax.Registry, [
-          {{{:atlas_session, :"$1"}, :"$2", :_}, [], [{{:"$1", :"$2"}}]}
+          {{{:atlas_session, :"$1"}, :"$2", :_}, [], [{{:atlas, :"$1", :"$2"}}]},
+          {{{:workbench_session, :"$1"}, :"$2", :_}, [], [{{:workbench, :"$1", :"$2"}}]},
+          {{{:workbench_run, :"$1"}, :"$2", :_}, [], [{{:run, :"$1", :"$2"}}]}
         ])
       end)
 
@@ -111,7 +131,9 @@ defmodule Tax.Atlas.Self do
           count: length(rows),
           entries:
             Enum.take(rows, 32)
-            |> Enum.map(fn {id, pid} -> %{id: id, incarnation_id: Observe.incarnation(pid)} end),
+            |> Enum.map(fn {kind, id, pid} ->
+              %{kind: kind, id: id, incarnation_id: Observe.incarnation(pid)}
+            end),
           omitted_count: max(0, length(rows) - 32)
         },
         else: nil

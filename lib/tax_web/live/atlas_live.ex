@@ -1,12 +1,12 @@
 defmodule TaxWeb.AtlasLive do
   @moduledoc "Read-only atlas navigation and explicitly scoped laboratory commands."
   use Phoenix.LiveView, layout: false
-  alias Tax.Atlas.{Capture, Descriptor, Sampler, Self}
+  alias Tax.Atlas.{Capture, Descriptor, Evidence, Sampler, Self}
   alias Tax.Knowledge.Catalog
   alias Tax.Lab.Controller
   alias Tax.Runtime.Observe
 
-  @lenses ~w(architecture supervision communication resources authority source)
+  @lenses ~w(architecture supervision communication resources authority source failure)
   @modes ~w(live replay fixture)
 
   @impl true
@@ -167,6 +167,34 @@ defmodule TaxWeb.AtlasLive do
     end
   end
 
+  def handle_event(
+        "atlas",
+        %{
+          "action" => "event_page",
+          "run" => run,
+          "epoch" => epoch,
+          "position" => pos,
+          "ending" => ending
+        },
+        socket
+      ) do
+    ctx = socket.assigns.context
+    capture = Self.safe(fn -> Capture.read() end)
+    active_run = Self.safe(fn -> Controller.snapshot().run_id end)
+
+    allowed =
+      ctx.mode == "live" or
+        (ctx.mode == "replay" and ctx.run == run and ctx.epoch == epoch and ctx.pos == pos)
+
+    with true <- connected?(socket) and allowed and active_run == run and is_binary(run),
+         %{run_id: ^run, epoch: ^epoch} <- capture,
+         page when is_map(page) <- Capture.page(capture, pos, ending) do
+      {:reply, %{ok: true, run: run, epoch: epoch, page: page}, socket}
+    else
+      _ -> {:reply, %{ok: false, message: "Page unavailable or context changed"}, socket}
+    end
+  end
+
   def handle_event(_, _, socket), do: {:noreply, socket}
 
   defp latest,
@@ -221,23 +249,49 @@ defmodule TaxWeb.AtlasLive do
                physical_id: id,
                physical_instance_id: id,
                incarnation_id: sample.incarnation_id,
-               runtime_status: "unknown",
-               state_origin: "retained_owner_record",
+               runtime_status: Map.get(sample, :runtime_status, "unknown"),
+               state_origin:
+                 if(Map.has_key?(sample, :event_id),
+                   do: "retained_owner_record",
+                   else: "reset_baseline"
+                 ),
                state: sample.state,
-               quality: %{status: "historical"},
+               event_refs: Enum.filter([Map.get(sample, :event_id)], &is_binary/1),
+               quality: %{status: if(is_map(sample.state), do: "historical", else: "unavailable")},
                metrics: %{}
              }}
           end)
 
+        page = Capture.page(capture, ctx.pos, ctx.pos)
+        evidence = Evidence.project(capture, %{}, ctx.pos)
+
         %{
+          schema_version: "1.0.0",
           mode: "replay",
           provenance: "observed",
           consistent_cut: false,
-          context: %{run_id: ctx.run, journal_epoch: ctx.epoch},
+          context: %{
+            project_id: "tax",
+            vm_id: Observe.vm_id(),
+            catalog_revision: Catalog.revision(),
+            descriptor_revision: Descriptor.revision(),
+            run_id: ctx.run,
+            journal_epoch: ctx.epoch
+          },
           instances: instances,
           metrics: [],
-          events: Enum.take(historical.events, -64),
-          capture: %{head: historical.head, run_id: ctx.run, epoch: ctx.epoch},
+          events: page.events,
+          event_page: Map.delete(page, :events),
+          laws: evidence.laws,
+          owner_reports: evidence.owner_reports,
+          edge_activity: evidence.edge_activity,
+          capture: %{
+            head: historical.head,
+            run_id: ctx.run,
+            epoch: ctx.epoch,
+            discontinuity: capture.discontinuity,
+            status: capture.status
+          },
           cursor: %{pos: ctx.pos},
           quality: %{status: "Retained prefix only; self samples unavailable in history"},
           live_head: live && get_in(live, [:capture, :head])

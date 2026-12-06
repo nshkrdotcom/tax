@@ -1,6 +1,6 @@
 defmodule Tax.AtlasTest do
   use ExUnit.Case, async: false
-  alias Tax.Atlas.{Capture, Descriptor, Self, SourceLinks}
+  alias Tax.Atlas.{Capture, Descriptor, Evidence, Self, SourceLinks}
   alias Tax.Lab.{Storage, StoreLogic}
   alias Tax.Runtime.Observe
 
@@ -9,13 +9,18 @@ defmodule Tax.AtlasTest do
           "https://github.com/nshkrdotcom/tax.git",
           "git@github.com:nshkrdotcom/tax.git",
           "ssh://git@github.com/nshkrdotcom/tax.git",
-          "ssh@github.com:nshkrdotcom/tax"
+          "ssh://github.com:22/nshkrdotcom/tax/",
+          "github.com:nshkrdotcom/tax",
+          "git://github.com/nshkrdotcom/tax.git"
         ] do
       assert SourceLinks.normalize(remote) == "https://github.com/nshkrdotcom/tax"
     end
 
     for remote <- [
           "https://user:pass@github.com/x/y",
+          "ssh@github.com:nshkrdotcom/tax",
+          "ssh://git@github.com:2222/x/y",
+          "https://github.com/x/y?query=bad",
           "https://github.com.evil.test/x/y",
           "file:///tmp/x",
           "https://github.com/x/../y",
@@ -109,11 +114,82 @@ defmodule Tax.AtlasTest do
     assert {:ok, after_effect} = Capture.frame_at(capture, run, capture.epoch, 1)
     assert after_effect.states["lab.store"].state.count == 1
     assert {:error, :history_unavailable} = Capture.frame_at(capture, run, "other", 1)
-    for i <- 2..513, do: Capture.emit(run, "lab.store", "sample", %{i: i}, %{count: 1})
+    for i <- 2..513, do: Capture.emit(run, "lab.store", "snapshot", %{i: i}, %{count: 1})
     capped = Capture.read()
     assert capped.head == 512
     assert capped.status == "capped"
     assert capped.dropped == 1
     assert hd(capped.records).event_id == hd(capture.records).event_id
+  end
+
+  test "capture sequence gaps, missing parents and duplicate acceptance are explicit" do
+    run = Observe.run_id()
+    assert :ok = Capture.reset(Observe.run_id(), %{})
+    assert nil == Capture.emit(run, "lab.pool", "snapshot", %{}, %{})
+    assert :ok = Capture.reset(run, %{})
+    assert is_binary(Capture.emit(run, "lab.pool", "snapshot", %{}, %{}, parents: ["missing"]))
+    capture = Capture.read()
+    [event] = capture.records
+    assert event.local_seq == 2
+    assert event.capture_pos == 1
+    assert event.producer_gap == %{from: 1, to: 1}
+    assert event.missing_parents == ["missing"]
+    assert capture.gap_count == 1
+    assert nil == GenServer.call(Capture, {:append, event})
+    assert Capture.read().rejected == 1
+    for i <- 1..80, do: Capture.emit(run, "lab.pool", "snapshot", %{i: i}, %{})
+    latest = Capture.read()
+    page = Capture.page(latest, latest.head, latest.head)
+    assert length(page.events) <= 64
+    assert page.bytes <= 128 * 1024
+    assert List.last(page.events).capture_pos == latest.head
+    assert Capture.page(latest, latest.head, page.older).ending == page.first - 1
+    assert nil == Capture.page(latest, 1, 2)
+
+    assert {:error, :history_unavailable} =
+             Capture.frame_at(latest, run, latest.epoch, latest.head + 1)
+  end
+
+  test "exact authority projection rejects mutated effect evidence and cannot see future commit" do
+    run = Observe.run_id()
+    initial = StoreLogic.new(run)
+
+    assert :ok =
+             Capture.reset(run, %{"lab.store" => %{state: initial, incarnation_id: "baseline"}})
+
+    assert {:ok, active, authority} =
+             StoreLogic.activate(initial, "job", 0, "attempt", "owner", "X")
+
+    request = Map.put(authority, :run_id, run)
+
+    before = %{
+      authority: authority,
+      commit_count: active.commit_count,
+      record_version: active.record_version
+    }
+
+    assert is_binary(Capture.emit(run, "lab.store", "authority_activated", authority, active))
+    assert {:ok, committed, :effect_committed, effect} = StoreLogic.commit(active, request)
+
+    assert is_binary(
+             Capture.emit(
+               run,
+               "lab.store",
+               "effect_committed",
+               %{request: request, before: before, outcome: effect},
+               committed
+             )
+           )
+
+    capture = Capture.read()
+    law = fn c, pos -> Enum.find(Evidence.project(c, %{}, pos).laws, &(&1.law_id == "L3")) end
+    assert law.(capture, 1).status == "not_evaluated"
+    assert law.(capture, 2).status == "passed"
+    [activation, commit] = capture.records
+    mutated = put_in(commit.fields.request.epoch, request.epoch + 1)
+    assert law.(%{capture | records: [activation, mutated]}, 2).status == "violated"
+    missing = put_in(commit.fields.before.authority, nil)
+    assert law.(%{capture | records: [activation, missing]}, 2).status != "passed"
+    assert law.(%{capture | discontinuity: "lost prior history"}, 2).status == "unknown"
   end
 end

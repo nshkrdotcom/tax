@@ -6,6 +6,7 @@ defmodule Tax.Lab.Controller do
   alias Tax.Runtime.Observe
 
   def start_link(_), do: GenServer.start_link(__MODULE__, nil, name: __MODULE__)
+  def recover_capture, do: GenServer.call(__MODULE__, :recover_capture, 3_000)
   def snapshot, do: GenServer.call(__MODULE__, :snapshot, 250)
   def command(request), do: GenServer.call(__MODULE__, {:command, request}, 8_000)
   def target_pid("lab.controller"), do: Process.whereis(__MODULE__)
@@ -46,11 +47,23 @@ defmodule Tax.Lab.Controller do
     )
   end
 
-  defp report(s, kind, fields),
-    do: Capture.emit(s.run_id, "lab.controller", kind, fields, view(s))
+  defp report(s, kind, fields, opts \\ []),
+    do: Capture.emit(s.run_id, "lab.controller", kind, fields, view(s), opts)
 
   @impl true
   def handle_call(:snapshot, _, s), do: {:reply, view(s), s}
+
+  def handle_call(:recover_capture, _, %{readiness: "ready"} = s) do
+    if critical_alive?(s) do
+      Capture.recover(s.run_id, baseline(s))
+    end
+
+    {:reply, :ok, s}
+  catch
+    :exit, _ -> {:reply, {:error, :probe_unavailable}, s}
+  end
+
+  def handle_call(:recover_capture, _, s), do: {:reply, {:error, :run_unavailable}, s}
 
   def handle_call({:command, request}, _, s) do
     {result, next} = execute(request, s)
@@ -72,8 +85,14 @@ defmodule Tax.Lab.Controller do
     pid = target_pid(target)
 
     case validate_request(request, target, pid, s) do
-      :ok -> execute_validated(id, name, target, args, pid, s)
-      error -> {error, s}
+      :ok ->
+        case secondary_target(name, args, request) do
+          {:ok, secondary} -> execute_validated(id, name, target, args, pid, secondary, s)
+          error -> {error, s}
+        end
+
+      error ->
+        {error, s}
     end
   end
 
@@ -118,6 +137,17 @@ defmodule Tax.Lab.Controller do
     end
   end
 
+  # Resolve the secondary physical owner before the first permit or Store mutation.
+  defp secondary_target("transfer_authority", %{"worker_id" => worker}, request) do
+    pid = target_pid("lab.worker-" <> worker)
+
+    if current_incarnation?(pid, request["expected_worker_incarnation_id"]),
+      do: {:ok, pid},
+      else: {:error, :stale_incarnation}
+  end
+
+  defp secondary_target(_, _, _), do: {:ok, nil}
+
   defp current_context?(context, run_id),
     do:
       context["vm_id"] == Observe.vm_id() and
@@ -129,7 +159,7 @@ defmodule Tax.Lab.Controller do
   defp confirmation_missing?(capability, request),
     do: capability["confirmation"] and request["confirmed"] != true
 
-  defp execute_validated(id, name, target, args, pid, s) do
+  defp execute_validated(id, name, target, args, pid, secondary, s) do
     cond do
       s.script && s.script.status == "running" && name not in ["cancel_scenario", "reset_lab"] ->
         {{:error, :scenario_active}, s}
@@ -141,17 +171,29 @@ defmodule Tax.Lab.Controller do
         {{:error, :run_unavailable}, block(s)}
 
       true ->
-        record_command(id, name, target, args, pid, s)
+        record_command(id, name, target, args, pid, secondary, s)
     end
   end
 
-  defp record_command(id, name, target, args, pid, s) do
-    report(s, "command_accepted", %{command_id: id, name: name, target: target})
-    {outcome, next} = dispatch(name, target, args, s, pid)
+  defp record_command(id, name, target, args, pid, secondary, s) do
+    intent = %{command_id: id, name: name, target: target}
+    requested = report(s, "command_requested", intent)
+
+    accepted =
+      report(s, "command_accepted", intent,
+        parents: if(is_binary(requested), do: [requested], else: [])
+      )
+
+    {outcome, next} =
+      if name == "transfer_authority" do
+        grant(s, args["job_id"], args["worker_id"], secondary)
+      else
+        dispatch(name, target, args, s, pid)
+      end
 
     status =
       case outcome do
-        :ok -> "observed"
+        :ok -> "acknowledged"
         {:error, :outcome_unknown} -> "unknown"
         _ -> "rejected"
       end
@@ -164,7 +206,11 @@ defmodule Tax.Lab.Controller do
 
     record = %{command_id: id, name: name, target: target, status: status, detail: detail}
     next = %{next | commands: Enum.take([record | next.commands], 64)}
-    report(next, "command_" <> status, record)
+
+    report(next, "command_" <> status, record,
+      parents: if(s.run_id == next.run_id and is_binary(accepted), do: [accepted], else: [])
+    )
+
     {outcome, next}
   end
 
@@ -202,11 +248,42 @@ defmodule Tax.Lab.Controller do
   catch
     :exit, _ ->
       {{:error, :outcome_unknown},
-       if(name in ["reset_lab", "restart_sink"], do: block(s), else: s)}
+       cond do
+         name in ["reset_lab", "restart_sink"] -> block(s)
+         name == "retry_authorized" -> uncertain_grant(s)
+         true -> s
+       end}
+  end
+
+  defp baseline(s) do
+    Map.new(
+      [
+        {"lab.controller", self(), view(s)},
+        {"lab.pool", Process.whereis(Pool), Pool.snapshot()},
+        {"lab.store", Process.whereis(Store), Store.snapshot()},
+        {"lab.channel", Process.whereis(Channel), Channel.snapshot()},
+        {"lab.worker-a", Process.whereis(Worker.name("a")), safe_worker(s, "a")},
+        {"lab.worker-b", Process.whereis(Worker.name("b")), safe_worker(s, "b")}
+      ],
+      fn {role, owner, state} ->
+        {role, %{incarnation_id: if(is_pid(owner), do: Observe.incarnation(owner)), state: state}}
+      end
+    )
+  end
+
+  defp safe_worker(s, worker) do
+    pid = Process.whereis(Worker.name(worker))
+
+    if is_pid(pid) and s.paused["lab.worker-" <> worker] != Observe.incarnation(pid),
+      do: Worker.snapshot(pid),
+      else: nil
+  catch
+    :exit, _ -> nil
   end
 
   defp do_dispatch("reset_lab", _, %{"profile" => profile}, s) do
     s = stop_run(s)
+    if s.run_pid, do: exit(:old_run_still_present)
     if s.storage, do: File.rm(s.storage)
     run = Observe.run_id()
     storage = if profile == "synced-file", do: Storage.create(run), else: {:ok, nil}
@@ -239,22 +316,7 @@ defmodule Tax.Lab.Controller do
       try do
         :ok = Store.gate(true)
 
-        baseline =
-          Map.new(
-            [
-              {"lab.controller", self(), view(next)},
-              {"lab.pool", Process.whereis(Pool), Pool.snapshot()},
-              {"lab.store", Process.whereis(Store), Store.snapshot()},
-              {"lab.channel", Process.whereis(Channel), Channel.snapshot()},
-              {"lab.worker-a", Process.whereis(Worker.name("a")), Worker.snapshot("a")},
-              {"lab.worker-b", Process.whereis(Worker.name("b")), Worker.snapshot("b")}
-            ],
-            fn {role, owner, state} ->
-              {role, %{incarnation_id: Observe.incarnation(owner), state: state}}
-            end
-          )
-
-        :ok = Capture.reset(run, baseline)
+        :ok = Capture.reset(run, baseline(next))
         report(next, "run_ready", %{})
         {:ok, next}
       catch
@@ -444,18 +506,32 @@ defmodule Tax.Lab.Controller do
     else
       _ -> {{:error, :worker_or_job_unavailable}, s}
     end
+  catch
+    :exit, _ -> {{:error, :outcome_unknown}, uncertain_grant(s)}
+  end
+
+  defp uncertain_grant(s) do
+    next = %{s | readiness: "blocked"}
+    report(next, "run_blocked", %{reason: "Uncertain permit or grant; reset required"})
+    next
   end
 
   defp activate_grant(s, job, worker, pid, attempt, payload) do
     old = Store.snapshot().records[job]
     epoch = if old, do: old.epoch, else: 0
 
-    result =
-      with {:ok, record} <-
-             Store.activate(job, epoch, attempt, Observe.incarnation(pid), payload),
-           do: Worker.grant(pid, record)
+    case Store.activate(job, epoch, attempt, Observe.incarnation(pid), payload) do
+      {:ok, record} ->
+        complete_grant(s, job, worker, pid, attempt, record)
 
-    case result do
+      error ->
+        Pool.release(attempt, pid)
+        {error, s}
+    end
+  end
+
+  defp complete_grant(s, job, worker, pid, attempt, record) do
+    case Worker.grant(pid, record) do
       :ok ->
         next =
           update_in(
@@ -466,9 +542,10 @@ defmodule Tax.Lab.Controller do
         report(next, "job_admitted", %{job_id: job, worker_id: worker, attempt_id: attempt})
         {:ok, next}
 
-      error ->
+      _error ->
+        # Authority has already changed. No rollback or optimistic regrant.
         Pool.release(attempt, pid)
-        {error, s}
+        {{:error, :outcome_unknown}, uncertain_grant(s)}
     end
   end
 
@@ -522,15 +599,20 @@ defmodule Tax.Lab.Controller do
           |> Map.put(Process.monitor(replacement), {Store, replacement})
     }
 
-    if s.profile == "synced-file" and after_state == before and
-         Storage.read(s.storage, s.run_id) == {:ok, before} do
+    file = if s.profile == "synced-file", do: Storage.read(s.storage, s.run_id)
+
+    if s.profile == "synced-file" and after_state == before and file == {:ok, before} do
       :ok = Channel.attach_store(replacement)
       :ok = Store.gate(true)
 
       report(next, "store_reopened", %{
         incarnation_id: Observe.incarnation(replacement),
         record_version: after_state.record_version,
-        independent_match: true
+        independent_match: true,
+        previous_incarnation: Observe.incarnation(old),
+        before: before,
+        after: after_state,
+        file: elem(file, 1)
       })
 
       {:ok, next}
@@ -580,7 +662,7 @@ defmodule Tax.Lab.Controller do
       end
     end
 
-    %{s | run_pid: nil, monitors: %{}, readiness: "reset_required"}
+    %{s | run_pid: Process.whereis(RunSupervisor), monitors: %{}, readiness: "reset_required"}
   end
 
   defp block(s) do
@@ -652,6 +734,9 @@ defmodule Tax.Lab.Controller do
     now = System.monotonic_time(:millisecond)
 
     cond do
+      s.readiness != "ready" ->
+        scenario_failed(s, "Run blocked; reset required")
+
       not critical_alive?(s) ->
         block(scenario_failed(s, "Critical owner lost"))
 
@@ -675,6 +760,61 @@ defmodule Tax.Lab.Controller do
       next = %{s | script: %{script | observed: observed}}
       schedule(next, 25)
       next
+    end
+  end
+
+  defp scenario_action(s, {:conflict, variant}) do
+    previous = Scenarios.conflict(variant)
+    next = put_in(s.script.previous, previous)
+    advance(next, %{probe: variant, message_id: previous.message_id})
+  end
+
+  defp scenario_action(s, :reset_probe) do
+    old_run = s.run_id
+    old_worker = target_pid("lab.worker-a")
+    old_pool = target_pid("lab.pool")
+
+    stale = %{
+      "schema_version" => "1.0.0",
+      "command_id" => Observe.run_id(),
+      "expected_context" => %{
+        "vm_id" => Observe.vm_id(),
+        "descriptor_revision" => Descriptor.revision(),
+        "run_id" => old_run
+      },
+      "target" => %{
+        "logical_id" => "lab.pool",
+        "expected_incarnation_id" => Observe.incarnation(old_pool)
+      },
+      "name" => "set_capacity",
+      "args" => %{"value" => 1}
+    }
+
+    case do_dispatch("reset_lab", "lab.controller", %{"profile" => s.profile}, s) do
+      {:ok, next} ->
+        {rejection, next} = execute(stale, next)
+
+        clean =
+          next.run_id != old_run and not Process.alive?(old_worker) and
+            not Process.alive?(old_pool) and
+            Pool.snapshot().held_count == 0 and Store.snapshot().commit_count == 0 and
+            Channel.snapshot().held == [] and
+            rejection == {:error, :stale_context}
+
+        next = %{next | script: s.script}
+
+        if clean,
+          do:
+            advance(next, %{
+              previous_run: old_run,
+              current_run: next.run_id,
+              stale_request: "rejected",
+              clean: true
+            }),
+          else: scenario_failed(next, "Reset did not establish clean independent baseline")
+
+      {_, next} ->
+        scenario_failed(%{next | script: s.script}, "Reset failed")
     end
   end
 

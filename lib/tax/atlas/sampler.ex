@@ -1,7 +1,8 @@
 defmodule Tax.Atlas.Sampler do
   @moduledoc "One sampler for every atlas connection; bounded point samples and coalesced fanout."
   use GenServer
-  alias Tax.Atlas.{Capture, Descriptor, Self, SourceLinks}
+  alias Tax.Atlas.{Capture, Descriptor, Evidence, Self, SourceLinks}
+  alias Tax.Lab.Controller
   alias Tax.Knowledge.Catalog
   alias Tax.Runtime.{Journal, Observe}
   @topic "tax:atlas"
@@ -30,11 +31,14 @@ defmodule Tax.Atlas.Sampler do
     now = System.system_time(:millisecond)
     instances = Self.sample()
     run = get_in(instances, ["lab.controller", :state, :run_id])
+    instances = scope_samples(instances, run)
     capture = capture_for(run)
     journal = Self.safe(fn -> Journal.atlas_snapshot() end)
 
     history = update_history(instances, s.history, now)
     metrics = metric_samples(history)
+    page = if capture, do: Capture.page(capture, capture.head, capture.head)
+    evidence = Evidence.project(capture, instances)
     seq = s.seq + 1
 
     frame = %{
@@ -57,13 +61,18 @@ defmodule Tax.Atlas.Sampler do
       instances: instances,
       metrics: metrics,
       aggregates: %{
+        mapped: physical_totals(instances),
         vm: %{
           process_count: :erlang.system_info(:process_count),
           memory_bytes: :erlang.memory(:total),
           schedulers_online: :erlang.system_info(:schedulers_online)
         }
       },
-      events: if(capture, do: Enum.take(capture.records, -64), else: []),
+      events: if(page, do: page.events, else: []),
+      event_page: page && Map.delete(page, :events),
+      laws: evidence.laws,
+      owner_reports: evidence.owner_reports,
+      edge_activity: evidence.edge_activity,
       legacy_events: if(journal, do: journal.events, else: []),
       capture: capture && Map.drop(capture, [:records, :baseline]),
       journal: journal && Map.delete(journal, :events),
@@ -80,12 +89,54 @@ defmodule Tax.Atlas.Sampler do
 
   defp capture_for(run) when is_binary(run) do
     case Self.safe(fn -> Capture.read() end) do
-      %{run_id: ^run} = capture -> capture
-      _ -> nil
+      %{run_id: ^run} = capture ->
+        capture
+
+      %{run_id: nil} ->
+        Self.safe(fn -> Controller.recover_capture() end)
+
+        case Self.safe(fn -> Capture.read() end) do
+          %{run_id: ^run} = capture -> capture
+          _ -> nil
+        end
+
+      _ ->
+        nil
     end
   end
 
   defp capture_for(_), do: nil
+
+  defp scope_samples(instances, run) do
+    Map.new(instances, fn {id, sample} ->
+      if String.starts_with?(id, "lab.") and is_map(sample.state) and
+           Map.has_key?(sample.state, :run_id) and sample.state.run_id != run do
+        {id,
+         %{
+           sample
+           | state: nil,
+             quality: %{status: "unavailable", reason: "Run changed during probe"}
+         }}
+      else
+        {id, sample}
+      end
+    end)
+  end
+
+  defp physical_totals(instances) do
+    owners =
+      instances
+      |> Map.values()
+      |> Enum.filter(&is_binary(&1.incarnation_id))
+      |> Enum.uniq_by(&{&1.physical_instance_id, &1.incarnation_id})
+
+    %{
+      mapped_processes: Enum.count(owners, &(&1.runtime_status in ["running", "suspended"])),
+      unavailable_roles:
+        Enum.count(instances, fn {_, i} -> i.runtime_status == "unknown" and is_nil(i.state) end),
+      memory_bytes: Enum.sum(Enum.map(owners, &Map.get(&1.metrics, :memory, 0)))
+    }
+  end
 
   defp update_history(instances, old_history, now) do
     Enum.reduce(instances, %{}, fn {id, i}, acc ->
@@ -94,7 +145,11 @@ defmodule Tax.Atlas.Sampler do
           key = {id, metric, i.incarnation_id}
 
           samples =
-            Enum.take(Map.get(old_history, key, []) ++ [%{timestamp_ms: now, value: value}], -60)
+            Enum.take(
+              Map.get(old_history, key, []) ++
+                [%{timestamp_ms: now, value: value, quality: "observed"}],
+              -60
+            )
 
           {key, samples}
         end)

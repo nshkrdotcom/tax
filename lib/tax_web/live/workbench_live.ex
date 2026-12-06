@@ -26,7 +26,11 @@ defmodule TaxWeb.WorkbenchLive do
         live_id: Observe.run_id()
       )
 
-    if connected?(socket), do: Process.send_after(self(), :poll, 1_000)
+    if connected?(socket) do
+      Registry.register(Tax.Registry, {:workbench_session, socket.assigns.live_id}, nil)
+      Process.send_after(self(), :poll, 1_000)
+    end
+
     {:ok, socket}
   end
 
@@ -251,7 +255,12 @@ defmodule TaxWeb.WorkbenchLive do
       )
 
     try do
-      task = RunWorker.start(self(), fn -> fun.(run) end)
+      task =
+        RunWorker.start(self(), fn ->
+          Registry.register(Tax.Registry, {:workbench_run, run}, nil)
+          fun.(run)
+        end)
+
       deadline = Process.send_after(self(), {:run_timeout, task.ref}, 10_000)
       assign(socket, task: task, deadline: deadline, status: "Experiment running") |> publish()
     rescue

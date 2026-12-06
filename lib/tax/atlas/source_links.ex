@@ -4,7 +4,7 @@ defmodule Tax.Atlas.SourceLinks do
 
   def normalize(remote) when is_binary(remote) do
     case Regex.run(
-           ~r/\A(?:https:\/\/github\.com\/|ssh:\/\/(?:git|ssh)@github\.com\/|(?:git|ssh)@github\.com:)([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?\z/,
+           ~r/\A(?:https:\/\/github\.com\/|ssh:\/\/(?:git@)?github\.com(?::22)?\/|(?:git@)?github\.com:|git:\/\/github\.com\/)([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?\/?\z/i,
            String.trim(remote)
          ) do
       [_, owner, repo] when owner not in [".", ".."] and repo not in [".", ".."] ->

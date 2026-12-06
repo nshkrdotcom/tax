@@ -10,6 +10,7 @@ defmodule Tax.Lab.Store do
     do: GenServer.call(__MODULE__, {:activate, job, epoch, attempt, owner, payload}, 500)
 
   def lookup(job), do: GenServer.call(__MODULE__, {:lookup, job}, 250)
+  def lookup_evidence(job), do: GenServer.call(__MODULE__, {:lookup_evidence, job}, 500)
   def gate(open), do: GenServer.call(__MODULE__, {:gate, open}, 250)
   @impl true
   def init({run, "volatile", nil}),
@@ -31,6 +32,22 @@ defmodule Tax.Lab.Store do
   @impl true
   def handle_call(:snapshot, _, s), do: {:reply, view(s), s}
   def handle_call({:lookup, job}, _, s), do: {:reply, get_in(s.data, [:records, job, :effect]), s}
+
+  def handle_call({:lookup_evidence, job}, _, s) do
+    effect = get_in(s.data, [:records, job, :effect])
+
+    event =
+      Capture.emit(
+        s.data.run_id,
+        "lab.store",
+        "effect_lookup",
+        %{scope: job, effect: effect},
+        view(s)
+      )
+
+    {:reply, {effect, event}, s}
+  end
+
   def handle_call({:gate, open}, _, s) when is_boolean(open), do: {:reply, :ok, %{s | open: open}}
 
   def handle_call({:activate, job, epoch, attempt, owner, payload}, from, %{open: true} = s) do
@@ -62,7 +79,29 @@ defmodule Tax.Lab.Store do
   def handle_info(_, s), do: {:noreply, s}
 
   defp commit_write(s, channel, envelope, parent) do
-    case StoreLogic.commit(s.data, envelope.request) do
+    request = envelope.request
+
+    before = %{
+      authority: s.data.records[request.scope],
+      record_version: s.data.record_version,
+      commit_count: s.data.commit_count
+    }
+
+    received =
+      Capture.emit(
+        s.data.run_id,
+        "lab.store",
+        "store_received",
+        %{message_id: envelope.id, request: request},
+        view(s),
+        parents: Enum.filter([parent], &is_binary/1),
+        edge: "lab.channel:writes:lab.sink"
+      )
+
+    envelope = Map.put(envelope, :before, before)
+    parent = received || parent
+
+    case StoreLogic.commit(s.data, request) do
       {:ok, next, kind, effect} ->
         persisted = if next == s.data, do: :ok, else: persist(s, next)
 
@@ -82,7 +121,10 @@ defmodule Tax.Lab.Store do
 
   @impl true
   def handle_continue({:activated, from, record}, s) do
-    Capture.emit(s.data.run_id, "lab.store", "authority_activated", record, view(s))
+    Capture.emit(s.data.run_id, "lab.store", "authority_activated", record, view(s),
+      edge: "lab.controller:calls:lab.authority"
+    )
+
     GenServer.reply(from, {:ok, record})
     {:noreply, s}
   end
@@ -93,9 +135,15 @@ defmodule Tax.Lab.Store do
         s.data.run_id,
         "lab.store",
         Atom.to_string(kind),
-        %{message_id: envelope.id, outcome: result},
+        %{
+          message_id: envelope.id,
+          request: envelope.request,
+          before: envelope.before,
+          outcome: result
+        },
         view(s),
-        parents: Enum.filter([parent], &is_binary/1)
+        parents: Enum.filter([parent], &is_binary/1),
+        edge: "lab.sink:messages:lab.channel"
       )
 
     send(channel, {:store_result, self(), envelope.id, kind, result, event})

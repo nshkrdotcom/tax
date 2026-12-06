@@ -10,5 +10,10 @@ defmodule Tax.Atlas.Descriptor do
   def revision, do: @document["descriptor_revision"]
   def node(id), do: Map.get(@nodes, id)
   def source(id), do: Map.get(@sources, id)
+
+  def event_sources(role, kind) do
+    get_in(@document, ["event_kinds", role, kind, "source_refs"]) || []
+  end
+
   def physical_roles, do: @document["physical_roles"]
 end

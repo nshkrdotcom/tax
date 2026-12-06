@@ -54,6 +54,19 @@ defmodule Tax.Lab.Scenarios do
       barrier(:both_done)
     ]
 
+  def steps("S04") do
+    clean() ++
+      Enum.flat_map([:payload, :epoch, :attempt, :owner, :scope, :run], fn variant ->
+        [
+          %{
+            label: "Submit fixed invalid request: " <> Atom.to_string(variant),
+            action: {:conflict, variant}
+          },
+          barrier(:conflict_rejected)
+        ]
+      end)
+  end
+
   def steps("S05"),
     do: [
       submit(),
@@ -117,7 +130,58 @@ defmodule Tax.Lab.Scenarios do
           barrier(:duplicate_done)
         ]
 
+  def steps("S08"),
+    do: [
+      submit(),
+      hold("a"),
+      grant("a"),
+      dispatch("a"),
+      barrier(:held),
+      command("pause_worker", "lab.worker-a"),
+      barrier(:unavailable_worker),
+      command("resume_worker", "lab.worker-a"),
+      release(),
+      barrier(:clean_done)
+    ]
+
+  def steps("S09"),
+    do: [
+      submit(),
+      hold("a"),
+      grant("a"),
+      dispatch("a"),
+      barrier(:held),
+      command("pause_worker", "lab.worker-a"),
+      %{label: "Reset and reject the old run request", action: :reset_probe}
+    ]
+
   def steps(_), do: nil
+
+  @doc "Fixed synthetic conflicts through the actual Channel/Store boundary, not user-supplied writes."
+  def conflict(variant) do
+    before = Store.snapshot()
+    record = before.records["job"]
+
+    request =
+      record
+      |> Map.take([:scope, :operation_key, :epoch, :attempt_id, :owner_incarnation, :payload])
+      |> Map.put(:run_id, before.run_id)
+
+    request =
+      case variant do
+        :payload -> %{request | payload: "Y"}
+        :epoch -> %{request | epoch: request.epoch + 1}
+        :attempt -> %{request | attempt_id: "wrong-attempt"}
+        :owner -> %{request | owner_incarnation: "wrong-owner"}
+        :scope -> %{request | operation_key: "wrong-key"}
+        :run -> %{request | run_id: "wrong-run"}
+      end
+
+    id = Observe.run_id()
+    # The run mismatch is rejected at ingress, not forwarded as a Store rejection.
+    Channel.submit(%{id: id, pid: self(), worker: "scenario-probe", request: request}, nil)
+    %{before: before, message_id: id, variant: variant}
+  end
 
   def barrier(name, previous) do
     store = Store.snapshot()
@@ -129,7 +193,16 @@ defmodule Tax.Lab.Scenarios do
     a = fn -> Worker.snapshot("a").phase end
     b = fn -> Worker.snapshot("b").phase end
 
-    evidence = %{store: store, pool: pool, channel: channel, kinds: kinds, a: a, b: b}
+    evidence = %{
+      store: store,
+      pool: pool,
+      channel: channel,
+      kinds: kinds,
+      a: a,
+      b: b,
+      records: capture.records
+    }
+
     result = barrier_met?(name, evidence, previous)
 
     {result,
@@ -140,10 +213,35 @@ defmodule Tax.Lab.Scenarios do
        pending_messages: channel.pending_count,
        record_version: store.record_version,
        capture_head: capture.head,
+       worker_probe:
+         if(name == :unavailable_worker and result, do: "unavailable while suspended"),
        evidence_refs: capture.records |> Enum.take(-5) |> Enum.map(& &1.event_id)
      }}
   catch
     :exit, _ -> {false, %{reason: "probe unavailable"}}
+  end
+
+  defp barrier_met?(
+         :conflict_rejected,
+         %{store: store, channel: channel, records: records},
+         previous
+       ) do
+    kind = if previous.variant == :run, do: "ingress_rejected", else: "write_rejected"
+
+    store == previous.before and channel.pending_count == 0 and
+      Enum.any?(records, &(&1.kind == kind and &1.fields[:message_id] == previous.message_id))
+  end
+
+  defp barrier_met?(:unavailable_worker, %{pool: pool, channel: channel}, _) do
+    unavailable =
+      try do
+        Worker.snapshot("a")
+        false
+      catch
+        :exit, _ -> true
+      end
+
+    unavailable and pool.held_count == 1 and length(channel.held) == 1
   end
 
   defp barrier_met?(:clean_done, %{store: store, pool: pool, a: a}, _),
