@@ -1,5 +1,7 @@
 defmodule Tax.Core.Projection do
   @moduledoc "Pure presentation boundary. No PID, ref, process handle, or filesystem access leaves this function."
+  alias Tax.Knowledge.{Catalog, Discovery}
+
   # The catalog and observations have already been normalized by trusted adapters.
   @spec workbench([map()], map(), map()) :: map()
   def workbench(catalog, session, context) do
@@ -14,8 +16,8 @@ defmodule Tax.Core.Projection do
       check: context.check,
       observation: context.observation,
       manifest: Map.get(context, :manifest),
-      discovery: Tax.Knowledge.Discovery.view(Map.get(context, :reviews, %{})),
-      revision: Tax.Knowledge.Catalog.revision(),
+      discovery: Discovery.view(Map.get(context, :reviews, %{})),
+      revision: Catalog.revision(),
       preview: false
     }
   end

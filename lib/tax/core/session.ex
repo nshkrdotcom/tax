@@ -1,6 +1,6 @@
 defmodule Tax.Core.Session do
   @moduledoc "Pure selection and cursor reducer. Run ownership and timers belong to LiveView."
-  alias Tax.Core.Model
+  alias Tax.Core.{Inputs, Model}
 
   def new(card), do: select(card, hd(card["scenarios"]))
 
@@ -15,7 +15,7 @@ defmodule Tax.Core.Session do
   end
 
   def configure(session, params) do
-    with {:ok, inputs} <- Tax.Core.Inputs.validate(session.card["id"], params) do
+    with {:ok, inputs} <- Inputs.validate(session.card["id"], params) do
       scenario = %{"actions" => inputs.actions}
 
       {:ok,

@@ -118,18 +118,9 @@ defmodule Tax.Runtime.Run do
     id = session.card["id"]
     [initial | frames] = session.frames
 
-    first =
-      sample(
-        id,
-        run,
-        0,
-        initial,
-        probe,
-        initial.node,
-        "Initial independent state probe",
-        pid,
-        nil
-      )
+    source = %{mechanism: id, run: run, owner: pid}
+    fact = %{node: initial.node, label: "Initial independent state probe"}
+    first = sample(source, 0, initial, probe, fact, nil)
 
     {rest, _} =
       Session.actions(session)
@@ -139,21 +130,21 @@ defmodule Tax.Runtime.Run do
         # Wait for the command reply before a separate call to the same owner.
         # The reply's state is deliberately not used as the conformance oracle.
         {:ok, _reply_state, fact} = command.(action)
-        comparison = sample(id, run, index, frame, probe, fact.node, fact.label, pid, parent)
+        comparison = sample(source, index, frame, probe, fact, parent)
         {comparison, comparison.event_id}
       end)
 
     [first | rest]
   end
 
-  defp sample(id, run, index, frame, probe, node, label, pid, parent) do
+  defp sample(source, index, frame, probe, fact, parent) do
     observed = safe_probe(probe)
 
     event =
       if is_map(observed),
         do:
-          Observe.emit(id, run, node, label, observed,
-            owner: pid,
+          Observe.emit(source.mechanism, source.run, fact.node, fact.label, observed,
+            owner: source.owner,
             causal_parents: List.wrap(parent)
           ),
         else: nil

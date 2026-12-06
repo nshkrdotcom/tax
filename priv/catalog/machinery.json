@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
   "project": "tax",
-  "revision": "sha256:17fd6b137ac3f7167fc477a11b6864853e13b76418e7c238ec6168bb4d4a9ef6",
+  "revision": "sha256:2e1398cd049b9f8b3a1824a2f0e4673f544b2ad0dff038f31d2d6ff879bde29b",
   "mechanisms": [
     {
       "id": "admission",
@@ -242,30 +242,30 @@
           "path": "lib/tax/runtime/ledger.ex",
           "start": 26,
           "end": 45,
-          "sha256": "9c55760be060f91ed772eb30d834eb9c36626b2773215e74825e9cfc5fb5ce5f",
+          "sha256": "afe29f0187fc7c10ef0c5ae277984bd03134d3409d90e8eacff5e38b7ccdbd21",
           "excerpt": "  def handle_call({:command, action}, _from, state) do\n    case Admission.step(state.model, action) do\n      {:ok, next, fact} -> {:reply, {:ok, next, fact}, %{state | model: next}}\n      error -> {:reply, error, state}\n    end\n  end\n\n  def handle_call(:snapshot, _from, state), do: {:reply, state.model, state}\n\n  @impl true\n  def handle_info(:demo_tick, %{demo: true} = state) do\n    op = if \"heartbeat\" in state.model.held, do: \"release\", else: \"acquire\"\n    {:ok, next, fact} = Admission.step(state.model, %{\"op\" => op, \"key\" => \"heartbeat\"})\n    {:noreply, %{state | model: next}, {:continue, {:report_tick, fact}}}\n  end\n\n  def handle_info(_, state), do: {:noreply, state}\n\n  @impl true\n  # tax:source heartbeat",
           "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/ledger.ex#L26-L45",
-          "revision": "sha256:9c55760be060f91ed772eb30d834eb9c36626b2773215e74825e9cfc5fb5ce5f"
+          "revision": "sha256:afe29f0187fc7c10ef0c5ae277984bd03134d3409d90e8eacff5e38b7ccdbd21"
         },
         {
           "id": "heartbeat",
           "path": "lib/tax/runtime/ledger.ex",
           "start": 46,
-          "end": 57,
-          "sha256": "9c55760be060f91ed772eb30d834eb9c36626b2773215e74825e9cfc5fb5ce5f",
-          "excerpt": "  def handle_continue({:report_tick, fact}, state) do\n    # The next local process state is installed before this continuation. No durable effect is claimed.\n    run = \"shared-ledger\"\n\n    for id <- [\"genserver\", \"admission\"] do\n      Observe.emit(id, run, fact.node, \"Shared ledger heartbeat: \" <> fact.label, state.model, owner: self())\n    end\n\n    Process.send_after(self(), :demo_tick, 2_500)\n    {:noreply, state}\n  end\nend",
-          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/ledger.ex#L46-L57",
-          "revision": "sha256:9c55760be060f91ed772eb30d834eb9c36626b2773215e74825e9cfc5fb5ce5f"
+          "end": 59,
+          "sha256": "afe29f0187fc7c10ef0c5ae277984bd03134d3409d90e8eacff5e38b7ccdbd21",
+          "excerpt": "  def handle_continue({:report_tick, fact}, state) do\n    # The next local process state is installed before this continuation. No durable effect is claimed.\n    run = \"shared-ledger\"\n\n    for id <- [\"genserver\", \"admission\"] do\n      Observe.emit(id, run, fact.node, \"Shared ledger heartbeat: \" <> fact.label, state.model,\n        owner: self()\n      )\n    end\n\n    Process.send_after(self(), :demo_tick, 2_500)\n    {:noreply, state}\n  end\nend",
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/ledger.ex#L46-L59",
+          "revision": "sha256:afe29f0187fc7c10ef0c5ae277984bd03134d3409d90e8eacff5e38b7ccdbd21"
         },
         {
           "id": "shared",
           "path": "lib/tax/runtime/experiments.ex",
           "start": 144,
-          "end": 155,
-          "sha256": "b9ab25ba72351240fa7e757550b884dc7df2557aad71abc2dd45b0bf36194683",
-          "excerpt": "  def pulse(run \\\\ Observe.run_id()) do\n    # Unique logical keys are unnecessary here: fixture command is idempotent.\n    {:ok, _, _} = Ledger.command(Ledger, %{\"op\" => \"acquire\", \"key\" => \"shared\"})\n    state = Ledger.snapshot(Ledger)\n\n    for id <- [\"genserver\", \"admission\"] do\n      Observe.emit(id, run, \"held\", \"Shared application ledger sampled after acquire\", state, owner: Process.whereis(Ledger), shared: true)\n    end\n\n    {:ok, \"Shared lab command completed\"}\n  end\nend",
-          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/experiments.ex#L144-L155",
-          "revision": "sha256:b9ab25ba72351240fa7e757550b884dc7df2557aad71abc2dd45b0bf36194683"
+          "end": 158,
+          "sha256": "67eeae8774a76d8fab71c2da2657610d71ea6b28a5f87bcd2aabb248106c589e",
+          "excerpt": "  def pulse(run \\\\ Observe.run_id()) do\n    # Unique logical keys are unnecessary here: fixture command is idempotent.\n    {:ok, _, _} = Ledger.command(Ledger, %{\"op\" => \"acquire\", \"key\" => \"shared\"})\n    state = Ledger.snapshot(Ledger)\n\n    for id <- [\"genserver\", \"admission\"] do\n      Observe.emit(id, run, \"held\", \"Shared application ledger sampled after acquire\", state,\n        owner: Process.whereis(Ledger),\n        shared: true\n      )\n    end\n\n    {:ok, \"Shared lab command completed\"}\n  end\nend",
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/experiments.ex#L144-L158",
+          "revision": "sha256:67eeae8774a76d8fab71c2da2657610d71ea6b28a5f87bcd2aabb248106c589e"
         }
       ],
       "assumptions": [
@@ -567,30 +567,30 @@
           "path": "lib/tax/runtime/ledger.ex",
           "start": 26,
           "end": 45,
-          "sha256": "9c55760be060f91ed772eb30d834eb9c36626b2773215e74825e9cfc5fb5ce5f",
+          "sha256": "afe29f0187fc7c10ef0c5ae277984bd03134d3409d90e8eacff5e38b7ccdbd21",
           "excerpt": "  def handle_call({:command, action}, _from, state) do\n    case Admission.step(state.model, action) do\n      {:ok, next, fact} -> {:reply, {:ok, next, fact}, %{state | model: next}}\n      error -> {:reply, error, state}\n    end\n  end\n\n  def handle_call(:snapshot, _from, state), do: {:reply, state.model, state}\n\n  @impl true\n  def handle_info(:demo_tick, %{demo: true} = state) do\n    op = if \"heartbeat\" in state.model.held, do: \"release\", else: \"acquire\"\n    {:ok, next, fact} = Admission.step(state.model, %{\"op\" => op, \"key\" => \"heartbeat\"})\n    {:noreply, %{state | model: next}, {:continue, {:report_tick, fact}}}\n  end\n\n  def handle_info(_, state), do: {:noreply, state}\n\n  @impl true\n  # tax:source heartbeat",
           "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/ledger.ex#L26-L45",
-          "revision": "sha256:9c55760be060f91ed772eb30d834eb9c36626b2773215e74825e9cfc5fb5ce5f"
+          "revision": "sha256:afe29f0187fc7c10ef0c5ae277984bd03134d3409d90e8eacff5e38b7ccdbd21"
         },
         {
           "id": "heartbeat",
           "path": "lib/tax/runtime/ledger.ex",
           "start": 46,
-          "end": 57,
-          "sha256": "9c55760be060f91ed772eb30d834eb9c36626b2773215e74825e9cfc5fb5ce5f",
-          "excerpt": "  def handle_continue({:report_tick, fact}, state) do\n    # The next local process state is installed before this continuation. No durable effect is claimed.\n    run = \"shared-ledger\"\n\n    for id <- [\"genserver\", \"admission\"] do\n      Observe.emit(id, run, fact.node, \"Shared ledger heartbeat: \" <> fact.label, state.model, owner: self())\n    end\n\n    Process.send_after(self(), :demo_tick, 2_500)\n    {:noreply, state}\n  end\nend",
-          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/ledger.ex#L46-L57",
-          "revision": "sha256:9c55760be060f91ed772eb30d834eb9c36626b2773215e74825e9cfc5fb5ce5f"
+          "end": 59,
+          "sha256": "afe29f0187fc7c10ef0c5ae277984bd03134d3409d90e8eacff5e38b7ccdbd21",
+          "excerpt": "  def handle_continue({:report_tick, fact}, state) do\n    # The next local process state is installed before this continuation. No durable effect is claimed.\n    run = \"shared-ledger\"\n\n    for id <- [\"genserver\", \"admission\"] do\n      Observe.emit(id, run, fact.node, \"Shared ledger heartbeat: \" <> fact.label, state.model,\n        owner: self()\n      )\n    end\n\n    Process.send_after(self(), :demo_tick, 2_500)\n    {:noreply, state}\n  end\nend",
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/ledger.ex#L46-L59",
+          "revision": "sha256:afe29f0187fc7c10ef0c5ae277984bd03134d3409d90e8eacff5e38b7ccdbd21"
         },
         {
           "id": "shared",
           "path": "lib/tax/runtime/experiments.ex",
           "start": 144,
-          "end": 155,
-          "sha256": "b9ab25ba72351240fa7e757550b884dc7df2557aad71abc2dd45b0bf36194683",
-          "excerpt": "  def pulse(run \\\\ Observe.run_id()) do\n    # Unique logical keys are unnecessary here: fixture command is idempotent.\n    {:ok, _, _} = Ledger.command(Ledger, %{\"op\" => \"acquire\", \"key\" => \"shared\"})\n    state = Ledger.snapshot(Ledger)\n\n    for id <- [\"genserver\", \"admission\"] do\n      Observe.emit(id, run, \"held\", \"Shared application ledger sampled after acquire\", state, owner: Process.whereis(Ledger), shared: true)\n    end\n\n    {:ok, \"Shared lab command completed\"}\n  end\nend",
-          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/experiments.ex#L144-L155",
-          "revision": "sha256:b9ab25ba72351240fa7e757550b884dc7df2557aad71abc2dd45b0bf36194683"
+          "end": 158,
+          "sha256": "67eeae8774a76d8fab71c2da2657610d71ea6b28a5f87bcd2aabb248106c589e",
+          "excerpt": "  def pulse(run \\\\ Observe.run_id()) do\n    # Unique logical keys are unnecessary here: fixture command is idempotent.\n    {:ok, _, _} = Ledger.command(Ledger, %{\"op\" => \"acquire\", \"key\" => \"shared\"})\n    state = Ledger.snapshot(Ledger)\n\n    for id <- [\"genserver\", \"admission\"] do\n      Observe.emit(id, run, \"held\", \"Shared application ledger sampled after acquire\", state,\n        owner: Process.whereis(Ledger),\n        shared: true\n      )\n    end\n\n    {:ok, \"Shared lab command completed\"}\n  end\nend",
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/experiments.ex#L144-L158",
+          "revision": "sha256:67eeae8774a76d8fab71c2da2657610d71ea6b28a5f87bcd2aabb248106c589e"
         }
       ],
       "assumptions": [
@@ -806,10 +806,10 @@
           "path": "lib/tax/core/model.ex",
           "start": 25,
           "end": 44,
-          "sha256": "91f3bd19dc01356cd352d9610d81b924ecc7a8089a01ab2310db639b2624910f",
-          "excerpt": "  def frames(card, scenario, capacity \\\\ nil) do\n    id = card[\"id\"]\n\n    state = if id in [\"admission\", \"genserver\"] and not is_nil(capacity), do: Admission.initial(capacity), else: initial(id)\n\n    initial = %{\n      node: card[\"initial\"],\n      label: \"Initial state\",\n      state: state,\n      laws: laws(id, state),\n      provenance: provenance(id)\n    }\n\n    frames = case module(id) do\n      nil ->\n        [initial | Enum.map(scenario[\"actions\"], &walkthrough/1)]\n\n      m ->\n        {_, frames} =\n          Enum.reduce(scenario[\"actions\"], {initial.state, [initial]}, fn action, {state, acc} ->",
+          "sha256": "124155468510c3901460bc5cc61f4bb5fdc698a91c46ecd63edd2cbc890e46c7",
+          "excerpt": "  def frames(card, scenario, capacity \\\\ nil) do\n    id = card[\"id\"]\n\n    state =\n      if id in [\"admission\", \"genserver\"] and not is_nil(capacity),\n        do: Admission.initial(capacity),\n        else: initial(id)\n\n    initial = %{\n      node: card[\"initial\"],\n      label: \"Initial state\",\n      state: state,\n      laws: laws(id, state),\n      provenance: provenance(id)\n    }\n\n    frames =\n      case module(id) do\n        nil ->\n          [initial | Enum.map(scenario[\"actions\"], &walkthrough/1)]",
           "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/core/model.ex#L25-L44",
-          "revision": "sha256:91f3bd19dc01356cd352d9610d81b924ecc7a8089a01ab2310db639b2624910f"
+          "revision": "sha256:124155468510c3901460bc5cc61f4bb5fdc698a91c46ecd63edd2cbc890e46c7"
         },
         {
           "id": "admission",
@@ -826,20 +826,20 @@
           "path": "lib/tax/runtime/ledger.ex",
           "start": 26,
           "end": 45,
-          "sha256": "9c55760be060f91ed772eb30d834eb9c36626b2773215e74825e9cfc5fb5ce5f",
+          "sha256": "afe29f0187fc7c10ef0c5ae277984bd03134d3409d90e8eacff5e38b7ccdbd21",
           "excerpt": "  def handle_call({:command, action}, _from, state) do\n    case Admission.step(state.model, action) do\n      {:ok, next, fact} -> {:reply, {:ok, next, fact}, %{state | model: next}}\n      error -> {:reply, error, state}\n    end\n  end\n\n  def handle_call(:snapshot, _from, state), do: {:reply, state.model, state}\n\n  @impl true\n  def handle_info(:demo_tick, %{demo: true} = state) do\n    op = if \"heartbeat\" in state.model.held, do: \"release\", else: \"acquire\"\n    {:ok, next, fact} = Admission.step(state.model, %{\"op\" => op, \"key\" => \"heartbeat\"})\n    {:noreply, %{state | model: next}, {:continue, {:report_tick, fact}}}\n  end\n\n  def handle_info(_, state), do: {:noreply, state}\n\n  @impl true\n  # tax:source heartbeat",
           "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/ledger.ex#L26-L45",
-          "revision": "sha256:9c55760be060f91ed772eb30d834eb9c36626b2773215e74825e9cfc5fb5ce5f"
+          "revision": "sha256:afe29f0187fc7c10ef0c5ae277984bd03134d3409d90e8eacff5e38b7ccdbd21"
         },
         {
           "id": "session",
           "path": "lib/tax/core/session.ex",
-          "start": 25,
-          "end": 32,
-          "sha256": "6001261128810d88c3812cd9d34e83a7f89367fefb20e511d39c662ebe8361d4",
+          "start": 38,
+          "end": 45,
+          "sha256": "82afa5e4d410a7981ba5aa3f8061867ec1291571c4f24a55a4eaf8a34bc0436a",
           "excerpt": "  def step(session, delta) when delta in [-1, 1],\n    do: %{session | cursor: max(0, min(length(session.frames) - 1, session.cursor + delta))}\n\n  def seek(session, index) when is_integer(index),\n    do: %{session | cursor: max(0, min(length(session.frames) - 1, index))}\n\n  def current(session), do: Enum.at(session.frames, session.cursor)\nend",
-          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/core/session.ex#L25-L32",
-          "revision": "sha256:6001261128810d88c3812cd9d34e83a7f89367fefb20e511d39c662ebe8361d4"
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/core/session.ex#L38-L45",
+          "revision": "sha256:82afa5e4d410a7981ba5aa3f8061867ec1291571c4f24a55a4eaf8a34bc0436a"
         }
       ],
       "assumptions": [
@@ -1090,10 +1090,10 @@
           "path": "lib/tax/runtime/experiments.ex",
           "start": 8,
           "end": 27,
-          "sha256": "b9ab25ba72351240fa7e757550b884dc7df2557aad71abc2dd45b0bf36194683",
+          "sha256": "67eeae8774a76d8fab71c2da2657610d71ea6b28a5f87bcd2aabb248106c589e",
           "excerpt": "  def execute(id, run, actions) when id in [\"admission\", \"genserver\"] do\n    {:ok, pid} = Ledger.start_link([])\n\n    try do\n      Observe.emit(id, run, \"ready\", \"Isolated ledger started\", Ledger.snapshot(pid))\n\n      Enum.each(actions, fn action ->\n        {:ok, state, fact} = Ledger.command(pid, action)\n        Observe.emit(id, run, fact.node, fact.label, state)\n      end)\n\n      {:ok, \"Real GenServer commands completed; volatile state only\"}\n    after\n      GenServer.stop(pid)\n    end\n  end\n\n  def execute(\"delivery\", run, actions) do\n    {:ok, pid} = Delivery.start_link()\n",
           "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/experiments.ex#L8-L27",
-          "revision": "sha256:b9ab25ba72351240fa7e757550b884dc7df2557aad71abc2dd45b0bf36194683"
+          "revision": "sha256:67eeae8774a76d8fab71c2da2657610d71ea6b28a5f87bcd2aabb248106c589e"
         }
       ],
       "assumptions": [
@@ -1266,20 +1266,20 @@
           "path": "lib/tax/runtime/experiments.ex",
           "start": 43,
           "end": 62,
-          "sha256": "b9ab25ba72351240fa7e757550b884dc7df2557aad71abc2dd45b0bf36194683",
+          "sha256": "67eeae8774a76d8fab71c2da2657610d71ea6b28a5f87bcd2aabb248106c589e",
           "excerpt": "  def execute(\"task\", run, _) do\n    Observe.emit(\"task\", run, \"spawn\", \"Starting supervised local task\")\n    task = Task.Supervisor.async_nolink(Tax.TaskSupervisor, fn -> Enum.sum(1..100) end)\n    Observe.emit(\"task\", run, \"working\", \"Task started; caller holds monitor reference\")\n    result = Task.yield(task, 500) || Task.shutdown(task, :brutal_kill)\n\n    case result do\n      {:ok, 5050} ->\n        Observe.emit(\"task\", run, \"result\", \"Received task result\", %{sum: 5050})\n        {:ok, \"Task result observed\"}\n\n      _ ->\n        Observe.emit(\"task\", run, \"down\", \"Task did not return expected result\")\n        {:error, \"Task result unavailable\"}\n    end\n  end\n\n  # tax:source supervisor\n  def execute(\"supervisor\", run, _) do\n    {:ok, sup} =",
           "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/experiments.ex#L43-L62",
-          "revision": "sha256:b9ab25ba72351240fa7e757550b884dc7df2557aad71abc2dd45b0bf36194683"
+          "revision": "sha256:67eeae8774a76d8fab71c2da2657610d71ea6b28a5f87bcd2aabb248106c589e"
         },
         {
           "id": "application",
           "path": "lib/tax/application.ex",
-          "start": 7,
-          "end": 26,
-          "sha256": "2585a8e325a23c41700ee05e672f508b4d59ef225694eb692ac932361337df68",
-          "excerpt": "  def start(_type, _args) do\n    Tax.Runtime.Observe.boot()\n\n    children = [\n      {Phoenix.PubSub, name: Tax.PubSub},\n      {Registry, keys: :unique, name: Tax.Registry},\n      {Tax.Runtime.Journal, name: Tax.Runtime.Journal},\n      {Task.Supervisor, name: Tax.TaskSupervisor, max_children: 16},\n      {Tax.Runtime.Ledger,\n       name: Tax.Runtime.Ledger, demo: Application.get_env(:tax, :demo_tick, true)},\n      TaxWeb.Endpoint\n    ]\n\n    Supervisor.start_link(children, strategy: :one_for_one, name: Tax.Supervisor)\n  end\n\n  @impl true\n  def config_change(changed, _new, removed) do\n    TaxWeb.Endpoint.config_change(changed, removed)\n    :ok",
-          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/application.ex#L7-L26",
-          "revision": "sha256:2585a8e325a23c41700ee05e672f508b4d59ef225694eb692ac932361337df68"
+          "start": 9,
+          "end": 28,
+          "sha256": "267886360454463a4277651bca279d64aaeb5fe21b64f6feab9c1a65ce85435b",
+          "excerpt": "  def start(_type, _args) do\n    Observe.boot()\n\n    children = [\n      {Phoenix.PubSub, name: Tax.PubSub},\n      {Registry, keys: :unique, name: Tax.Registry},\n      {Journal, name: Journal},\n      {Task.Supervisor, name: Tax.TaskSupervisor, max_children: 16},\n      {Ledger, name: Ledger, demo: Application.get_env(:tax, :demo_tick, true)},\n      TaxWeb.Endpoint\n    ]\n\n    Supervisor.start_link(children, strategy: :one_for_one, name: Tax.Supervisor)\n  end\n\n  @impl true\n  def config_change(changed, _new, removed) do\n    TaxWeb.Endpoint.config_change(changed, removed)\n    :ok\n  end",
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/application.ex#L9-L28",
+          "revision": "sha256:267886360454463a4277651bca279d64aaeb5fe21b64f6feab9c1a65ce85435b"
         }
       ],
       "assumptions": [
@@ -1458,20 +1458,20 @@
           "path": "lib/tax/runtime/experiments.ex",
           "start": 61,
           "end": 80,
-          "sha256": "b9ab25ba72351240fa7e757550b884dc7df2557aad71abc2dd45b0bf36194683",
+          "sha256": "67eeae8774a76d8fab71c2da2657610d71ea6b28a5f87bcd2aabb248106c589e",
           "excerpt": "  def execute(\"supervisor\", run, _) do\n    {:ok, sup} =\n      Supervisor.start_link([{Ledger, []}],\n        strategy: :one_for_one,\n        max_restarts: 3,\n        max_seconds: 5\n      )\n\n    try do\n      [{_, old, _, _}] = Supervisor.which_children(sup)\n      Observe.emit(\"supervisor\", run, \"child\", \"Fixture child running\")\n      GenServer.stop(old, :shutdown)\n      Observe.emit(\"supervisor\", run, \"exit\", \"Original child stopped\")\n\n      case await_child(sup, old, 50) do\n        {:ok, new} ->\n          Observe.emit(\"supervisor\", run, \"restart\", \"Different live child observed\", %{\n            changed: new != old\n          })\n",
           "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/experiments.ex#L61-L80",
-          "revision": "sha256:b9ab25ba72351240fa7e757550b884dc7df2557aad71abc2dd45b0bf36194683"
+          "revision": "sha256:67eeae8774a76d8fab71c2da2657610d71ea6b28a5f87bcd2aabb248106c589e"
         },
         {
           "id": "application",
           "path": "lib/tax/application.ex",
-          "start": 7,
-          "end": 26,
-          "sha256": "2585a8e325a23c41700ee05e672f508b4d59ef225694eb692ac932361337df68",
-          "excerpt": "  def start(_type, _args) do\n    Tax.Runtime.Observe.boot()\n\n    children = [\n      {Phoenix.PubSub, name: Tax.PubSub},\n      {Registry, keys: :unique, name: Tax.Registry},\n      {Tax.Runtime.Journal, name: Tax.Runtime.Journal},\n      {Task.Supervisor, name: Tax.TaskSupervisor, max_children: 16},\n      {Tax.Runtime.Ledger,\n       name: Tax.Runtime.Ledger, demo: Application.get_env(:tax, :demo_tick, true)},\n      TaxWeb.Endpoint\n    ]\n\n    Supervisor.start_link(children, strategy: :one_for_one, name: Tax.Supervisor)\n  end\n\n  @impl true\n  def config_change(changed, _new, removed) do\n    TaxWeb.Endpoint.config_change(changed, removed)\n    :ok",
-          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/application.ex#L7-L26",
-          "revision": "sha256:2585a8e325a23c41700ee05e672f508b4d59ef225694eb692ac932361337df68"
+          "start": 9,
+          "end": 28,
+          "sha256": "267886360454463a4277651bca279d64aaeb5fe21b64f6feab9c1a65ce85435b",
+          "excerpt": "  def start(_type, _args) do\n    Observe.boot()\n\n    children = [\n      {Phoenix.PubSub, name: Tax.PubSub},\n      {Registry, keys: :unique, name: Tax.Registry},\n      {Journal, name: Journal},\n      {Task.Supervisor, name: Tax.TaskSupervisor, max_children: 16},\n      {Ledger, name: Ledger, demo: Application.get_env(:tax, :demo_tick, true)},\n      TaxWeb.Endpoint\n    ]\n\n    Supervisor.start_link(children, strategy: :one_for_one, name: Tax.Supervisor)\n  end\n\n  @impl true\n  def config_change(changed, _new, removed) do\n    TaxWeb.Endpoint.config_change(changed, removed)\n    :ok\n  end",
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/application.ex#L9-L28",
+          "revision": "sha256:267886360454463a4277651bca279d64aaeb5fe21b64f6feab9c1a65ce85435b"
         }
       ],
       "assumptions": [
@@ -1623,20 +1623,20 @@
           "path": "lib/tax/runtime/experiments.ex",
           "start": 92,
           "end": 111,
-          "sha256": "b9ab25ba72351240fa7e757550b884dc7df2557aad71abc2dd45b0bf36194683",
+          "sha256": "67eeae8774a76d8fab71c2da2657610d71ea6b28a5f87bcd2aabb248106c589e",
           "excerpt": "  def execute(\"registry\", run, _) do\n    {:ok, _} = Registry.register(Tax.Registry, run, :fixture)\n\n    try do\n      Observe.emit(\"registry\", run, \"register\", \"Registered run-scoped local key\")\n      found = Registry.lookup(Tax.Registry, run) == [{self(), :fixture}]\n      Observe.emit(\"registry\", run, \"lookup\", \"Lookup completed\", %{owner_matches: found})\n      if found, do: {:ok, \"Local lookup matched\"}, else: {:error, \"Lookup did not match\"}\n    after\n      Registry.unregister(Tax.Registry, run)\n      Observe.emit(\"registry\", run, \"removed\", \"Key unregistered\")\n    end\n  end\n\n  # tax:source pubsub\n  def execute(\"pubsub\", run, _) do\n    topic = \"tax:fixture:\" <> run\n    :ok = Phoenix.PubSub.subscribe(Tax.PubSub, topic)\n\n    try do",
           "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/experiments.ex#L92-L111",
-          "revision": "sha256:b9ab25ba72351240fa7e757550b884dc7df2557aad71abc2dd45b0bf36194683"
+          "revision": "sha256:67eeae8774a76d8fab71c2da2657610d71ea6b28a5f87bcd2aabb248106c589e"
         },
         {
           "id": "application",
           "path": "lib/tax/application.ex",
-          "start": 7,
-          "end": 26,
-          "sha256": "2585a8e325a23c41700ee05e672f508b4d59ef225694eb692ac932361337df68",
-          "excerpt": "  def start(_type, _args) do\n    Tax.Runtime.Observe.boot()\n\n    children = [\n      {Phoenix.PubSub, name: Tax.PubSub},\n      {Registry, keys: :unique, name: Tax.Registry},\n      {Tax.Runtime.Journal, name: Tax.Runtime.Journal},\n      {Task.Supervisor, name: Tax.TaskSupervisor, max_children: 16},\n      {Tax.Runtime.Ledger,\n       name: Tax.Runtime.Ledger, demo: Application.get_env(:tax, :demo_tick, true)},\n      TaxWeb.Endpoint\n    ]\n\n    Supervisor.start_link(children, strategy: :one_for_one, name: Tax.Supervisor)\n  end\n\n  @impl true\n  def config_change(changed, _new, removed) do\n    TaxWeb.Endpoint.config_change(changed, removed)\n    :ok",
-          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/application.ex#L7-L26",
-          "revision": "sha256:2585a8e325a23c41700ee05e672f508b4d59ef225694eb692ac932361337df68"
+          "start": 9,
+          "end": 28,
+          "sha256": "267886360454463a4277651bca279d64aaeb5fe21b64f6feab9c1a65ce85435b",
+          "excerpt": "  def start(_type, _args) do\n    Observe.boot()\n\n    children = [\n      {Phoenix.PubSub, name: Tax.PubSub},\n      {Registry, keys: :unique, name: Tax.Registry},\n      {Journal, name: Journal},\n      {Task.Supervisor, name: Tax.TaskSupervisor, max_children: 16},\n      {Ledger, name: Ledger, demo: Application.get_env(:tax, :demo_tick, true)},\n      TaxWeb.Endpoint\n    ]\n\n    Supervisor.start_link(children, strategy: :one_for_one, name: Tax.Supervisor)\n  end\n\n  @impl true\n  def config_change(changed, _new, removed) do\n    TaxWeb.Endpoint.config_change(changed, removed)\n    :ok\n  end",
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/application.ex#L9-L28",
+          "revision": "sha256:267886360454463a4277651bca279d64aaeb5fe21b64f6feab9c1a65ce85435b"
         }
       ],
       "assumptions": [
@@ -1781,10 +1781,10 @@
           "path": "lib/tax/runtime/experiments.ex",
           "start": 107,
           "end": 126,
-          "sha256": "b9ab25ba72351240fa7e757550b884dc7df2557aad71abc2dd45b0bf36194683",
+          "sha256": "67eeae8774a76d8fab71c2da2657610d71ea6b28a5f87bcd2aabb248106c589e",
           "excerpt": "  def execute(\"pubsub\", run, _) do\n    topic = \"tax:fixture:\" <> run\n    :ok = Phoenix.PubSub.subscribe(Tax.PubSub, topic)\n\n    try do\n      Observe.emit(\"pubsub\", run, \"subscribe\", \"Run-scoped topic subscribed\")\n      :ok = Phoenix.PubSub.broadcast(Tax.PubSub, topic, {:fixture, run})\n      Observe.emit(\"pubsub\", run, \"broadcast\", \"Broadcast returned\")\n\n      receive do\n        {:fixture, ^run} ->\n          Observe.emit(\"pubsub\", run, \"receive\", \"Subscriber received fixture\")\n          {:ok, \"Local delivery observed\"}\n      after\n        500 -> {:error, \"Message not observed before deadline\"}\n      end\n    after\n      Phoenix.PubSub.unsubscribe(Tax.PubSub, topic)\n    end\n  end",
           "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/experiments.ex#L107-L126",
-          "revision": "sha256:b9ab25ba72351240fa7e757550b884dc7df2557aad71abc2dd45b0bf36194683"
+          "revision": "sha256:67eeae8774a76d8fab71c2da2657610d71ea6b28a5f87bcd2aabb248106c589e"
         }
       ],
       "assumptions": [
@@ -1923,20 +1923,20 @@
           "path": "lib/tax/runtime/journal.ex",
           "start": 25,
           "end": 44,
-          "sha256": "e84dda59ffde4702393aee2736a84e84223a422dda9fcd62afc83e680b165c72",
-          "excerpt": "  def handle_call({:append, event}, _from, s) do\n    seq = s.seq + 1\n\n    # A parent is a supplied reference, never inferred from arrival order.\n    # Keep unresolved references separately instead of silently joining epochs.\n    parents = Map.get(event, :causal_parents, [])\n    retained = :queue.to_list(s.queue)\n    {known, missing} = Enum.split_with(parents, fn parent ->\n      Enum.any?(retained, &(&1.event_id == parent and &1.run_id == event.run_id and\n        &1.mechanism == event.mechanism))\n    end)\n\n    stamped =\n      Map.merge(event, %{\n        causal_parents: known,\n        missing_parents: missing,\n        seq: seq,\n        event_id: s.epoch <> \":\" <> Integer.to_string(seq),\n        journal_epoch: s.epoch,\n        observed_at_ms: System.system_time(:millisecond),",
+          "sha256": "e854825f14232c9f3604f12347f3a7e054cf243ff570d81ee6f1b45a0f53b5e6",
+          "excerpt": "  def handle_call({:append, event}, _from, s) do\n    seq = s.seq + 1\n\n    # A parent is a supplied reference, never inferred from arrival order.\n    # Keep unresolved references separately instead of silently joining epochs.\n    parents = Map.get(event, :causal_parents, [])\n    retained = :queue.to_list(s.queue)\n\n    {known, missing} =\n      Enum.split_with(parents, fn parent ->\n        Enum.any?(\n          retained,\n          &(&1.event_id == parent and &1.run_id == event.run_id and\n              &1.mechanism == event.mechanism)\n        )\n      end)\n\n    stamped =\n      Map.merge(event, %{\n        causal_parents: known,",
           "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/journal.ex#L25-L44",
-          "revision": "sha256:e84dda59ffde4702393aee2736a84e84223a422dda9fcd62afc83e680b165c72"
+          "revision": "sha256:e854825f14232c9f3604f12347f3a7e054cf243ff570d81ee6f1b45a0f53b5e6"
         },
         {
           "id": "observe",
           "path": "lib/tax/runtime/observe.ex",
-          "start": 25,
-          "end": 44,
-          "sha256": "9db81f14ed9475985ffda8b3d31b41edb4dd6b6bb17801b71e8c81feebbed43d",
+          "start": 29,
+          "end": 48,
+          "sha256": "a0072ac62809097ad547db2d7975609222623d8bc117f1a5d9472d686f6fcfb0",
           "excerpt": "  def emit(mechanism, run_id, node, label, fields \\\\ %{}, opts \\\\ []) do\n    with :ok <- reserve(),\n         true <- valid?(mechanism, run_id, node, label, fields),\n         true <- valid_options?(opts),\n         %{} = event <- append(mechanism, run_id, node, label, fields, opts) do\n      count(:accepted)\n      event\n    else\n      _ ->\n        count(:dropped)\n        {:error, :observation_unavailable}\n    end\n  end\n\n  defp append(mechanism, run_id, node, label, fields, opts) do\n    :telemetry.execute([:tax, :observation], %{count: 1}, %{mechanism: mechanism})\n    card = Catalog.get(mechanism)\n    anchor_id = anchor(mechanism, run_id)\n    source = Enum.find(card[\"sources\"], &(&1[\"id\"] == anchor_id))\n    owner = Keyword.get(opts, :owner, self())",
-          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/observe.ex#L25-L44",
-          "revision": "sha256:9db81f14ed9475985ffda8b3d31b41edb4dd6b6bb17801b71e8c81feebbed43d"
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/observe.ex#L29-L48",
+          "revision": "sha256:a0072ac62809097ad547db2d7975609222623d8bc117f1a5d9472d686f6fcfb0"
         }
       ],
       "assumptions": [
@@ -2112,20 +2112,20 @@
           "path": "lib/tax_web/live/workbench_live.ex",
           "start": 52,
           "end": 71,
-          "sha256": "7f939edce8aaca66a64fac340012026e347463230b489f2744a55ff07d765991",
-          "excerpt": "  def handle_event(\"tax\", %{\"action\" => \"select\", \"id\" => id}, socket) do\n    case Catalog.get(id) do\n      nil -> {:noreply, socket}\n      card -> {:noreply, push_patch(socket, to: \"/mechanisms/\" <> card[\"id\"])}\n    end\n  end\n\n  def handle_event(\"tax\", %{\"action\" => \"scenario\", \"id\" => id}, socket) do\n    card = socket.assigns.session.card\n\n    case Enum.find(card[\"scenarios\"], &(&1[\"id\"] == id)) do\n      nil ->\n        {:noreply, socket}\n\n      scenario ->\n        {:noreply,\n         socket |> choose_session(Session.select(card, scenario)) |> publish()}\n    end\n  end\n",
+          "sha256": "e7420c33463d0f6eaacf63f99a7ff78da0c5f30defc407b48a56e430c60874b1",
+          "excerpt": "  def handle_event(\"tax\", %{\"action\" => \"select\", \"id\" => id}, socket) do\n    case Catalog.get(id) do\n      nil -> {:noreply, socket}\n      card -> {:noreply, push_patch(socket, to: \"/mechanisms/\" <> card[\"id\"])}\n    end\n  end\n\n  def handle_event(\"tax\", %{\"action\" => \"scenario\", \"id\" => id}, socket) do\n    card = socket.assigns.session.card\n\n    case Enum.find(card[\"scenarios\"], &(&1[\"id\"] == id)) do\n      nil ->\n        {:noreply, socket}\n\n      scenario ->\n        {:noreply, socket |> choose_session(Session.select(card, scenario)) |> publish()}\n    end\n  end\n\n  def handle_event(\"tax\", %{\"action\" => \"seek\", \"index\" => i}, socket) when is_integer(i) do",
           "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax_web/live/workbench_live.ex#L52-L71",
-          "revision": "sha256:7f939edce8aaca66a64fac340012026e347463230b489f2744a55ff07d765991"
+          "revision": "sha256:e7420c33463d0f6eaacf63f99a7ff78da0c5f30defc407b48a56e430c60874b1"
         },
         {
           "id": "session",
           "path": "lib/tax/core/session.ex",
-          "start": 25,
-          "end": 32,
-          "sha256": "6001261128810d88c3812cd9d34e83a7f89367fefb20e511d39c662ebe8361d4",
+          "start": 38,
+          "end": 45,
+          "sha256": "82afa5e4d410a7981ba5aa3f8061867ec1291571c4f24a55a4eaf8a34bc0436a",
           "excerpt": "  def step(session, delta) when delta in [-1, 1],\n    do: %{session | cursor: max(0, min(length(session.frames) - 1, session.cursor + delta))}\n\n  def seek(session, index) when is_integer(index),\n    do: %{session | cursor: max(0, min(length(session.frames) - 1, index))}\n\n  def current(session), do: Enum.at(session.frames, session.cursor)\nend",
-          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/core/session.ex#L25-L32",
-          "revision": "sha256:6001261128810d88c3812cd9d34e83a7f89367fefb20e511d39c662ebe8361d4"
+          "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/core/session.ex#L38-L45",
+          "revision": "sha256:82afa5e4d410a7981ba5aa3f8061867ec1291571c4f24a55a4eaf8a34bc0436a"
         }
       ],
       "assumptions": [

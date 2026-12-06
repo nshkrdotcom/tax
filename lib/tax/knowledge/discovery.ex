@@ -1,5 +1,7 @@
 defmodule Tax.Knowledge.Discovery do
   @moduledoc "Read-only compiled source index and explicit session-local review decisions."
+  alias Tax.Knowledge.Catalog
+
   @path Path.expand("../../../priv/catalog/discovery.json", __DIR__)
   @external_resource @path
   @snapshot @path |> File.read!() |> Jason.decode!()
@@ -13,7 +15,7 @@ defmodule Tax.Knowledge.Discovery do
     %{
       revision: @revision,
       catalog_revision: @snapshot["catalog_revision"],
-      stale: @snapshot["catalog_revision"] != Tax.Knowledge.Catalog.revision(),
+      stale: @snapshot["catalog_revision"] != Catalog.revision(),
       candidates: Enum.map(@snapshot["candidates"], &expand(&1, reviews)),
       diagnostics: @snapshot["diagnostics"]
     }
@@ -28,7 +30,7 @@ defmodule Tax.Knowledge.Discovery do
       when revision == @revision and decision in ["accepted", "refined", "rejected"] and
              is_binary(note) and byte_size(note) <= 512 do
     cond do
-      @snapshot["catalog_revision"] != Tax.Knowledge.Catalog.revision() ->
+      @snapshot["catalog_revision"] != Catalog.revision() ->
         {:error, "Index revision is stale"}
 
       not Map.has_key?(@candidates, id) ->
