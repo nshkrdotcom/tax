@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Optional local browser smoke test. pip install playwright; use Chromium."""
+import os
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 root=Path(__file__).resolve().parents[1]
 with sync_playwright() as p:
-    browser=p.chromium.launch(executable_path='/usr/bin/chromium',args=['--no-sandbox'])
+    browser=p.chromium.launch(executable_path=os.environ.get('TAX_CHROMIUM'))
     page=browser.new_page(viewport={'width':1536,'height':1024},device_scale_factor=1)
     errors=[]; page.on('pageerror',lambda e:errors.append(str(e)))
     page.set_content((root/'preview/index.html').read_text()); page.wait_for_selector('.graph-node')
