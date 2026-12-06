@@ -3,7 +3,7 @@ defmodule TaxWeb.WorkbenchLive do
   use Phoenix.LiveView, layout: false
   alias Tax.Core.{Explorer, Projection, Session}
   alias Tax.Knowledge.{Catalog, Discovery}
-  alias Tax.Runtime.{Experiments, Journal, Observe, Run}
+  alias Tax.Runtime.{Experiments, Journal, Observe, Run, RunWorker}
 
   @impl true
   def mount(_params, _session, socket) do
@@ -21,6 +21,7 @@ defmodule TaxWeb.WorkbenchLive do
         status: "Ready",
         check: nil,
         observation: empty_observation(),
+        run_observation: empty_observation(),
         live_id: Observe.run_id()
       )
 
@@ -111,8 +112,12 @@ defmodule TaxWeb.WorkbenchLive do
 
   def handle_event("tax", %{"action" => "review"} = params, socket) do
     case Discovery.review(socket.assigns.reviews, params) do
-      {:ok, reviews} -> {:noreply, assign(socket, reviews: reviews) |> publish()}
-      {:error, reason} -> {:noreply, assign(socket, status: reason) |> publish()}
+      {:ok, reviews} ->
+        {:noreply,
+         assign(socket, reviews: reviews, status: "Review saved for this session") |> publish()}
+
+      {:error, reason} ->
+        {:noreply, assign(socket, status: reason) |> publish()}
     end
   end
 
@@ -129,40 +134,20 @@ defmodule TaxWeb.WorkbenchLive do
   end
 
   def handle_event("tax", %{"action" => "sample"}, socket) do
-    case socket.assigns.session.card["id"] do
-      "liveview" ->
-        {:message_queue_len, len} = Process.info(self(), :message_queue_len)
+    status =
+      case sample(socket.assigns.session.card["id"], socket.assigns.live_id) do
+        %{} -> "Actual app sample retained"
+        {:error, :observation_unavailable} -> "Sample unavailable; no observation retained"
+        _ -> "No self-sample adapter"
+      end
 
-        Observe.emit(
-          "liveview",
-          socket.assigns.live_id,
-          "reduce",
-          "LiveView handled a sample command",
-          %{mailbox_len: len}
-        )
-
-      "journal" ->
-        sample = safe_read("journal")
-
-        unless sample[:unavailable] do
-          Observe.emit(
-            "journal",
-            socket.assigns.live_id,
-            "read",
-            "Journal metadata sampled before this append",
-            Map.take(sample, [:head, :retained, :evicted])
-          )
-        end
-
-      _ ->
-        :ok
-    end
-
-    {:noreply, assign(socket, mode: "observe") |> refresh() |> publish()}
+    {:noreply, assign(socket, mode: "observe", status: status) |> refresh() |> publish()}
   end
 
-  def handle_event("tax", %{"action" => "refresh"}, socket),
-    do: {:noreply, socket |> refresh() |> publish()}
+  def handle_event("tax", %{"action" => "refresh"}, socket) do
+    socket = refresh(socket)
+    {:reply, view(socket.assigns), socket}
+  end
 
   def handle_event(_, _, socket), do: {:noreply, socket}
 
@@ -172,7 +157,8 @@ defmodule TaxWeb.WorkbenchLive do
     next = refresh(socket)
 
     if next.assigns.observation != socket.assigns.observation or
-         next.assigns.manifest != socket.assigns.manifest do
+         next.assigns.manifest != socket.assigns.manifest or
+         next.assigns.run_observation != socket.assigns.run_observation do
       {:noreply, publish(next)}
     else
       {:noreply, next}
@@ -230,10 +216,16 @@ defmodule TaxWeb.WorkbenchLive do
       )
 
     socket =
-      assign(socket, mode: mode, run: run, manifest: manifest, observation: empty_observation())
+      assign(socket,
+        mode: mode,
+        run: run,
+        manifest: manifest,
+        observation: empty_observation(),
+        run_observation: empty_observation()
+      )
 
     try do
-      task = Task.Supervisor.async_nolink(Tax.TaskSupervisor, fn -> fun.(run) end)
+      task = RunWorker.start(self(), fn -> fun.(run) end)
       deadline = Process.send_after(self(), {:run_timeout, task.ref}, 10_000)
       assign(socket, task: task, deadline: deadline, status: "Experiment running") |> publish()
     rescue
@@ -273,30 +265,55 @@ defmodule TaxWeb.WorkbenchLive do
       manifest: nil,
       status: "Ready",
       check: nil,
-      observation: empty_observation()
+      observation: empty_observation(),
+      run_observation: empty_observation()
     )
   end
 
-  defp refresh(%{assigns: %{mode: "model", manifest: nil}} = socket), do: socket
-
-  defp refresh(%{assigns: %{mode: "model"}} = socket),
-    do: update(socket, :manifest, &Run.note_epoch(&1, Run.epoch()))
-
   defp refresh(socket) do
     a = socket.assigns
+    id = a.session.card["id"]
+    run_observation = if a.run, do: safe_read(id, a.run), else: empty_observation()
 
     observation =
-      if a.mode == "run" and is_nil(a.run) do
-        empty_observation()
-      else
-        safe_read(a.session.card["id"], if(a.mode == "run", do: a.run, else: nil))
+      case a.mode do
+        "model" -> empty_observation()
+        "run" -> run_observation
+        "observe" -> safe_read(id)
       end
 
     assign(socket,
       observation: observation,
-      manifest: Run.note_epoch(a.manifest, observation.epoch)
+      run_observation: run_observation,
+      manifest: Run.note_observation(a.manifest, run_observation, a.run_observation)
     )
   end
+
+  defp sample("liveview", run) do
+    {:message_queue_len, len} = Process.info(self(), :message_queue_len)
+
+    Observe.emit("liveview", run, "reduce", "LiveView handled a sample command", %{
+      mailbox_len: len
+    })
+  end
+
+  defp sample("journal", run) do
+    sample = safe_read("journal")
+
+    if sample[:unavailable] do
+      {:error, :observation_unavailable}
+    else
+      Observe.emit(
+        "journal",
+        run,
+        "read",
+        "Journal metadata sampled before this append",
+        Map.take(sample, [:head, :retained, :evicted])
+      )
+    end
+  end
+
+  defp sample(_, _), do: :unsupported
 
   defp safe_read(id, run \\ nil) do
     Journal.read(id, run)
@@ -315,6 +332,17 @@ defmodule TaxWeb.WorkbenchLive do
       Projection.workbench(
         Catalog.summary(),
         a.session,
-        Map.take(a, [:mode, :run, :task, :status, :observation, :check, :manifest, :reviews])
+        Map.take(a, [
+          :mode,
+          :run,
+          :task,
+          :status,
+          :observation,
+          :run_observation,
+          :live_id,
+          :check,
+          :manifest,
+          :reviews
+        ])
       )
 end

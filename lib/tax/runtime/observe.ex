@@ -21,7 +21,8 @@ defmodule Tax.Runtime.Observe do
   end
 
   def begin_capture,
-    do: Process.put({__MODULE__, :capture}, %{attempted: 0, accepted: 0, dropped: 0})
+    do:
+      Process.put({__MODULE__, :capture}, %{attempted: 0, accepted: 0, dropped: 0, event_ids: []})
 
   def end_capture, do: Process.delete({__MODULE__, :capture})
 
@@ -32,6 +33,8 @@ defmodule Tax.Runtime.Observe do
          true <- valid_options?(opts),
          %{} = event <- append(mechanism, run_id, node, label, fields, opts) do
       count(:accepted)
+      remember(event)
+      :telemetry.execute([:tax, :observation, :accepted], %{count: 1}, event)
       event
     else
       _ ->
@@ -105,6 +108,13 @@ defmodule Tax.Runtime.Observe do
       stats ->
         count(:attempted)
         if stats.attempted < @budget, do: :ok, else: :budget_exhausted
+    end
+  end
+
+  defp remember(event) do
+    if stats = Process.get({__MODULE__, :capture}) do
+      ref = Map.take(event, [:mechanism, :run_id, :event_id])
+      Process.put({__MODULE__, :capture}, %{stats | event_ids: [ref | stats.event_ids]})
     end
   end
 

@@ -25,6 +25,8 @@ defmodule Tax.MixProject do
     ]
   end
 
+  def cli, do: [preferred_envs: [check: :test]]
+
   def application, do: [mod: {Tax.Application, []}, extra_applications: [:logger, :crypto]]
   defp elixirc_paths(:test), do: ["lib", "test/support"]
   defp elixirc_paths(_), do: ["lib"]
@@ -69,7 +71,7 @@ defmodule Tax.MixProject do
       licenses: ["MIT"],
       links: %{"GitHub" => @source},
       files:
-        ~w(lib config priv assets guides docs/design scripts preview mix.exs README.md HANDOFF.md CHANGELOG.md LICENSE .formatter.exs)
+        ~w(lib config priv/catalog priv/static/assets/tax.svg assets guides docs/design scripts preview test experiments mix.exs mix.lock README.md HANDOFF.md CHANGELOG.md LICENSE MANIFEST.json .formatter.exs .gitignore)
     ]
   end
 

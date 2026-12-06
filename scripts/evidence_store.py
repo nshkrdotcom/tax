@@ -16,8 +16,11 @@ REV=re.compile(r'sha256:[a-f0-9]{64}\Z')
 
 
 def validate(bundle):
-    m=bundle['manifest']; o=bundle['observation']; run=m['run_id']
-    if not RUN.fullmatch(run) or not REV.fullmatch(m['revision']) or m['status'] not in {'completed','failed','cancelled'}:
+    if not isinstance(bundle,dict): raise ValueError('Bundle must be an object')
+    m=bundle['manifest']; o=bundle['observation']
+    if not isinstance(m,dict) or not isinstance(o,dict): raise ValueError('Invalid manifest or observation')
+    run=m['run_id']
+    if not isinstance(run,str) or not isinstance(m['revision'],str) or not RUN.fullmatch(run) or not REV.fullmatch(m['revision']) or m['status'] not in {'completed','failed','cancelled'}:
         raise ValueError('Invalid finalized manifest')
     if not isinstance(m['started_at_ms'],int) or not isinstance(m['ended_at_ms'],int):
         raise ValueError('Missing lifecycle timestamps')
@@ -25,11 +28,24 @@ def validate(bundle):
     if not isinstance(events,list) or len(events)>256: raise ValueError('Event budget exceeded')
     ids=set()
     for e in events:
+        if not isinstance(e,dict): raise ValueError('Invalid observation record')
+        if type(e['seq']) is not int or e['seq']<1: raise ValueError('Invalid journal sequence')
         if e['run_id']!=run or e['mechanism']!=m['mechanism'] or e['revision']!=m['revision']:
             raise ValueError('Foreign run, mechanism or revision')
         if e['journal_epoch']!=o['epoch'] or e['event_id']!=f"{e['journal_epoch']}:{e['seq']}" or e['event_id'] in ids:
             raise ValueError('Invalid journal identity')
         ids.add(e['event_id'])
+    # New exports account for all accepted records within the selected scope.
+    # Older exports remain readable; neither format certifies completeness.
+    if m.get('observation_gap') is False:
+        if m['status']!='completed' or o.get('unavailable') or (m.get('start_epoch') is not None and m['start_epoch']!=o['epoch']):
+            raise ValueError('Manifest omits a known observation gap')
+        capture=m.get('capture') or {}
+        if capture.get('dropped',0)>0: raise ValueError('Manifest omits dropped observations')
+        for event in capture.get('event_ids',[]):
+            if event['mechanism']==m['mechanism'] and event['run_id']==run and event['event_id'] not in ids:
+                raise ValueError('Manifest omits lost accepted observations')
+        if any(e.get('missing_parents') for e in events): raise ValueError('Manifest omits missing causal evidence')
     return run
 
 

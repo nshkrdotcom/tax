@@ -6,7 +6,7 @@ from playwright.sync_api import expect,sync_playwright
 ROOT=Path(__file__).resolve().parents[1]
 URL='http://127.0.0.1:4000/mechanisms/admission'
 with tempfile.TemporaryFile() as log:
-    server=subprocess.Popen(['mix','run','--no-halt','scripts/live_fixture.exs'],cwd=ROOT,env={**os.environ,'MIX_ENV':'dev'},stdin=subprocess.PIPE,stdout=log,stderr=log,text=True)
+    server=subprocess.Popen(['mix','run','--no-start','--no-halt','scripts/live_fixture.exs'],cwd=ROOT,env={**os.environ,'MIX_ENV':'dev'},stdin=subprocess.PIPE,stdout=log,stderr=log,text=True)
     def control(word):
         server.stdin.write(word+'\n');server.stdin.flush()
     try:

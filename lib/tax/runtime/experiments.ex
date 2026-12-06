@@ -42,7 +42,7 @@ defmodule Tax.Runtime.Experiments do
   # tax:source task
   def execute("task", run, _) do
     Observe.emit("task", run, "spawn", "Starting supervised local task")
-    task = Task.Supervisor.async_nolink(Tax.TaskSupervisor, fn -> Enum.sum(1..100) end)
+    task = Task.Supervisor.async(Tax.TaskSupervisor, fn -> Enum.sum(1..100) end)
     Observe.emit("task", run, "working", "Task started; caller holds monitor reference")
     result = Task.yield(task, 500) || Task.shutdown(task, :brutal_kill)
 

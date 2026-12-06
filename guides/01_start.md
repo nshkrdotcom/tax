@@ -5,21 +5,21 @@ Tax is a spike for **machinery-oriented comprehension**: a developer should be a
 ## Two ways to evaluate it
 
 1. **Immediate UX evaluation:** open `preview/index.html`. It bundles the production-intended renderer, logo, CSS, catalog and fixture data. It works without an Elixir installation or network access. The top bar says `OFFLINE PREVIEW`. Runtime actions are disabled; illustrative frames and their labels are not results from the BEAM. The preview is intentionally unable to report any passed law.
-2. **Run the skeleton:** install Elixir 1.20+ (within 1.x) and compatible OTP; the recommended development matrix is OTP 28 and Elixir 1.20.5. From the root of this repository:
+2. **Run the local workbench:** install Elixir 1.20+ (within 1.x) and compatible OTP; the recommended development matrix is OTP 28 and Elixir 1.20.5. From the root of this repository:
 
 ```sh
 mix local.hex --force
 mix local.rebar --force
-mix deps.get
-mix format
-python3 scripts/build_catalog.py
-python3 scripts/build_preview.py
-mix assets.setup
-mix assets.build
+mix setup
 iex -S mix phx.server
 ```
 
-Open `http://localhost:4000`. Use a loopback hostname (not a public address). The first run is an acceptance gate: the repository was assembled in an environment without Elixir/OTP, so dependency resolution, compilation and BEAM-side tests have not yet been exercised. Run [the validation sequence](11_validation.md) before accepting it. Commit the resolved `mix.lock` after reviewing dependency advisories. Formatting changes source anchors, hence the regeneration step.
+Open `http://127.0.0.1:4000`. The committed lock and generated catalog, discovery
+index and offline preview are supplied; clean setup does not require editing or
+regenerating them. The baseline was verified locally on OTP 29. Run the current
+[validation sequence](11_validation.md) after source changes. If formatting or
+editing changes anchored code, regenerate all three generated files before
+compiling and running source checks.
 
 ## A deliberate five-minute demonstration
 
@@ -49,8 +49,8 @@ mix tax.run delivery timeout
 mix tax.match lib/tax/runtime/ledger.ex
 ```
 
-CLI commands start their own application VM. They do not automatically connect to the web server's journal. For an existing web VM started with IEx, `Tax.Runtime.Experiments.pulse()` operates the shared lab in that VM. This distinction is intentional: local process names are not global identities.
+CLI commands start their own application VM without opening the HTTP port. They do not automatically connect to the web server's journal. For an existing web VM started with IEx, `Tax.Runtime.Experiments.pulse()` operates the shared lab in that VM. This distinction is intentional: local process names are not global identities.
 
 ## What to review first
 
-Start with [experience](02_experience.md), then [architecture](03_architecture.md) and [machinery contract](04_machinery_contract.md). The runtime machines in `docs/design/02_runtime_machines.md` are the implementation reference. The [catalog](10_catalog.md) enumerates every supported card and explicitly distinguishes executable models, real adapters and walkthroughs. The [validation guide](11_validation.md) lists gates that remain unexecuted.
+Start with [experience](02_experience.md), then [architecture](03_architecture.md) and [machinery contract](04_machinery_contract.md). The runtime machines in `docs/design/02_runtime_machines.md` are the implementation reference. The [catalog](10_catalog.md) enumerates every supported card and explicitly distinguishes executable models, real adapters and walkthroughs. The [validation guide](11_validation.md) lists the repeatable local gates.

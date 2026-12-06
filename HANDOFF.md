@@ -1,401 +1,259 @@
-# Maintainer handoff — Tax workbench continuation
+# Tax local application closeout — maintainer handoff
 
-## 1. State of your committed working tree; first commands
+## Start from your committed tree
 
-You have applied and committed the contents of `tax.zip` on top of the verified
-local baseline `05d8f51509898f027108a8d3eb66a96b26ff133c`. Your new commit is a
-continuation, not a fresh spike or a replacement implementation. The new commit
-SHA is yours; the archive does not contain Git metadata or fabricate a commit.
-The source snapshot supplied for this work included that exact commit and a clean
-working tree. The resolved `mix.lock` is byte-for-byte unchanged (SHA-256
-`25c617484b066dff195d60fad9c3149434c168448c8958b27311bed28d48fee4`). No new Hex
-runtime dependencies are needed for the delivered code. The original law modules
-and original test files are preserved; six focused ExUnit regressions are added.
+You have already applied and committed `tax.zip` on top of the supplied clean
+baseline `8a3cc32c8f3e33aff49eece19581fcc318c617bc`. Your commit SHA is yours.
+Do not reapply the archive, start a new feature round, or use CI for this
+acceptance. Finish the local gates below, debug actual failures, and amend or
+commit the local fixes and regenerated artifacts as needed.
 
-Start here **from the committed working tree**, not by reapplying the archive.
-Run these before declaring the continuation verified. Use Elixir 1.20.5 and OTP
-28 for CI parity; repeat on OTP 29 for local parity. Do not skip formatting just
-because the catalog is currently exact: formatting changes source hashes.
+The incoming checkpoint reports 23 ExUnit checks, strict Credo, Dialyzer,
+ExDoc, and two real Chromium smoke scripts passed on Elixir 1.20.5 / OTP 29.
+Those results apply to the baseline, not this updated tree. The earlier
+05d8f51 continuation's original handoff and design history are available in
+Git; current instructions here supersede its first-run claims.
+
+The closeout environment had Python, Node, Chromium and Playwright, but no
+Elixir, Erlang or Mix. This means the formatter, compilation, BEAM tests,
+Credo, Dialyzer, ExDoc, actual asset bundling, real CLI and real Phoenix gates
+**were not run**. The Elixir edits were manually laid out; a real formatter
+may change them. Do not treat the browser content fallback as a live result.
+No dependency was added or resolved, no law was changed, and no CI was added
+or run. The existing tracked workflow file is retained byte-for-byte solely
+because this is a complete source snapshot.
+
+## First local commands
+
+From the committed tree, verify the inventory before changing source:
 
 ```sh
 git status --short
 git log -2 --oneline
 elixir --version
+python3 scripts/check_source.py
 mix local.hex --force
 mix local.rebar --force
+mix setup
 MIX_ENV=test mix deps.get
 git diff --exit-code -- mix.lock
 python3 -m pip install -r scripts/requirements-dev.txt
-MIX_ENV=test mix format
+python3 -m playwright install chromium
+mix format --check-formatted
+```
+
+Expected: clean tree; your commit followed by the baseline; Elixir 1.20.5 /
+OTP 29 (OTP 28 also compatible); exact source inventory; dev assets built;
+test deps resolved without lock drift. If the formatter reports changes, run
+`mix format` first and then regenerate exact line anchors and source index:
+
+```sh
+mix format
 python3 scripts/build_catalog.py
 python3 scripts/discovery.py --output priv/catalog/discovery.json
 python3 scripts/build_preview.py
 python3 scripts/verify_catalog.py
 python3 scripts/check_discovery.py
-MIX_ENV=test mix format --check-formatted
-MIX_ENV=test mix compile --warnings-as-errors
-MIX_ENV=test mix test
-MIX_ENV=test mix credo --strict
-MIX_ENV=test mix dialyzer
-MIX_ENV=test mix assets.build
 ```
 
-Expected: clean initial tree; unchanged real lock; zero warnings; all original
-17 checks and the 6 new ExUnit cases pass; format/Credo/Dialyzer green. **These
-are expected outcomes, not observed results.** Elixir, Erlang and Mix were not
-installed in the implementation environment, so no real formatter or BEAM gate
-ran on the continuation. Formatting will likely change the newly authored Elixir
-files; regenerate all three derived artifacts afterward. Inspect actual findings,
-fix them rather than weakening tests, then commit the formatting/fixes and the
-regenerated artifacts. If Hex resolves differently, review the real lock diff;
-do not blindly replace it. The original local baseline previously passed these
-gates (see checkpoint). That does not certify the new code.
+Expected: 14 mechanisms, 19 scenarios, 17 laws, 30 exact anchors, valid schema
+and lexical source references. Run the commands even if no formatter change
+was needed; generators should be deterministic. Do not hand-edit generated
+records. Use `git diff` to review changes. Regenerate the source inventory
+with `python3 scripts/check_source.py --write` after your changes and commits.
 
-For dev assets/docs and real browser gates, after the above passes:
+Run individual BEAM gates first so failures are attributable:
 
 ```sh
-MIX_ENV=dev mix deps.get
-MIX_ENV=dev mix assets.setup
-MIX_ENV=dev mix assets.build
-MIX_ENV=dev mix docs
-python3 -m playwright install chromium
-MIX_ENV=dev mix phx.server
+mix format --check-formatted
+mix compile --warnings-as-errors
+MIX_ENV=test mix compile --warnings-as-errors
+mix test test/tax_web/workbench_lifecycle_test.exs --trace
+mix test test/tax/application_acceptance_test.exs --trace
+mix test test/tax_web/workbench_live_test.exs --trace
+mix test
+MIX_ENV=test mix credo --strict
+MIX_ENV=test mix dialyzer
+mix check
+mix docs --warnings-as-errors
+mix assets.build
 ```
 
-In a separate terminal (or set `TAX_CHROMIUM=/path/to/chromium` if installed):
+Expected: zero failures/warnings, `mix check` uses test environment without
+setting it explicitly, ExDoc builds in dev, assets app.js/app.css present.
+The explicit test environment for Dialyzer and Credo matches the test graph;
+if `MIX_ENV` is already exported as dev, unset it before testing default alias
+selection. Never change the lock just to get a passing result. Run the pure
+catalog/evidence/offline gates:
+
+```sh
+python3 scripts/verify_catalog.py
+python3 scripts/check_discovery.py
+python3 scripts/check_evidence.py
+node --check assets/js/workbench.mjs
+node --input-type=module --check < assets/js/app.js
+python3 scripts/check_preview.py
+python3 scripts/check_workbench.py
+python3 scripts/check_cli.py
+```
+
+Expected: valid references, archive negative tests, no module syntax errors,
+14-card shared renderer smoke, direct `file://` preview success, and real Mix
+CLI boundary/export tests. Set `TAX_CHROMIUM` to the installed Chromium path
+when needed. Only if local policy blocks `file://`, the explicit
+`TAX_PREVIEW_CONTENT=1` fallback exercises content (not direct file loading).
+
+Start `mix phx.server` in one terminal, then in a separate terminal:
 
 ```sh
 python3 scripts/check_live.py
 ```
 
-Stop the dev server first, then execute the dedicated local-only restart gate:
+Expected: real Phoenix endpoint, assets, all routes/cards, actual state and
+lenses, seven adapters, two clients, self-samples, inputs, discovery, keyboard
+and reconnect. Stop the server with Ctrl+C before the next tests; port 4000
+must be free. These scripts start/stop their own real dev server:
 
 ```sh
 python3 scripts/check_live_restart.py
-MIX_ENV=test mix run scripts/peer_fixture.exs
+python3 scripts/check_live_lifecycle.py
 ```
 
-The restart script launches its own dev endpoint on 127.0.0.1:4000 and drives
-journal STOP/START through local stdin only. Port 4000 must be free. No fault
-control was added to the web endpoint. If the original live check fails, run it
-in isolation first; do not assume the new harness is an independent oracle for
-all LiveView behavior. The peer fixture is opt-in and unverified on BEAM.
+Expected: both pass; the latter synchronizes on an actual accepted event
+barrier and checks worker children, not on a production sleep or synthetic
+browser state. Logs are dumped on failure. Use the following matrix to
+isolate any actual failure; all commands run from repository root.
 
-## 2. Baseline and scope
+## Lifecycle acceptance matrix
 
-The supplied `00010_tax-docset/00_checkpoint.md` supersedes the initial design
-bundle's historical "no lockfile / no BEAM" notes. It confirms successful CI at
-`7d8979c` (1.20.5/OTP 28), local quality gates on OTP 29, 17 ExUnit checks,
-seven actual adapters, two shared observation sessions, sample and reconnect
-smoke, and original offline smoke. The exact Git baseline contains those fixes
-including `f01c3c3`. No checkout of a different public revision was substituted.
-The original catalog still has 14 mechanisms, 19 scenarios, 17 law records and
-30 exact anchors. The current implementation is a broad continuation with
-vertical slices and feasibility prototypes, **not a claim that every backlog
-acceptance gate is closed**.
+**Status vocabulary:** verified = executed here with passing result;
+implemented with verification pending = code and runnable checks delivered,
+but BEAM/real browser or manual gate not executed here; open = acceptance
+requires a named manual/environment check. No live case is marked verified
+on the strength of a preview.
 
-Status terminology: **I** = implemented slice; **P** = partial/prototype;
-**V** = actually verified in this environment; **B** = BEAM/live gate blocked;
-**O** = open acceptance work. Historical pass means baseline only.
-
-## 3. Ticket-by-ticket implementation and validation matrix
-
-| Ticket | Delivered implementation | Validation and remaining acceptance |
+| Case and status | Code and test | What ran here; first host command and expected result |
 |---|---|---|
-| T-001 | Preserved real resolution and original Mix constraints. | Historical pass; B: deps.get, warnings-as-errors on 28/29. |
-| T-002 | Content-addressed catalog/index and preview regenerated; exact hash/range and schema validator. | V: 30 anchors, 14 IDs, full JSON Schema, deterministic builders. B: real formatter; regenerate after it. |
-| T-003 | All original tests and laws retained, added six focused regressions. | Original 17 historical pass. B: new and full ExUnit. |
-| T-004 | Same LiveView + renderer, typed projections and task refs. | V: offline renderer. B: real mount, assets and socket protocol. |
-| T-005 | Original configured quality gates and docs retained, updated continuation docs. | B: strict Credo, Dialyzer, ExDoc; resolve actual findings. |
-| T-006 | Preserve shared heartbeat/run separation, scoped manifests. | Historical live pass; B: two clients/all adapters rerun. |
-| T-007 | I: async_nolink task ref, cancellation/deadline, epoch-qualified pinned cursor, unavailable state, reconnect waits for fresh payload, gap latch. | V: synthetic pin eviction/replacement, unavailable, reconnect. B: actual restart harness + ExUnit. O: disconnect while task active, task saturation/cancel/late-result races, repeated real reconnect. |
-| T-008 | I: mobile responsive/relative typography, focus, keyboard graph, long label fit, reduced-motion autoplay disabled. | V: 14 cards at 390px and 200% text, keyboard, reduced motion, graph/sequence/quorum. B: actual browser, manual screen reader/focus visibility, long-label and high zoom audit. |
-| T-101 | I: Raft/Paxos quorum matrix over model state, threshold, role/member inspector independent of cursor. | V: both preview matrices and member selection. B: actual model state and all quorum transitions. |
-| T-102 | I: generic typed lane sequence, explicit parent IDs and missing parents; declared graph not inferred cause. | V: sequence renderer all cards. B: real correlation and cross-epoch rejection; O: richer separate actor lanes and explicit cross-run evidence protocol. |
-| T-103 | I: card lenses, lanes, optional quorum schema, cross-reference validation. | V: JSON Schema and exact refs, one card multiple views. O: formal version negotiation and richer compound node/role primitive schemas. |
-| T-104 | I: finite capacity 1–4, 1–16 actions, keys A–D; strict server validation; shared model/runtime input via UI and CLI. | B: ExUnit + real UI; O: configurable member/schedule inputs for distributed models. |
-| T-105 | I: separate owner snapshot after each command reply, expected vs sampled fields, mismatch/unknown distinct; admission, GenServer, delivery. | B: actual probes and mutant tests; V: UI projection only. O: independent comparisons on other adapters and independent transition implementation. |
-| T-106 | I: run ID, revision, descriptor version, inputs, start/end, status, cancellation, captures and gap. Browser/CLI export. | V: synthetic rendering/archive. B: task result/cancel/timeout ownership; O: durable run ownership across LiveView replacement, event completeness and gap accounting under load. |
-| T-107 | I: expanded existing live browser script for 14 cards/7 adapters, lenses, custom input/probe, mobile/reconnect; separate restart harness. | B: run both scripts on actual endpoint. V: original and expanded offline smokes. O: real review, negative inputs, concurrent cancellation coverage. |
-| T-201 | I: trusted bounded `lib/**/*.ex` snapshot, stable file/module/function IDs, exact line evidence and content revision. | V: exact references and file SHA. P: lexical definition-head range, not full AST body; no dynamic indexing or arbitrary paths in web UI. |
-| T-202 | P: shared versioned rule registry, lexical aliases/behavior/callback/call facts, literal children-list candidate relation; original AST matcher remains. | V: held-out facts and source excerpts; O: AST-backed scope resolution, full supervision graph, contradiction rules and call-site disambiguation. |
-| T-203 | I: Discovery inspector shows evidence, missing/contradictions/unresolved, accept/refine/reject bound to revision; no automatic promotion. | V: offline navigation. B: live review validation. P: session-local only; contradictions currently empty, explicitly not proof of absence. |
-| T-204 | P: mechanism to exact bundled source, source anchor to candidate, candidate evidence to source snippets. | V: source/discovery navigation. O: first-class arbitrary indexed symbol browser, multiple matches for source and exact candidate anchor backlinks. |
-| T-205 | P: separate synthetic project with known positives, decoys, dynamic miss and labels. | V: 4 TP/2 FP/1 FN, precision 66.7%, recall 80%, 6 candidates/10 facts reviewed; no human review time. O: real held-out project independently labeled; report timing and error taxonomy. |
-| T-206 | I: revision includes rule content, file SHA and catalog revision; previous snapshot impact reports changed paths and conservatively invalidates all affected review context. | V: edited fixture invalidates reviews. B: runtime stale review refusal. O: actual incremental indexing and finer dependency impact; current build is full bounded scan. |
-| T-301 | I: source hash/anchor, catalog and instrumentation version, stable logical instance, owner/observer incarnation, field and parent bounds. | B: actual stamped events; P: common safe field allowlist, not per-mechanism typed schemas; some adapters label adapter observer not owner, no arbitrary tracing. |
-| T-302 | P: opt-in local token-scoped read seam, constant-time hash compare, 64-event read and capture budgets, explicit omission and drops. | B: runtime auth/budget tests; O: real remote authenticated transport, per-source rate limits, opt-in stream, explicit end-to-end loss under load. No remote endpoint added. |
-| T-303 | P: generated ExTLA 0.6.0 safe/mutant modules and same atomic action Python exploration. | V: 12 safe reachable states, 16 transitions; two-start capacity counterexample. B: actual ExTLA compilation/check in separate scratch project; no new Tax lock entry. |
-| T-304 | I/P: harness commands then independent owner calls; controlled `:sys.replace_state` seed mutants for capacity and duplicate identity; original laws locked. | B: six new ExUnit cases. O: harness-controlled interleavings, delivery mutant, replayable fault trace and ExTLA refinement conformance. |
-| T-305 | I/P: explicit export + opt-in local JSON archive, no-overwrite atomic link, digest, byte/run quotas, read/list/delete/prune. | V: reopen, integrity, cross-run rejection, immutable write, deletion. O: automated service integration, crash consistency including directory fsync/concurrent writers, durable review store and source snapshot retention. |
-| T-306 | P: fixed opt-in two local `:peer` nodes, independent real ledgers and survivor probe after stopping one; documented fault world. | B: peer script unrun on OTP. O: structured causal replay artifact, schedules/fault sets and multi-owner real coordination. No real consensus claim. |
-| T-307 | P: local declared canonical fixture with roles/templates/bindings, stable instances, atomic groups, same graph/sequence projection concepts. | V: identity and group preservation, invalid reference rejection. O: upstream Foundry schema/API contract and actual workbench card import, source/refinement binding. No upstream service contacted. |
+| Disconnect/reconnect — implemented with verification pending | `lib/tax_web/live/workbench_live.ex` (`refresh` reply, session ID), `lib/tax/runtime/run_worker.ex` (owner/worker monitors), `assets/js/app.js` and `workbench.mjs` (freshness), `scripts/check_live_lifecycle.py` reconnect/remount; `test/tax_web/workbench_lifecycle_test.exs` abrupt owner death | Synthetic renderer reconnect freshness and disabling passed in `check_workbench.py`; real gate unrun. `mix test test/tax_web/workbench_lifecycle_test.exs --trace` then `python3 scripts/check_live_lifecycle.py` (port free). While held, socket close disables action controls; a surviving hook waits for actual refresh reply (script holds it if sent) and reconciles run ID/status; remount has no inherited manifest. Explicit reload of another held run, bounded old worker/linked child cleanup, new run completes. |
+| Cancel — implemented with verification pending | `WorkbenchLive.cancel_work`, ref-matched `handle_info`, `RunWorker`, `Run.finish`; `workbench_lifecycle_test.exs` cancel/late result/DOWN/deadline; `check_live_lifecycle.py` cancel/export | No BEAM/live execution. `mix test test/tax_web/workbench_lifecycle_test.exs --trace`; then real lifecycle script. Held worker dies, terminal `cancelled` exactly once, no active slot, gap true; late messages do not mutate terminal or newer run. Export retains partial event and no rollback claim. |
+| Timeout — implemented with verification pending | `WorkbenchLive.handle_info({:run_timeout, ref}, ...)`, timer cancellation, `RunWorker`; same unit test deadline-before-result/result-before-deadline; live lifecycle held 10 seconds | No BEAM/live execution. `mix test test/tax_web/workbench_lifecycle_test.exs --trace`; then real lifecycle script. Deadline failure once, worker/children zero, released busy slot, next run completes. Real deadline remains 10s; unit ordering injects only ref-qualified messages. |
+| Journal restart — implemented with verification pending | `runtime/{journal,observe,run}.ex`, `WorkbenchLive.refresh`, `workbench.mjs` epoch pin and manifest; `check_live_restart.py` and active restart in `check_live_lifecycle.py`; `workbench_extension_test.exs` unavailable/replaced epoch | Synthetic epoch/unavailable/pin checks passed; real BEAM unrun. `mix test test/tax/workbench_extension_test.exs --trace`; then `python3 scripts/check_live_restart.py` and `python3 scripts/check_live_lifecycle.py`. Stop real supervised journal mid-run after pin; show unavailable, new epoch, old pin missing, gap latched, missing-parent warning, eventual completed command distinct from incomplete observations. |
+| Navigation/stale result — implemented with verification pending | `WorkbenchLive.choose_session`, task refs/timers, projection session ID; `workbench_lifecycle_test.exs` scenario replacement and stale messages; `check_live_lifecycle.py` scenario/card while held | Offline navigation passed; active real test unrun. `mix test test/tax_web/workbench_lifecycle_test.exs --trace`; then lifecycle script. Old task cleanup and no manifest in new selection; old ref cannot change the new session or new run. |
 
-## 4. Architecture and behavior
+## Application acceptance matrix
 
-The core design remains one local Mix application with a functional model core,
-a minimal OTP ownership shell and one shared machinery contract. Do not fork
-semantic implementations for different lenses or promote observations to model
-truth. Existing `Admission`, `Delivery`, `Fence`, `Raft`, `Paxos`, `TwoPhase`
-laws are unchanged. Graphs retain their declared structure; sequences use
-explicit parent IDs, and quorum tables read member maps at the cursor. The
-preview is a curated illustration, never an Elixir evaluator. An observer
-sample is local evidence and a comparison is derived, not a general proof.
+| Workflow and status | Code and test | What ran here; first host command and expected result |
+|---|---|---|
+| Clean local start — implemented with verification pending | `mix.exs` setup and `cli/0` preferred test env, `config/dev.exs` explicit server startup, endpoint/layout, `README.md`, `guides/01_start.md`; `check_live.py` asset requests and rendered logo | Lock matched baseline byte-for-byte; no BEAM. `mix setup` then `MIX_ENV=test mix deps.get`, `mix check`, `mix phx.server`, `python3 scripts/check_live.py`. JS/CSS/logo served on loopback; normal CLI does not bind HTTP port; no npm/database. |
+| Explore and model — implemented with verification pending | Existing `core/{model,session,explorer,projection}.ex`, renderer lenses and inspector, catalog; `core_test.exs`, `catalog_test.exs`, `workbench_live_test.exs` clamps, `check_live.py` all 14 direct/nav routes, source, law, model check, actual sequence/quorum | Catalog verified and 14-card offline checks passed; actual model/lens and route gate unrun. `mix test test/tax/core_test.exs test/tax/catalog_test.exs test/tax_web/workbench_live_test.exs --trace`; then live smoke. 14 cards accessible via route and nav; seek 0..last; inspector independent; law values not inferred; admission bounded pass; quorum state/member selection from actual model. |
+| Custom input — implemented with verification pending | `core/inputs.ex`, `Session.configure`, `WorkbenchLive.configure`, `tax.run.ex`, finite editor (invalid draft warning); `application_acceptance_test.exs`, `workbench_extension_test.exs`, `workbench_live_test.exs`, `check_cli.py`, `check_live.py` | Python/JS syntax only; no real inputs. `mix test test/tax/application_acceptance_test.exs test/tax/workbench_extension_test.exs test/tax_web/workbench_live_test.exs --trace`; then `python3 scripts/check_cli.py`, live smoke. Capacity 1 and 4, actions 1 and 16 accepted; out-of-range, empty, 17, invalid key/op/extra rejected; accepted session unchanged. UI and CLI export same normalized manifest actions and probe counts. |
+| Real runs — implemented with verification pending | `runtime/{experiments,run,run_worker,ledger,delivery}.ex`, LiveView lifecycle, `tax.run.ex`; `runtime_test.exs`, `workbench_extension_test.exs`, `application_acceptance_test.exs`, `check_live.py`, lifecycle saturation | No BEAM. `mix test test/tax/runtime_test.exs test/tax/workbench_extension_test.exs test/tax/application_acceptance_test.exs --trace`; then live smoke and lifecycle script. All seven succeed normally with scoped IDs; admission/genserver/delivery independently query owners at barriers, deliberate mismatch and missing evidence distinct. Other adapters' actual calculation, child identity, registry lookup and subscriber receive are scoped local predicates, not universal conformance. Saturate 16 task slots, see one capacity failure, drain and rerun. |
+| Observe and inspect — implemented with verification pending | `runtime/{journal,observe,run}.ex`, `WorkbenchLive.sample/refresh`, projection and renderer pin/follow; runtime and extension tests, `application_acceptance_test.exs` captured-ID eviction, `check_live.py`, lifecycle and restart scripts | Offline synthetic pin/epoch/eviction/connection and warning checks passed. `mix test test/tax/runtime_test.exs test/tax/workbench_extension_test.exs test/tax/application_acceptance_test.exs --trace`; then live smoke and lifecycle. Two sessions share heartbeat, mailbox and journal self-samples are actual; explicit causal refs/missing parents and no substitution. Epoch loss and same-epoch eviction latch manifest gap even in model mode. |
+| Export and reopen — implemented with verification pending | `Run.note_observation`, `Projection.run_observation`, `workbench.mjs` export, `tax.run.ex`, `scripts/evidence_store.py`, `check_evidence.py`, `check_cli.py`, `check_live.py`, `check_live_lifecycle.py` | Archive pure checks passed: exact reopen, duplicate, foreign run, corrupt digest, false no-gap rejection, cancelled/lost export shapes. Real CLI/download unrun. `python3 scripts/check_cli.py`; then live smoke and lifecycle. Export from model or run mode is scoped to manifest; cancellation/deadline/loss archive imports and reopens original IDs and evidence, no completeness claim; duplicate output rejected without overwrite, corrupt input rejected, failed CLI returns nonzero. |
+| Discovery shipped scope — implemented with verification pending | `knowledge/discovery.ex`, compiled `priv/catalog/discovery.json`, renderer source/candidate/review, `WorkbenchLive.review`; `check_discovery.py`, `application_acceptance_test.exs`, `workbench_live_test.exs`, `check_live.py` | Generated index/reference/invalidation verifier passed; lexical synthetic benchmark 4 TP / 2 FP / 1 FN, 66.7% precision and 80% recall; not production accuracy. `mix test test/tax/application_acceptance_test.exs test/tax_web/workbench_live_test.exs --trace`; then live smoke. Exact excerpts, lexical labels, decisions accepted/refined/rejected, refinement requires note, obsolete revision rejected, fresh session has no review. No semantic promotion. |
+| Offline parity — implemented with verification pending | `scripts/build_preview.py`, shared `workbench.mjs`, `app.css`, `preview/index.html`, `check_preview.py`, `check_workbench.py` | Both Chromium content tests passed (including 390 px/200%, keyboard, reduced motion, fixture pin/eviction/restart/freshness). Direct `file://` attempt blocked by administrator policy, not app error; direct-file gate open. `python3 scripts/check_workbench.py` without fallback on host. Expected actual file loads self-contained, labels `OFFLINE PREVIEW`, runtime actions disabled; same renderer behavior and no BEAM claims. |
+| Documentation and packaging — implemented with verification pending | `README.md`, `guides/{01_start,05_evidence,09_operations,11_validation}.md`, `CHANGELOG.md`, `mix.exs` package inventory, `scripts/check_source.py`, `MANIFEST.json`; archive/extraction verification | Local archive CRC, extracted inventory and byte equality verified; lock unchanged, generated sources refreshed. ExDoc unrun. `python3 scripts/check_source.py` then `mix docs --warnings-as-errors`. Expected all source/docs/tests/dotfiles including lock present, no deps/build/git/local evidence; links and ExDoc clean. Reformat and regenerate if host checks change any anchored code. |
 
-### Runtime and UI paths
+## Accessibility acceptance
 
-- `lib/tax/core/inputs.ex`, `session.ex`, `model.ex`, `comparison.ex` — bounded
-  user input, same reducer, stable scenario-local frame IDs, exact sampled
-  fields (strict equality), unknown if evidence is incomplete. Frame IDs are
-  scoped by mechanism/scenario/inputs and are not globally unique event IDs.
-- `lib/tax/runtime/run.ex` — shared run workflow used by UI and CLI. Admission
-  and GenServer use an isolated real ledger; Delivery uses actual gen_statem.
-  Each command returns before a separate owner probe; command state is not the
-  comparison oracle. The reducer used by the shell is still the same core, so
-  this proves scoped boundary behavior only, not independent semantics.
-- `lib/tax_web/live/workbench_live.ex` — one task per connected session, monitored
-  through `Task.Supervisor.async_nolink`, ref-scoped result and DOWN, cancel,
-  10-second deadline with timer cleanup, supervisor max_children 16. Changing
-  card/scenario cancels and discards previous session manifest; export before
-  navigation. Brief disconnect can reconnect to the same LiveView; a new mount
-  starts fresh. An abrupt LiveView death may leave a bounded fixture worker
-  alive until its own bounded calls finish; `terminate` is best-effort, not
-  durable ownership. Task cancellation does not prove effects were rolled back.
-- `lib/tax/runtime/observe.ex`, `journal.ex`, `local_observation.ex` — runtime
-  instrumentation version and source hashes, logical and opaque boot-scoped
-  incarnations. Causal parent refs must be explicitly supplied, retained in
-  the same run/mechanism; missing references remain separate. Arrival order and
-  timestamps are not proof of causality. 256 retained global samples; 64 per
-  captured run, accepted/dropped counts, bounded fields and refs. Heartbeat is
-  a fixed trusted local periodic sample outside run capture. Local token seam
-  is disabled by default; no remote RPC/trace surface or arbitrary PIDs exposed.
-- `assets/js/workbench.mjs`, `assets/css/app.css`, `assets/js/app.js` — one DOM/SVG
-  renderer; three lenses; source and member inspection independent of cursor;
-  no silent pinned-event replacement. Epoch-qualified event identity survives
-  poll; if evicted/unavailable, cursor shows no active frame until explicit
-  follow/selection. Fresh payload required after reconnect. Preserve input
-  draft/focus where possible. `prefers-reduced-motion` disables autoplay.
-- `lib/mix/tasks/tax.run.ex` — same bounded input/run path; optional terminal
-  `--output NEW_FILE` writes a JSON bundle without overwriting. `mix tax.match`
-  remains the AST extractor entry point; no user-selected module evaluation.
-
-### Discovery and assurance paths
-
-- `scripts/discovery.py`, `priv/catalog/rules.json`, `priv/catalog/discovery.json`,
-  `lib/tax/knowledge/{matcher,discovery}.ex` — developer-generated trusted index
-  and rules, compiled read-only; exact full-line snippets for lexical matches,
-  revision and IDs. The rule score is structural matching, not confidence in a
-  law. No dynamic dispatch or semantic ownership claim. Basic aliases are
-  restricted to unique literal module-level aliases; grouped/scoped/repeated
-  aliases, macro expansion, sigils, nested/dynamic syntax may be unresolved or
-  misclassified. Literal children-list evidence is a candidate, not proof of a
-  running supervision relationship. Review decisions are bounded and session
-  local, not persisted, and never modify the canonical catalog.
-- `scripts/formal_probe.py`, `experiments/formal/` — atomic groups over one
-  permit and two delivery phases, no network or liveness guarantee. Model
-  exploration and mutant are generated from same declarative actions. The
-  Python checker is not ExTLA. Separate scratch Mix project for pinned
-  ExTLA 0.6.0; no speculative dependency or fake lockfile.
-- `scripts/evidence_store.py` — explicit operator-owned archive outside BEAM,
-  no server database/persistence service. Maximum 100 bundles, 512 KiB per
-  file, 256 events, immutable path per run; digest detects accidental damage,
-  not adversarial tampering. Prune only with `--apply`. Keep matching source
-  snapshot separately; source revision/hash is pinned, bytes not all archived.
-- `scripts/peer_fixture.exs` — finite local standard_io peers, code path from
-  trusted VM, bounded startup/calls. Stop one node; survivor retains local
-  state. No network cluster, consensus or clock replay. OTP API assumptions
-  must be confirmed on OTP 28/29.
-- `scripts/foundry_projection.py`, `experiments/foundry/` — proposal for an
-  adapter seam, canonical input supplies declared roles and atomic groups;
-  Tax only projects. This is not a full integrated card or validated upstream
-  Foundry model. No semantic authority transferred from Foundry to Tax.
-
-## 5. Exact reproducible workflows
-
-### Offline and code-generation gates
-
-```sh
-python3 scripts/build_catalog.py
-python3 scripts/discovery.py --output priv/catalog/discovery.json
-python3 scripts/build_preview.py
-python3 scripts/verify_catalog.py
-python3 scripts/check_discovery.py
-python3 scripts/check_evidence.py
-python3 scripts/formal_probe.py
-python3 scripts/foundry_projection.py
-node --check assets/js/workbench.mjs
-node --input-type=module --check < assets/js/app.js
-TAX_CHROMIUM=/usr/bin/chromium python3 scripts/check_preview.py
-TAX_CHROMIUM=/usr/bin/chromium python3 scripts/check_workbench.py
-```
-
-Use your local Chromium path or omit the environment variable for Playwright's
-installed browser. Expected: 14 IDs, 19 scenarios, 17 laws, 30 exact anchors;
-35 source files and 9 discovery candidates before formatter changes, exact
-file/symbol/fact refs; original and expanded offline smoke both pass. The new
-smoke uses controlled synthetic events for cursor/loss/reconnect checks and
-must not be reported as a real BEAM integration test. `git diff` generated
-files after each rebuild: unchanged source/rules should produce byte-identical
-output. On stale anchor, regenerate after formatting; never edit excerpts
-manually or bypass the verifier.
-
-### Live vertical slices
-
-On the dev endpoint select admission, expand Finite simulation inputs, enter
-capacity 1 and `acquire A`, `acquire B`, `release A` on separate lines. Apply;
-step model and see rejection of B. Run: expect 4 independent comparisons
-including initial state, all match, and terminal completed manifest. Try
-capacity 0, key Z or a seventeenth action: reject without changing the accepted
-configuration. Open a second tab in Observe mode and confirm shared heartbeat
-and run mode filters. Select delivery timeout, check no extra attempt is inferred
-from unknown outcome. Switch to Raft/Paxos quorum and inspect a member without
-moving the cursor. Sequence rows show explicit parent refs only; the graph's
-structural edges are not observed causal links. In Discovery inspect evidence,
-reject/refine a candidate, and verify that no law/status silently changes.
-
-For CLI and archive:
-
-```sh
-MIX_ENV=test mix tax.run admission --inputs experiments/admission_inputs.json --output /tmp/tax-run.json
-python3 scripts/evidence_store.py --store evidence-local import /tmp/tax-run.json
-python3 scripts/evidence_store.py --store evidence-local list
-# Use the listed run ID in place of RUN_ID:
-python3 scripts/evidence_store.py --store evidence-local get RUN_ID
-python3 scripts/evidence_store.py --store evidence-local prune --older-than-days 30
-python3 scripts/evidence_store.py --store evidence-local delete RUN_ID
-```
-
-Expected: fresh file, finalized manifest, 5 comparisons (initial plus four
-commands), correlated retained events, immutable archive read across separate
-Python processes; duplicate import rejected. Remove or rename the output file
-before rerunning. Browser Export run is another input to the same archive;
-export captures the current retained window only. A lost sample is not filled
-in from modeled state. Archive's digest is not a signature. Never commit
-exported evidence, secrets, or local archives.
-
-For source invalidation, save the current discovery file to `/tmp/old-index.json`,
-edit a trusted source, rebuild catalog, then run:
-
-```sh
-python3 scripts/discovery.py --previous /tmp/old-index.json --output priv/catalog/discovery.json
-python3 scripts/build_preview.py
-python3 scripts/check_discovery.py
-```
-
-Expected: changed path list and conservative stale candidate IDs. A catalog
-revision change also invalidates reviews. Recompile to load new embedded index.
-Review of an obsolete revision is rejected. Revert the test source change and
-regenerate if this was only a diagnostic exercise.
-
-### Feasibility gates
-
-The finite composition's Python exhaustive result is 12 reachable states and 16
-transitions, no violated invariant. Guard-removal mutant reaches both permits
-held after `start_a`, `start_b` (shortest trace length two). In a separate scratch
-Mix project, add `{:extla, "== 0.6.0"}` to deps, copy
-`experiments/formal/spec.ex` into `lib`, then run `mix deps.get`,
-`mix extla.check TaxFormal.Safe`, `mix extla.check TaxFormal.Mutant`. Expect
-safe finite result and mutant capacity violation. Actual ExTLA API, type/guard
-support and unchanged-variable action semantics are pending confirmation. Do
-not add the scratch project's lock to Tax. Reference: package's versioned
-README at https://hex.pm/packages/extla/0.6.0/files (not the older GitHub DSL).
-
-`MIX_ENV=test mix run scripts/peer_fixture.exs` should report two separate local
-owner probes and the survivor unchanged after A stops. `:peer.start_link` with
-`connection: :standard_io`, wait_boot and `:peer.call/5` is based on OTP API
-reference https://www.erlang.org/doc/apps/stdlib/peer.html; verify on both
-releases, including code-path propagation, Elixir application startup and exit
-cleanup. It uses no arbitrary remote inputs. The adapter seam's test is
-`python3 scripts/foundry_projection.py`; it rejects dangling refs and preserves
-atomic groups and role bindings, but requires real Foundry contract review.
-
-## 6. Actual execution ledger (this continuation)
-
-Environment: Python 3.13.5, Node v22.16.0, Chromium 144.0.7559.96, Playwright
-1.57.0, jsonschema 4.26.0. No Elixir, Erlang, Mix or real Elixir formatter.
-
-| Check actually executed | Result |
+| Case and status | Code/test and first host step; expected |
 |---|---|
-| Source archive baseline `git rev-parse HEAD`, initial status | Exact 05d8f51 full SHA; clean. |
-| Baseline and updated `verify_catalog.py` | Pass; 14 IDs, all references, 30 exact source hashes/excerpts, full schema validation. |
-| `build_catalog.py`, `discovery.py`, `build_preview.py` | Pass; 14/19/17, revisioned source index, standalone preview. |
-| `check_discovery.py` | Pass; exact references, conservative invalidation, synthetic benchmark 4 TP/2 FP/1 FN; 66.7% precision, 80% recall, 6 candidates/10 matched facts; human time not measured. |
-| `check_evidence.py` | Pass; reopen, run/revision filtering, no overwrite, corruption detection and deletion. |
-| `formal_probe.py` | Pass; full finite exploration and controlled mutant counterexample. |
-| `foundry_projection.py` | Pass; role binding, atomic groups, identity preservation, dangling ref rejection. |
-| `node --check assets/js/workbench.mjs` and app module syntax | Pass; not browser bundler or LiveView compatibility. |
-| `check_preview.py` with system Chromium | Pass; original 14-card regression unchanged. |
-| `check_workbench.py` with system Chromium | Pass; 14 cards, 390px/200% text, keyboard, reduced motion, sequence/quorum, discovery, synthetic pin/epoch/eviction/unavailable/reconnect. |
-| `git diff --check`, unchanged lock and original test files | Pass. |
-| ZIP extraction/CRC and source manifest validation | Pass on final packaged tree; single tax/ root, no Git/deps/build/cache, exact lock and required source/test/docs/scripts/catalog/preview. |
-| All new BEAM tests, real formatter, compile, Credo, Dialyzer, ExDoc, asset build | NOT RUN; runtime absent. |
-| Live browser/restart, real local observation, peer/ExTLA | NOT RUN; supplied harnesses and first-run steps, no fabricated verification. |
+| Desktop and 390px / 200% / long labels — implemented with verification pending | `assets/css/app.css`, `workbench.mjs`; `check_preview.py`, `check_workbench.py`, `check_live.py`. Offline content passed at 390px/200% and normal desktop. `python3 scripts/check_live.py` against dev endpoint; document not horizontally clipped, graph/tables intentionally internally scrollable. Review live desktop at 200%, long labels and manifest tables. |
+| Keyboard, visible focus, selected/disabled states — implemented with verification pending | `workbench.mjs` semantic focus identity, nav/lens/scenario/graph/timeline selected state, lost row focus fallback, skip link, disconnected gate, `app.css` visible focus and contrast. Offline keyboard/selection/focus and synthetic disabled assertions passed. `python3 scripts/check_live.py` and lifecycle script; keyboard navigation/run/scenario/graph/timeline, source link focus survives actual poll, stale controls disabled. |
+| Reduced motion — implemented with verification pending | CSS media query plus renderer disables autoplay; offline reduced motion passed. `python3 scripts/check_live.py`; mobile reduced-motion context must disable autoplay, no animated edge. |
+| Announcements and manual assistive review — open | Persistent `role=status` regions in renderer; offline text assertion passed. `python3 scripts/check_live.py` checks computed Chromium AX roles; real AX gate and screen-reader review unrun. On actual Phoenix desktop and 390px/200%, Tab/Shift+Tab through all controls; verify focus visible, selected names/states, contrast, no clipping, status and gap warnings announced without every poll repeating unchanged content. Use a local screen reader if available. Record tool/version/results or why unavailable. No WCAG conformance claim. |
 
-Baseline verification in the checkpoint is inherited history, not a new run.
-The source index has `lexical` provenance and exact ranges, not authoritative
-AST facts. Formal result is a complete exploration of the small specified model,
-not a proof of the implementation or of distributed coordination. No external
-codebase or canonical upstream Foundry source was provided for T-205/T-307.
+## Exact diagnostic notes and remaining decisions
 
-## 7. Diagnosis and next priorities
+1. **Build/format first.** `mix format` was unavailable here. The catalog
+   verifiers validate exact delivered bytes, not formatting. On first compile
+   inspect `RunWorker` task ownership, `Run.note_observation` map shapes,
+   `Observe` telemetry callback/capture accounting and `WorkbenchLive` return
+   tuple for `refresh`. `mix check` uses the Mix `cli/0` preferred environment;
+   confirm no globally exported MIX_ENV overrides it. If Credo or Dialyzer
+   identifies complexity/typing issues, fix those rather than suppress tests.
+   Recompile both dev and test; regenerate anchors/index/preview after format.
+2. **Endpoint startup.** Dev config no longer forces a server for every CLI
+   app.start. `mix phx.server` requests endpoint serving explicitly. The
+   stdin fixture uses `mix run --no-start --no-halt scripts/live_fixture.exs`,
+   sets the endpoint's server flag before starting the application, and uses
+   the actual Task.Supervisor and Journal. If readiness fails, inspect log
+   for port 4000 already in use, stale deps, Esbuild watcher errors, or
+   endpoint config. Run `mix assets.setup` and `mix assets.build`. Do not
+   replace the real endpoint with a mock.
+3. **Task ordering.** New run workers are still Task.Supervisor tasks, with a
+   small independent watcher monitoring both worker and owning view; it exits
+   when either dies and kills a surviving worker on owner death. Nested task
+   adapter is linked to its caller. `Task.shutdown` is invoked by owner;
+   terminal outcome is chosen by the first matching ref handler, not by
+   later queued messages. Use lifecycle ExUnit `--trace` to inspect result,
+   DOWN and deadline ordering; check monitor cleanup and supervisor child
+   counts. Abrupt owner death test includes a linked isolated ledger. If
+   saturation reports a different exception, inspect actual async_nolink
+   failure shape on pinned Elixir; do not hide real capacity failure.
+4. **Live socket.** Browser hook waits for an explicit refresh reply before
+   accepting ordinary pushed state after reconnect; a newly mounted hook gets
+   its own initial payload and live ID. In the active lifecycle script the
+   socket proxy forwards actual Phoenix messages and, when a refresh is sent,
+   temporarily holds only its reply. If the pinned LiveView wire shape or
+   Playwright route API differs, inspect actual frames and hook callbacks;
+   verify both surviving/replaced cases and retain the bounded assertions.
+   Disconnect by itself is not cancellation. If a prior view still exists
+   after a reload, the 10s deadline is a final bound; the owner monitor covers
+   abrupt death. A new session never inherits its old busy slot.
+5. **Real barrier.** `scripts/live_fixture.exs` uses `ARM admission`, then
+   `TAX_BARRIER run_id event_id` after an actual accepted append. `RELEASE`
+   resumes the emitting worker, `STATUS` reports worker and supervised child
+   liveness, `STOP`/`START` replace the real journal, `EVICT` appends 256 real
+   records, `SATURATE`/`DRAIN` hold/release supervised slots. They are stdin
+   only and not production commands or endpoints. If barrier readiness fails,
+   inspect `TAX_ARMED`, `TAX_BARRIER`, `TAX_STATUS` in dumped log and the
+   `:telemetry` handler. Ensure `demo_tick` heartbeat has `shared-ledger` ID
+   and cannot claim admission barrier. No production artificial sleep added.
+6. **Evidence.** `run_observation` is separate from the display's shared
+   observation window. The capture stores bounded accepted identities, not
+   duplicate event bodies, and filters by mechanism/run (pulse emits for two
+   cards). `Run.note_observation` latches loss from previous retained IDs,
+   capture IDs, missing parent refs or epoch. A completed result remains
+   completed with a gap. Compare exported `manifest.capture.event_ids`,
+   `observation.events`, `start_epoch`, `end_epoch`, `missing_parents` when
+   diagnosing gaps. Browser export reflects latest published retained window,
+   not an atomic global snapshot at file download time. Archive rejects
+   detectable contradictions but does not certify truth or completeness.
+7. **UI/a11y.** Test raw hook state in browser console when stuck. Focus uses
+   semantic identity including epoch-qualified event ID, not row index;
+   vanished/disabled control falls back to execution heading. Live region
+   containers are kept inside ignored hook root but outside redrawn surface.
+   Check actual screen-reader focus/announcements and contrast; do not count
+   synthetic payload tests as live verification. If a browser script fails
+   an assertion, inspect real state and adjust only to correct actual timing,
+   selector or protocol differences, not to weaken the acceptance.
+8. **Scope.** No arbitrary repo expansion, new durable evidence service,
+   remote collection, Foundry integration, or new CI. Existing historical
+   experiments and tracked workflow are unchanged. The implementation does
+   not certify distributed behavior or public-deployment readiness. The
+   receiving host owns the real acceptance and debugging, not another feature
+   round. Any open test is explicitly listed above.
 
-1. **P0 — run actual toolchain first.** Start with `mix format` then regenerate;
-   inspect compiler output for new Elixir map/guard/macros and task API. Check
-   `test/tax/workbench_extension_test.exs` in isolation (`mix test` with path and
-   `--trace`), then full suite. Task, journal and discovery compiled resource
-   APIs are unverified. `Task.Supervisor.async_nolink` result/DOWN ordering,
-   `Task.shutdown`, LiveView reconnect hook, `:crypto.hash_equals`, CLI exclusive
-   File.write mode and `:peer` standard_io assumptions need live confirmation.
-   Pinned APIs consulted: https://elixir.hexdocs.pm/1.20.5/Task.Supervisor.html
-   and https://phoenix-live-view.hexdocs.pm/Phoenix.LiveView.html; actual pinned
-   dependencies remain the authority. Credo/Dialyzer may flag new long functions
-   or map types; refactor and rerun rather than suppress diagnostics.
-2. **T-007/T-008/T-107:** make real browser/restart checks green, including task
-   cancellation during reconnect, journal unavailable mid-run, saturated
-   supervisor, disconnect while command active, stale result after selection,
-   two clients and re-mount behavior. Inspect dev server logs and browser
-   console; if state stuck stale, ensure hook `reconnected` requests `refresh`
-   and the server publishes authoritative `tax:state`. Verify epoch-qualified
-   pin, not sequence index; verify focus visibility manually, zoom, screen
-   reader, contrast, and all long labels. `check_live_restart.py` logs server
-   tail on error; ensure port 4000 is free and assets were built. If actual
-   dev watchers fail, run `mix assets.setup` and `mix assets.build` first.
-3. **P1:** validate finite editor and CLI failure modes; extend independent
-   probes to non-model adapters only where an independently defined expected
-   predicate exists. Make event capture completeness explicit when a run's
-   retained events are evicted; current manifest detects epoch/dropped/missing
-   probe gaps and renderer marks comparison IDs outside retained window, not
-   universal completeness. Preserve original law strength. Improve task
-   ownership across abrupt view death and capture start-failure results.
-4. **P2:** use actual AST extractor for revisioned fact store and scope-aware
-   resolution; support precise function bodies and supervision edges with
-   provenance. Expand source-symbol navigation and multiple matches. Persist
-   explicit review records only with a deliberate requirement/retention model.
-   Validate on independently labeled real second codebase, report human
-   review time and misses. Current synthetic benchmark is only a feasibility
-   test. If index stale, rebuild after formatting and recompile; do not edit
-   generated facts by hand. Rule revision and source revisions are separate
-   from runtime journal epoch.
-5. **P3:** validate ExTLA checker against Python finite result (separate deps),
-   then design a refinement mapping and independent controlled conformance
-   harness for actual runtime owners. Run the peer fixture on OTP 28/29, record
-   structured causal schedules and declared fault worlds, never replay wall
-   clock order as cause. Define authenticated remote collector and explicit
-   opt-in/rate limits; the local token seam is not a public security boundary.
-   Add durable trace integration and retention with tested crash/concurrency
-   semantics; current archive is an explicit bounded export, not a durable
-   collector. Obtain upstream Foundry contract, integrate normalized cards
-   without making Tax semantic authority. Keep new dependencies traceable to
-   T-303/T-305/T-306/T-307 and resolve genuine lockfiles only.
+## Execution ledger for this delivered source
 
-## 8. Packaging and source traceability
+| Gate | Actual result |
+|---|---|
+| `git rev-parse HEAD`, initial `git status --short` | Exact requested commit; clean supplied tree. |
+| `build_catalog.py`, `discovery.py`, `build_preview.py`, `verify_catalog.py`, `check_discovery.py` | Passed with refreshed generated artifacts; 14 cards, 19 scenarios, 17 laws, 30 anchors; lexical index and conservative invalidation. |
+| `check_evidence.py` | Passed, including loss/cancelled manifests and false no-gap rejection. |
+| Node module syntax; Python compileall | Passed. |
+| `TAX_CHROMIUM=/usr/bin/chromium python3 scripts/check_preview.py` | Passed normal desktop/mobile content smoke. |
+| `TAX_CHROMIUM=/usr/bin/chromium TAX_PREVIEW_CONTENT=1 python3 scripts/check_workbench.py` | Passed 14 cards, 390px/200%, focus, keyboard, reduced motion, lenses, discovery, synthetic pin/epoch/eviction/unavailable/reconnect. |
+| Direct `file://` `check_workbench.py` | Attempted; Chromium `net::ERR_BLOCKED_BY_ADMINISTRATOR`. Not verified. Host must run without fallback. |
+| `git diff --check`, lock, unchanged original laws, unchanged existing CI | Passed; no CI executed. |
+| ZIP CRC, extracted source inventory, required files and exact byte comparison | Passed; source manifest excludes itself, all other source files hashed. |
+| Formatter, compile, Mix deps/setup/check/test, Credo, Dialyzer, ExDoc, assets.build | NOT RUN: no Elixir/Erlang/Mix. |
+| `check_cli.py`, `check_live.py`, `check_live_restart.py`, `check_live_lifecycle.py` | NOT RUN: real BEAM/Phoenix unavailable. Runnable checks supplied. |
+| Live assistive technology review | NOT RUN: no live app/screen reader. Manual steps above. |
 
-`MANIFEST.json` records the continuation's file digests and checks. It is an
-archive inventory, not runtime evidence or a Git signature. After your fixes,
-regenerate it if distributing another source snapshot; the runtime does not
-read it. The tree includes original tests, the committed lockfile, all sources,
-CI/configuration, generated catalog/index and preview, experiments and docs.
-No dependency/build directories, Git metadata, local caches, or private
-credentials are supplied. The original development/test local-only placeholder
-secrets in committed config are not credentials for any deployed service. Do
-not expose this workbench publicly. No publication or deployment was attempted.
+`MANIFEST.json` is a source inventory, not runtime evidence or a Git signature.
+Use `python3 scripts/check_source.py --write` if you distribute a modified
+source tree; check current content before packaging. Do not commit dependency
+or build directories, local exports, caches or evidence. The ZIP uses a
+single `tax/` root and does not contain `.git` or local generated JS bundles.

@@ -13,16 +13,15 @@ Tax is a local-first, evidence-aware engineering workbench for Elixir and OTP. I
 
 The name is a nod to the unavoidable tax of distributed systems: coordination, uncertainty, identity, state ownership, time, and recovery. Pay that cost explicitly. See where it enters the system and what guarantees it buys.
 
-## Status: continuation of the verified local baseline
+## Status: local application closeout
 
-This tree extends local commit `05d8f51`, with the actual resolved `mix.lock`
-retained. The 14 mechanism cards, 19 curated scenarios, 17 laws and 30 exact
-source anchors remain. The earlier checkpoint verified the baseline on BEAM;
-this continuation was developed without Elixir/Erlang, so its BEAM gates must
-be rerun. The updated offline preview and extended browser regressions passed.
-See [maintainer handoff](HANDOFF.md) for the ticket matrix, first-run gates,
-known limits and exact commands. This remains a local engineering workbench,
-not a production or published package.
+The baseline `8a3cc32c8f3e33aff49eece19581fcc318c617bc` was verified locally
+on Elixir 1.20.5 / OTP 29, including the original live browser and restart
+checks. This closeout retains the resolved lock, curated laws, 14 cards,
+19 scenarios and 17 laws. It adds active-run fault regressions, independent
+run evidence accounting and keyboard/accessibility improvements. See
+[maintainer handoff](HANDOFF.md) for the current execution ledger and pending
+host gates; the offline tests are not substitutes for a real Phoenix session.
 
 Open `preview/index.html` directly for an offline interaction review. It uses
 exactly the shared renderer and illustrative fixture records, not the actual
@@ -46,17 +45,11 @@ Requires Elixir **1.20 or later within the 1.x series**, with a compatible OTP (
 ```sh
 mix local.hex --force
 mix local.rebar --force
-mix deps.get
-mix format
-python3 scripts/build_catalog.py
-python3 scripts/discovery.py --output priv/catalog/discovery.json
-python3 scripts/build_preview.py
-mix assets.setup
-mix assets.build
+mix setup
 mix phx.server
 ```
 
-Open [http://localhost:4000](http://localhost:4000). Select Bounded admission, choose Saturation, step through the rejected third acquisition, and inspect CAP-1. Run the real command, then switch to Observe live. The shared ledger emits an acquire/release heartbeat every 2.5 seconds. Open a second browser tab to see the same retained observations. Select LiveView / self-inspection and sample the actual connected process. All commands are local fixtures; do not expose this developer workbench publicly.
+Open [http://127.0.0.1:4000](http://127.0.0.1:4000). Select Bounded admission, choose Saturation, step through the rejected third acquisition, and inspect CAP-1. Run the real command, then switch to Observe live. The shared ledger emits an acquire/release heartbeat every 2.5 seconds. Open a second browser tab to see the same retained observations. Select LiveView / self-inspection and sample the actual connected process. All commands are local fixtures; do not expose this developer workbench publicly.
 
 ```sh
 mix tax.catalog
@@ -70,7 +63,7 @@ mix tax.match lib/tax/runtime/ledger.ex
 mix docs
 ```
 
-CLI commands start the application in their own VM, so their journal is not the running web server's journal. `iex -S mix phx.server` permits `Tax.Runtime.Experiments.pulse()` in the same VM as the UI. Real command mode displays the result of an allowlisted local adapter, not arbitrary shell execution. No remote code or module name is evaluated.
+CLI commands start the application in their own VM without binding the web port, so their journal is not the running web server's journal. `mix phx.server` (or `iex -S mix phx.server`) explicitly starts the loopback endpoint. `iex -S mix phx.server` permits `Tax.Runtime.Experiments.pulse()` in the same VM as the UI. Real command mode displays the result of an allowlisted local adapter, not arbitrary shell execution. No remote code or module name is evaluated.
 
 ## Architecture
 
@@ -119,12 +112,37 @@ python3 scripts/verify_catalog.py
 mix compile --warnings-as-errors
 mix test
 mix credo --strict
-mix dialyzer
+MIX_ENV=test mix dialyzer
 mix assets.build
-mix docs
+mix docs --warnings-as-errors
 ```
 
-`mix check` combines the BEAM quality gates. The included CI definition targets Elixir 1.20.5 / OTP 28. Keep the supplied resolved `mix.lock`; review any changes to it and run all gates before considering the app operational. Run `python3 scripts/check_preview.py` with Playwright and Chromium for the browser smoke suite. See [validation](guides/11_validation.md) for what has and has not been executed.
+`mix check` defaults to `MIX_ENV=test` and runs formatting, warning-free
+compilation, ExUnit, strict Credo and Dialyzer. Resolve test dependencies first
+with `MIX_ENV=test mix deps.get`. Use the unchanged lock, and use dev for
+`mix setup`, `mix docs --warnings-as-errors`, and the live endpoint. Install the
+optional browser tools with `python3 -m pip install -r scripts/requirements-dev.txt`
+and `python3 -m playwright install chromium`.
+
+```sh
+python3 scripts/verify_catalog.py
+python3 scripts/check_discovery.py
+python3 scripts/check_evidence.py
+python3 scripts/check_preview.py
+python3 scripts/check_workbench.py
+python3 scripts/check_cli.py
+# While mix phx.server is running:
+python3 scripts/check_live.py
+# Stop that server first: these scripts own port 4000.
+python3 scripts/check_live_restart.py
+python3 scripts/check_live_lifecycle.py
+```
+
+Set `TAX_CHROMIUM` to an installed Chromium executable if needed. The extended
+offline check opens the generated file directly; `TAX_PREVIEW_CONTENT=1` is a
+content-only fallback for hosts with a file-navigation policy. The active-run
+fixture uses a local stdin barrier at an actual accepted event; no browser
+fault endpoint exists. See [validation](guides/11_validation.md).
 
 ## Revisioned discovery and evidence
 
@@ -135,7 +153,16 @@ not an arbitrary runtime filesystem browser or full AST analyzer. The existing
 `mix tax.match` still uses the AST feature extractor.
 
 On a real run, use Export run or the CLI `--output NEW_FILE` to obtain a bounded
-manifest and current retained samples. Archive only explicitly exported files:
+manifest and its last server-published retained samples, even when the model or
+shared observe mode is selected. Completion describes the command outcome, not
+trace completeness. Cancel kills the local worker, not external effects. A
+10-second deadline or supervisor capacity failure releases the run slot.
+Navigating to another card/scenario abandons the selected run; export before
+navigating if you want to retain it. Disconnect disables controls until an
+authoritative reply or fresh mount. Journal replacement and eviction can latch
+an observation gap; a pinned lost event never becomes a different event.
+
+Archive only explicitly exported files:
 
 ```sh
 python3 scripts/evidence_store.py --store evidence-local import /tmp/tax-run.json
@@ -145,8 +172,9 @@ python3 scripts/evidence_store.py --store evidence-local prune --older-than-days
 
 Use `--apply` to enact the prune. The local archive does not automatically
 persist server state or imply complete trace coverage. Preserve the matching
-source revision with the exported evidence. See the handoff for further
-assurance experiments and their unverified gates.
+source revision with the exported evidence. Use `get RUN_ID` to reopen the original bundle and `delete RUN_ID` to remove it.
+Invalid or duplicate output is rejected; choose a new CLI output filename.
+A failed CLI experiment returns nonzero, even when a manifest was exported.
 
 ## Documentation
 

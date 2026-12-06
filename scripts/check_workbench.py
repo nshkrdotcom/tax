@@ -9,7 +9,11 @@ with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.environ.get('TAX_CHROMIUM'))
     page=browser.new_page(viewport={'width':390,'height':844},reduced_motion='reduce')
     errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-    page.set_content((ROOT/'preview/index.html').read_text())
+    if os.environ.get('TAX_PREVIEW_CONTENT') == '1':
+        print('Content fallback only; file navigation is not verified.')
+        page.set_content((ROOT/'preview/index.html').read_text())
+    else:
+        page.goto((ROOT/'preview/index.html').as_uri())
     page.wait_for_selector('.graph-node')
     page.add_style_tag(content='html {font-size:200% !important}')
     for id in ['admission','core','genserver','delivery','task','supervisor','registry','pubsub','journal','liveview','fence','raft','two-phase','paxos']:
@@ -18,6 +22,8 @@ with sync_playwright() as p:
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'), id+' graph overflow'
         node=page.locator('.graph-node').last;node.focus();node.press('Enter')
         expect(page.locator('.inspector-header h2')).to_have_text(node.locator('.node-title').text_content())
+        expect(node).to_be_focused()
+        expect(node).to_have_attribute('aria-pressed','true')
         page.locator('[data-action=lens][data-id=sequence]').click()
         expect(page.locator('.sequence-view')).to_be_visible()
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'), id+' sequence overflow'
@@ -44,10 +50,13 @@ with sync_playwright() as p:
       replaceFixture('one',[fixtureEvent('one',1),fixtureEvent('one',2)]);
     }''')
     page.locator('.timeline-row[data-index="0"]').click()
+    expect(page.locator('.timeline-row[data-index="0"]')).to_have_attribute('aria-current','step')
     expect(page.locator('.play-head h2')).to_have_text('Fixture one 1')
     page.evaluate("replaceFixture('one',[fixtureEvent('one',2)])")
     expect(page.locator('.play-head h2')).to_have_text('Pinned event no longer retained')
     expect(page.locator('.graph-node.active')).to_have_count(0)
+    expect(page.locator('#tax-evidence-announcement')).to_contain_text('Pinned evidence unavailable')
+    expect(page.locator('#tax-play-head')).to_be_focused()
     page.evaluate('replaceFixture(null,[],true)')
     expect(page.locator('.step-note')).to_contain_text('Journal unavailable')
     page.evaluate("replaceFixture('two',[fixtureEvent('two',1)])")
@@ -57,10 +66,15 @@ with sync_playwright() as p:
     expect(page.locator('.play-head h2')).to_have_text('Fixture two 1')
     page.evaluate('ui.setConnected(false)')
     expect(page.locator('.provenance')).to_contain_text('STALE')
+    expect(page.locator('[data-action=run]')).to_be_disabled()
+    expect(page.locator('.nav-item').first).to_be_disabled()
     page.evaluate('ui.setConnected(true)')
     expect(page.locator('.provenance')).to_contain_text('STALE')
     page.evaluate('ui.update(fixtureState)')
+    expect(page.locator('.provenance')).to_contain_text('STALE')
+    page.evaluate('ui.reconcile(fixtureState)')
     expect(page.locator('.provenance')).to_contain_text('OBSERVED')
     assert not errors,errors
+    assert page.locator('.brand img').evaluate('img => img.complete && img.naturalWidth > 0')
     browser.close()
 print('Extended offline smoke passed: 14 cards, 200% mobile text, reduced motion, keyboard, lenses, discovery, pinned eviction/restart/unavailable and reconnect freshness fixtures.')

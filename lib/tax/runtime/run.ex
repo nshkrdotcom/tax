@@ -36,12 +36,17 @@ defmodule Tax.Runtime.Run do
         end_epoch: epoch,
         observation_gap:
           manifest.observation_gap or status != "completed" or is_nil(epoch) or
-            epoch != manifest.start_epoch or Enum.any?(comparison, &is_nil(&1.event_id)) or
+            epoch != manifest.start_epoch or Enum.any?(comparison, &incomplete?/1) or
             (not is_nil(capture) and capture.dropped > 0),
         comparison: comparison,
         capture: capture
     }
   end
+
+  defp incomplete?(comparison),
+    do:
+      is_nil(comparison.event_id) or comparison.status == "unknown" or
+        Map.get(comparison, :missing, []) != []
 
   def note_epoch(nil, _), do: nil
 
@@ -51,6 +56,34 @@ defmodule Tax.Runtime.Run do
       | observation_gap:
           manifest.observation_gap or is_nil(epoch) or epoch != manifest.start_epoch
     }
+  end
+
+  @doc "Latch evidence loss for this run, independent of the selected display mode."
+  def note_observation(nil, _, _), do: nil
+
+  def note_observation(manifest, observation, previous) do
+    ids = MapSet.new(observation.events, & &1.event_id)
+
+    captured =
+      if manifest.capture do
+        Enum.filter(manifest.capture.event_ids, fn event ->
+          event.mechanism == manifest.mechanism and event.run_id == manifest.run_id
+        end)
+      else
+        []
+      end
+
+    lost = Enum.any?(previous.events ++ captured, &(!MapSet.member?(ids, &1.event_id)))
+
+    missing =
+      Enum.any?(observation.events, fn event ->
+        event.missing_parents != [] or
+          Enum.any?(event.causal_parents, &(!MapSet.member?(ids, &1)))
+      end)
+
+    manifest
+    |> note_epoch(observation.epoch)
+    |> Map.update!(:observation_gap, &(&1 or lost or missing))
   end
 
   def epoch do

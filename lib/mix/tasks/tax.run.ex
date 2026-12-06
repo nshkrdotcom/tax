@@ -20,9 +20,22 @@ defmodule Mix.Tasks.Tax.Run do
     status = if result == :ok, do: "completed", else: "failed"
     manifest = Run.finish(manifest, status, message, Run.epoch(), comparisons, capture)
     observation = read_observation(id, run)
-    manifest = Run.note_epoch(manifest, observation.epoch)
+    manifest = Run.note_observation(manifest, observation, %{events: []})
     json = Jason.encode!(%{manifest: manifest, observation: observation}, pretty: true)
-    if output, do: File.write!(output, json <> "\n", [:exclusive]), else: Mix.shell().info(json)
+
+    if output do
+      case File.write(output, json <> "\n", [:exclusive]) do
+        :ok ->
+          Mix.shell().info("Run #{status}: #{message}; exported to #{output}")
+
+        {:error, reason} ->
+          Mix.raise("Cannot write new output file: #{:file.format_error(reason)}")
+      end
+    else
+      Mix.shell().info(json)
+    end
+
+    if result != :ok, do: Mix.raise("Experiment failed: #{message}")
   end
 
   def run(_),

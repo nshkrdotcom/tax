@@ -1,96 +1,87 @@
-# Validation and release gates
+# Validation and local acceptance
 
-**Continuation:** the historical checks below describe the pre-continuation
-baseline. See [maintainer handoff](../HANDOFF.md) for current tests and gates.
+The historical local baseline `8a3cc32c8f3e33aff49eece19581fcc318c617bc`
+passed 23 ExUnit checks, strict Credo, Dialyzer, ExDoc, and the two original
+live Chromium scripts on Elixir 1.20.5 / OTP 29. These are baseline results,
+not results for subsequent changes. [The current handoff](../HANDOFF.md)
+records the execution ledger and every outstanding host gate.
 
 ## Local checkout verification
 
-The committed lockfile is in use. GitHub Actions passed on Elixir 1.20.5 / OTP 28.
-On OTP 29, compilation, formatting, the catalog validator, ExUnit, strict Credo,
-Dialyzer, ExDoc and asset bundling passed.
-
-To repeat the live browser smoke, run `mix phx.server` in one terminal. In another,
-install Playwright and its Chromium browser, then run
-`python3 scripts/check_live.py`. It covers two sessions observing a shared
-heartbeat, run isolation, the seven adapters, self-sampling, mobile width,
-keyboard graph inspection and a socket reconnect. ExUnit independently checks
-that restarting the journal changes its epoch and drops the prior run.
-The combined browser and journal restart scenario and a broader accessibility
-and performance review remain open.
-
-## Original delivery validation
-
-| Gate | Status at delivery | Evidence |
-|---|---|---|
-| Curated catalog generation | passed | Python builder: 14 mechanism IDs, 19 scenarios, 17 laws |
-| Graph endpoints/action node IDs and source hashes/excerpts | passed | `python3 scripts/verify_catalog.py`, 30 source anchors |
-| JSON Schema shape | passed | Python `jsonschema` against `priv/catalog/schema.json` |
-| JS syntax | passed | `node --check assets/js/workbench.mjs` |
-| Standalone interaction smoke | passed | Chromium/Playwright: 14 cards, scenario, seek, separate node inspector, source selector, law expansion, mode switch, mobile document width |
-| Visual review | passed for sampled preview states | desktop and mobile screenshots inspected; intentionally scrollable graph |
-| Elixir/OTP dependency solve and `mix.lock` | not run | runtime/toolchain unavailable in creation environment |
-| Compile, formatter, ExUnit/StreamData | not run | sources/tests supplied; first-run gate |
-| Credo, Dialyzer, ExDoc and bundling | not run | configured, not certified |
-| Actual Phoenix/LiveView behavior and real OTP commands | not run | implementations and tests supplied; must run in target environment |
-| Security, performance and accessibility comprehensive audit | not run | local-only spike, targets below; not production acceptance |
-
-The standalone preview is not a running Phoenix app. Browser smoke tests loaded the same HTML through Playwright `set_content` because the container browser blocked `file://` navigation. The file is self-contained with no external assets required for its UI; external GitHub links require a network. No claims about actual Elixir execution are based on that preview. A real app browser test is mandatory once compilation succeeds.
-
-## First-run sequence
+Use the supplied lockfile. Install Elixir 1.20.5 / OTP 29 (or compatible OTP
+28), Hex, Rebar, Python 3 and optional browser tools. From the root:
 
 ```sh
 mix local.hex --force
 mix local.rebar --force
-mix deps.get
-mix format
+mix setup
+MIX_ENV=test mix deps.get
+python3 -m pip install -r scripts/requirements-dev.txt
+python3 -m playwright install chromium
+mix format --check-formatted
+mix check
+mix docs --warnings-as-errors
+mix assets.build
+```
+
+`mix check` uses the test environment by default. If a formatter check fails,
+run `mix format`, then regenerate all three source resources and recompile:
+
+```sh
 python3 scripts/build_catalog.py
 python3 scripts/discovery.py --output priv/catalog/discovery.json
 python3 scripts/build_preview.py
 python3 scripts/verify_catalog.py
-mix compile --warnings-as-errors
-mix test
-mix credo --strict
-mix dialyzer
-mix assets.setup
-mix assets.build
-mix docs
+python3 scripts/check_discovery.py
+python3 scripts/check_evidence.py
+python3 scripts/check_preview.py
+python3 scripts/check_workbench.py
+python3 scripts/check_cli.py
 ```
 
-Do not change laws or weaken tests to force a green result. Fix actual findings and regenerate exact source anchors after formatting or editing anchored files. Preserve the actual resolved `mix.lock` from the baseline; only update it after a genuine dependency resolution. Verify `mix phx.server`, open `localhost:4000`, and execute the demo route in [Start](01_start.md). CI will initially require formatter and dependency bootstrap. The supplied CI should be treated as a gate to satisfy, not a claim it already ran.
+Run `mix phx.server` in a separate terminal for `python3 scripts/check_live.py`.
+Stop it before running `python3 scripts/check_live_restart.py` and
+`python3 scripts/check_live_lifecycle.py`; each owns port 4000 and starts a real
+endpoint using the stdin-controlled fixture. `TAX_CHROMIUM` may specify a local
+browser. `check_workbench.py` defaults to direct file navigation. Only when a
+host policy blocks that navigation, `TAX_PREVIEW_CONTENT=1` checks the same
+content without verifying file loading. Do not weaken a live gate to a
+synthetic test or change laws to make tests pass.
 
 ## Test inventory
 
-| File | Intended acceptance |
+| File | Acceptance |
 |---|---|
-| `test/tax/core_test.exs` | property-based admission, independent negative predicate, uncertainty, fence guard, all curated scenarios, Raft/Paxos expected values, bounded limits, cursor determinism |
-| `test/tax/catalog_test.exs` | IDs, references, exact anchor hashes/excerpts, deterministic candidate extraction |
-| `test/tax/runtime_test.exs` | actual GenServer state probe, concurrent local callers, allowlisted adapters, journal run filter and explicit eviction |
-| `test/tax_web/workbench_live_test.exs` | mount, curated scenario/route intent, ignored unsupported actions |
-| `scripts/check_preview.py` | JS/browser interaction for the generated offline preview |
+| `test/tax/core_test.exs` | Pure laws, state bounds and curated models |
+| `test/tax/catalog_test.exs` | Catalog, source anchors and matching |
+| `test/tax/runtime_test.exs` | Actual adapters, independent ledger probe, journal retention and epoch |
+| `test/tax/workbench_extension_test.exs` | Finite inputs, independent mismatch/unknown probes, capture and scoped observation |
+| `test/tax/application_acceptance_test.exs` | Seven adapters, boundaries, review revision, capture-ID eviction |
+| `test/tax_web/workbench_live_test.exs` | Real LiveView routes and hook input/seek/review rejection |
+| `test/tax_web/workbench_lifecycle_test.exs` | Ref ownership, stale messages, deterministic deadline order, abrupt owner death |
+| `scripts/check_live.py` | Actual static assets, 14 routes/cards, model lenses, seven commands, two sessions, samples, custom inputs, reviews, keyboard and reconnect |
+| `scripts/check_live_restart.py` | Real journal restart after completion |
+| `scripts/check_live_lifecycle.py` | Real active barrier, cancellation, deadline, restart, eviction, navigation, capacity, export, reconnect/remount |
+| `scripts/check_cli.py` | CLI finite boundaries, duplicate output and archive across processes |
+| `scripts/check_preview.py`, `scripts/check_workbench.py` | Shared renderer and illustrative offline content, synthetic pin/epoch/freshness checks |
 
-## Acceptance scenario matrix
+## Accessibility review
 
-| ID | Scenario | Independent oracle / expected observation |
-|---|---|---|
-| UX-01 | select every card, inspect each node | stable IDs, no missing descriptor, source link matches bundled lines |
-| UX-02 | seek backwards after inspect | execution cursor moves; inspected node remains independent |
-| UX-03 | switch model to real / observe | clear provenance; no modeled green law badges in observed mode |
-| MOD-01 | admission property and bounded BFS | all generated valid states respect capacity/uniqueness; deliberate bad state fails predicate |
-| MOD-02 | timeout, deny retry, confirm | no additional attempt; evidence required for done |
-| MOD-03 | stale epoch and payload conflict | state unchanged; one modeled committed effect |
-| MOD-04 | split election then new term | one leader in term 2; no second vote per voter |
-| MOD-05 | Paxos higher ballot | X remains chosen even when Y proposed |
-| MOD-06 | prepared 2PC timeout | participant remains prepared; decision only on delivery |
-| OTP-01 | local concurrent acquire | independent ledger snapshot never exceeds capacity |
-| OTP-02 | restart fixture | different child PID, no restoration claim |
-| OTP-03 | registry/task/pubsub | exact matched local result / key / message or explicit failure |
-| OBS-01 | journal exceeds capacity | retention bounded, eviction metadata, filtering scoped to run |
-| OBS-02 | two clients follow heartbeat | both see retained shared events, no browser-origin ownership claim |
-| OBS-03 | self sample then poll | actual mailbox length recorded once; poll itself does not append |
-| OBS-04 | journal restart / client reconnect | reset epoch and cursor; no claim of continuity (future test) |
-| SAFE-01 | malformed actions | ignored/rejected; no atom creation or arbitrary dispatch |
-| DOC-01 | source edit + format | stale hash fails validator; regenerate exact snippets |
+On the running workbench, check desktop and 390 px width at normal and 200%
+text size. Traverse the skip link, search, navigation, scenarios, execution
+source, run/cancel, graph nodes, timeline, lenses, laws, and inspector using
+Tab, Shift+Tab, Enter and Space. Verify focus survives an actual heartbeat poll
+and remains visible; if a pinned row disappears, focus moves to the execution
+heading instead of a different row. Check selected/disabled semantics,
+long labels, scrollable graph/tables and reduced motion. With a screen reader,
+verify changing status and observation gaps are announced without repeating
+unchanged status on every poll. The browser accessibility tree is a useful
+supplement, not proof of screen-reader behavior or WCAG conformance.
 
-## Definition of a credible spike
+## Acceptance boundary
 
-All BEAM gates pass on the intended environment; the real command/observe path works end-to-end; model-only states are clearly labeled; no unauthorized execution; source anchors are exact; the user can navigate from law to source and actual sampled evidence without confusion. Performance targets are hypotheses until measured. Public release additionally requires documented security controls, dependency review, accessibility audit, load measurement and lifecycle fault tests. The app is not ready to publish to Hex or deploy merely because this archive exists.
+Keep command completion, probe match/mismatch/unknown and evidence
+completeness distinct. The local archive stores explicit bounded exports only.
+The offline preview is illustrative; it cannot establish actual BEAM outcomes.
+No remote collection, durable run service, arbitrary discovery, Foundry
+integration, public deployment or publication is part of these local gates.

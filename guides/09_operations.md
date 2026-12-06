@@ -17,11 +17,12 @@ The endpoint binds `127.0.0.1:4000`. The development and test secrets are delibe
 |---|---|---|
 | Retained observation queue | 256 total records | journal mailbox not hard bounded; events before ingestion may be lost |
 | Active supervised task children | 16 | nested task can fail at capacity; no global per-user fairness |
+| Live command deadline | 10 s | cancellation is local, not rollback |
 | Isolated ledger commands | curated finite sequences; 1 s call timeout | a timed-out caller does not prove the command failed |
 | Supervisor observation | 50 × 10 ms retry sleep plus calls | scheduling makes wall time approximate |
 | PubSub receive / Task yield | 500 ms per fixture | timeout is a scoped observation |
 | Shared ledger heartbeat | schedule 2.5 s after reporting | instrumentation perturbs timing; test disables it |
-| Live observation poll | 1 s per non-model session | overhead scales with sessions; optimize only after measurement |
+| Live observation poll | 1 s per session; journal reads only for observation or a selected run | overhead scales with sessions; optimize only after measurement |
 | Model explorer UI | depth 4, 512 states | finite command alphabet; state cap yields inconclusive |
 | CLI explorer | depth ≤ 6, state cap 2,000 | not exhaustive over arbitrary inputs |
 | Local AST source | 256 KiB parser input | file read precedes parser size check; trusted operator only |
@@ -30,7 +31,7 @@ A `GenServer.call` may block the caller and a timeout does not cancel server wor
 
 ## Operational checks
 
-Run the real command and observe mode in separate tabs. Record actual sequence/head/retained counts. Verify that an observation is not automatically interpreted as a complete machine state. Kill or restart only the isolated test fixture, and verify a new child identity without promising restored state. In a future explicit journal restart test, check epoch change and old cursor handling. Test slow/disconnected clients, no unbounded poll timer accumulation, task cleanup on session disconnect, and source anchor staleness after a source edit. Treat task capacity errors, event loss and unavailable sources as visible states.
+Run the real command and observe mode in separate tabs. Record actual sequence/head/retained counts. Verify that an observation is not automatically interpreted as a complete machine state. Kill or restart only the isolated test fixture, and verify a new child identity without promising restored state. Run `python3 scripts/check_live_restart.py` and `python3 scripts/check_live_lifecycle.py` with port 4000 free to check epoch change, active cancellation, deadline, eviction, capacity and old cursor handling. Test slow/disconnected clients, no unbounded poll timer accumulation, task cleanup on session termination (disconnect alone need not terminate a surviving session), and source anchor staleness after a source edit. Treat task capacity errors, event loss and unavailable sources as visible states.
 
 ## Production path (not implemented)
 

@@ -11,7 +11,11 @@ const Hooks = {
       this.workbench.update(JSON.parse(this.el.dataset.state));
     },
     disconnected() { this.workbench?.setConnected(false); },
-    reconnected() { this.workbench?.setConnected(true); this.pushEvent("tax", {action: "refresh"}); },
+    reconnected() {
+      this.workbench?.setConnected(true);
+      const workbench = this.workbench;
+      this.pushEvent("tax", {action: "refresh"}, payload => workbench?.reconcile(payload));
+    },
     destroyed() { this.workbench?.destroy(); }
   }
 };
