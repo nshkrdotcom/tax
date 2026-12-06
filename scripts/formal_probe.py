@@ -50,6 +50,7 @@ def module(name,mutant):
     for action,guards,writes in actions(mutant):
         lines += [f'  action :{action} do','    require '+' and '.join(f'{k} == {v}' for k,v in guards.items())]
         lines += [f'    {k} = {v}' for k,v in writes.items()]+['  end','']
+    lines += ['  terminal :both_confirmed do', '    phase_a == 3 and phase_b == 3', '  end','']
     lines += ['  invariant :capacity do','    held_a + held_b <= 1','  end','',
               '  invariant :permit_phase do',
               '    ((held_a == 1 and (phase_a == 1 or phase_a == 2)) or (held_a == 0 and (phase_a == 0 or phase_a == 3))) and',

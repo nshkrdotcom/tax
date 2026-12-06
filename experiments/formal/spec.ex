@@ -60,6 +60,10 @@ defmodule TaxFormal.Safe do
     phase_b = 3
   end
 
+  terminal :both_confirmed do
+    phase_a == 3 and phase_b == 3
+  end
+
   invariant :capacity do
     held_a + held_b <= 1
   end
@@ -129,6 +133,10 @@ defmodule TaxFormal.Mutant do
     require phase_b == 2 and held_b == 1
     held_b = 0
     phase_b = 3
+  end
+
+  terminal :both_confirmed do
+    phase_a == 3 and phase_b == 3
   end
 
   invariant :capacity do
