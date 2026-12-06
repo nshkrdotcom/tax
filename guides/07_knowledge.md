@@ -47,9 +47,10 @@ python3 scripts/check_discovery.py --root /path/to/otp-project --snapshot /tmp/o
 ```
 
 The score reports explicit false positives/misses, precision, recall, review
-burden, and the snapshot revision. No second repository was supplied; the
-synthetic fixture score is not a real-repository benchmark. See the handoff
-for the labeling protocol and current evidence.
+burden, and the snapshot revision. Both the synthetic `experiments/held_out`
+corpus and an independently labeled trusted OTP checkout (`hold_ledger` at
+`cad566cc7c75f9a3e6bb7432c82faae86c1768d3`) were evaluated locally; see
+[HANDOFF.md](../HANDOFF.md) for the labeling protocol and recorded scores.
 
 ## Expansion: an engineering graph, not a vector store
 

@@ -40,7 +40,7 @@ def main():
             assert all(x['status'] == 'match' for x in m['comparison'])
             assert len(bundle['observation']['events']) == count + 1
             invoke(archive_command + ['import', str(run_file)])
-            wrapped = json.loads(invoke(archive_command + ['get', m['run_id']]))
+            wrapped = json.loads(invoke(archive_command + ['get', '--', m['run_id']]))
             assert wrapped['bundle'] == bundle
             assert m['run_id'] in invoke(archive_command + ['list'])
             invoke(archive_command + ['import', str(run_file)], success=False)

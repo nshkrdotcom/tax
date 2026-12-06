@@ -163,20 +163,20 @@ defmodule Tax.Runtime.Experiments do
   # tax:source shared
   def pulse(run \\ Observe.run_id()) do
     {owner, samples} = Ledger.pulse(Ledger, "pulse:" <> Observe.run_id())
-
-    for id <- ["genserver", "admission"] do
-      Enum.reduce(samples, nil, fn {fact, state}, parent ->
-        event =
-          Observe.emit(id, run, fact.node, "Shared ledger pulse: " <> fact.label, state,
-            owner: owner,
-            shared: true,
-            causal_parents: List.wrap(parent)
-          )
-
-        if is_map(event), do: event.event_id, else: nil
-      end)
-    end
-
+    Enum.each(["genserver", "admission"], &emit_pulse(&1, run, owner, samples))
     {:ok, "Shared lab pulse completed; no permit retained by pulse"}
+  end
+
+  defp emit_pulse(id, run, owner, samples) do
+    Enum.reduce(samples, nil, fn {fact, state}, parent ->
+      event =
+        Observe.emit(id, run, fact.node, "Shared ledger pulse: " <> fact.label, state,
+          owner: owner,
+          shared: true,
+          causal_parents: List.wrap(parent)
+        )
+
+      if is_map(event), do: event.event_id, else: nil
+    end)
   end
 end

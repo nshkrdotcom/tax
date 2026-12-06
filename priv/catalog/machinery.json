@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
   "project": "tax",
-  "revision": "sha256:812f39a2bc9fd02a05893c8afb060dcc99f4b631b981d5ee2e58deeec7fcd8a1",
+  "revision": "sha256:93e951ba4a10d7dad8bf4e6a4b78f54d522bbc6202c6c29227d0347acda5825b",
   "mechanisms": [
     {
       "id": "admission",
@@ -262,10 +262,10 @@
           "path": "lib/tax/runtime/experiments.ex",
           "start": 164,
           "end": 182,
-          "sha256": "6c884bc908d8572bd5153264370e3be4e8404fb306bab2ac491b5f2c125bdc33",
-          "excerpt": "  def pulse(run \\\\ Observe.run_id()) do\n    {owner, samples} = Ledger.pulse(Ledger, \"pulse:\" <> Observe.run_id())\n\n    for id <- [\"genserver\", \"admission\"] do\n      Enum.reduce(samples, nil, fn {fact, state}, parent ->\n        event =\n          Observe.emit(id, run, fact.node, \"Shared ledger pulse: \" <> fact.label, state,\n            owner: owner,\n            shared: true,\n            causal_parents: List.wrap(parent)\n          )\n\n        if is_map(event), do: event.event_id, else: nil\n      end)\n    end\n\n    {:ok, \"Shared lab pulse completed; no permit retained by pulse\"}\n  end\nend",
+          "sha256": "a2089471c4e3d8de31d343b694ba1d0ca14814ab6e53fdc5dc2b08bbd288787e",
+          "excerpt": "  def pulse(run \\\\ Observe.run_id()) do\n    {owner, samples} = Ledger.pulse(Ledger, \"pulse:\" <> Observe.run_id())\n    Enum.each([\"genserver\", \"admission\"], &emit_pulse(&1, run, owner, samples))\n    {:ok, \"Shared lab pulse completed; no permit retained by pulse\"}\n  end\n\n  defp emit_pulse(id, run, owner, samples) do\n    Enum.reduce(samples, nil, fn {fact, state}, parent ->\n      event =\n        Observe.emit(id, run, fact.node, \"Shared ledger pulse: \" <> fact.label, state,\n          owner: owner,\n          shared: true,\n          causal_parents: List.wrap(parent)\n        )\n\n      if is_map(event), do: event.event_id, else: nil\n    end)\n  end\nend",
           "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/experiments.ex#L164-L182",
-          "revision": "sha256:6c884bc908d8572bd5153264370e3be4e8404fb306bab2ac491b5f2c125bdc33"
+          "revision": "sha256:a2089471c4e3d8de31d343b694ba1d0ca14814ab6e53fdc5dc2b08bbd288787e"
         }
       ],
       "assumptions": [
@@ -587,10 +587,10 @@
           "path": "lib/tax/runtime/experiments.ex",
           "start": 164,
           "end": 182,
-          "sha256": "6c884bc908d8572bd5153264370e3be4e8404fb306bab2ac491b5f2c125bdc33",
-          "excerpt": "  def pulse(run \\\\ Observe.run_id()) do\n    {owner, samples} = Ledger.pulse(Ledger, \"pulse:\" <> Observe.run_id())\n\n    for id <- [\"genserver\", \"admission\"] do\n      Enum.reduce(samples, nil, fn {fact, state}, parent ->\n        event =\n          Observe.emit(id, run, fact.node, \"Shared ledger pulse: \" <> fact.label, state,\n            owner: owner,\n            shared: true,\n            causal_parents: List.wrap(parent)\n          )\n\n        if is_map(event), do: event.event_id, else: nil\n      end)\n    end\n\n    {:ok, \"Shared lab pulse completed; no permit retained by pulse\"}\n  end\nend",
+          "sha256": "a2089471c4e3d8de31d343b694ba1d0ca14814ab6e53fdc5dc2b08bbd288787e",
+          "excerpt": "  def pulse(run \\\\ Observe.run_id()) do\n    {owner, samples} = Ledger.pulse(Ledger, \"pulse:\" <> Observe.run_id())\n    Enum.each([\"genserver\", \"admission\"], &emit_pulse(&1, run, owner, samples))\n    {:ok, \"Shared lab pulse completed; no permit retained by pulse\"}\n  end\n\n  defp emit_pulse(id, run, owner, samples) do\n    Enum.reduce(samples, nil, fn {fact, state}, parent ->\n      event =\n        Observe.emit(id, run, fact.node, \"Shared ledger pulse: \" <> fact.label, state,\n          owner: owner,\n          shared: true,\n          causal_parents: List.wrap(parent)\n        )\n\n      if is_map(event), do: event.event_id, else: nil\n    end)\n  end\nend",
           "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/experiments.ex#L164-L182",
-          "revision": "sha256:6c884bc908d8572bd5153264370e3be4e8404fb306bab2ac491b5f2c125bdc33"
+          "revision": "sha256:a2089471c4e3d8de31d343b694ba1d0ca14814ab6e53fdc5dc2b08bbd288787e"
         }
       ],
       "assumptions": [
@@ -1090,10 +1090,10 @@
           "path": "lib/tax/runtime/experiments.ex",
           "start": 8,
           "end": 27,
-          "sha256": "6c884bc908d8572bd5153264370e3be4e8404fb306bab2ac491b5f2c125bdc33",
+          "sha256": "a2089471c4e3d8de31d343b694ba1d0ca14814ab6e53fdc5dc2b08bbd288787e",
           "excerpt": "  def execute(id, run, actions) when id in [\"admission\", \"genserver\"] do\n    {:ok, pid} = Ledger.start_link([])\n\n    try do\n      Observe.emit(id, run, \"ready\", \"Isolated ledger started\", Ledger.snapshot(pid))\n\n      Enum.each(actions, fn action ->\n        {:ok, state, fact} = Ledger.command(pid, action)\n        Observe.emit(id, run, fact.node, fact.label, state)\n      end)\n\n      {:ok, \"Real GenServer commands completed; volatile state only\"}\n    after\n      GenServer.stop(pid)\n    end\n  end\n\n  def execute(\"delivery\", run, actions) do\n    {:ok, pid} = Delivery.start_link()\n",
           "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/experiments.ex#L8-L27",
-          "revision": "sha256:6c884bc908d8572bd5153264370e3be4e8404fb306bab2ac491b5f2c125bdc33"
+          "revision": "sha256:a2089471c4e3d8de31d343b694ba1d0ca14814ab6e53fdc5dc2b08bbd288787e"
         }
       ],
       "assumptions": [
@@ -1266,10 +1266,10 @@
           "path": "lib/tax/runtime/experiments.ex",
           "start": 43,
           "end": 62,
-          "sha256": "6c884bc908d8572bd5153264370e3be4e8404fb306bab2ac491b5f2c125bdc33",
+          "sha256": "a2089471c4e3d8de31d343b694ba1d0ca14814ab6e53fdc5dc2b08bbd288787e",
           "excerpt": "  def execute(\"task\", run, _) do\n    Observe.emit(\"task\", run, \"spawn\", \"Starting supervised local task\")\n\n    case start_nested_task() do\n      {:ok, task} ->\n        await_task(task, run)\n\n      {:error, message} ->\n        Observe.emit(\"task\", run, \"down\", \"Nested task capacity unavailable\")\n        {:error, message}\n    end\n  end\n\n  # tax:source supervisor\n  def execute(\"supervisor\", run, _) do\n    {:ok, sup} =\n      Supervisor.start_link([{Ledger, []}],\n        strategy: :one_for_one,\n        max_restarts: 3,\n        max_seconds: 5",
           "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/experiments.ex#L43-L62",
-          "revision": "sha256:6c884bc908d8572bd5153264370e3be4e8404fb306bab2ac491b5f2c125bdc33"
+          "revision": "sha256:a2089471c4e3d8de31d343b694ba1d0ca14814ab6e53fdc5dc2b08bbd288787e"
         },
         {
           "id": "application",
@@ -1458,10 +1458,10 @@
           "path": "lib/tax/runtime/experiments.ex",
           "start": 57,
           "end": 76,
-          "sha256": "6c884bc908d8572bd5153264370e3be4e8404fb306bab2ac491b5f2c125bdc33",
+          "sha256": "a2089471c4e3d8de31d343b694ba1d0ca14814ab6e53fdc5dc2b08bbd288787e",
           "excerpt": "  def execute(\"supervisor\", run, _) do\n    {:ok, sup} =\n      Supervisor.start_link([{Ledger, []}],\n        strategy: :one_for_one,\n        max_restarts: 3,\n        max_seconds: 5\n      )\n\n    try do\n      [{_, old, _, _}] = Supervisor.which_children(sup)\n      Observe.emit(\"supervisor\", run, \"child\", \"Fixture child running\")\n      GenServer.stop(old, :shutdown)\n      Observe.emit(\"supervisor\", run, \"exit\", \"Original child stopped\")\n\n      case await_child(sup, old, 50) do\n        {:ok, new} ->\n          Observe.emit(\"supervisor\", run, \"restart\", \"Different live child observed\", %{\n            changed: new != old\n          })\n",
           "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/experiments.ex#L57-L76",
-          "revision": "sha256:6c884bc908d8572bd5153264370e3be4e8404fb306bab2ac491b5f2c125bdc33"
+          "revision": "sha256:a2089471c4e3d8de31d343b694ba1d0ca14814ab6e53fdc5dc2b08bbd288787e"
         },
         {
           "id": "application",
@@ -1623,10 +1623,10 @@
           "path": "lib/tax/runtime/experiments.ex",
           "start": 88,
           "end": 107,
-          "sha256": "6c884bc908d8572bd5153264370e3be4e8404fb306bab2ac491b5f2c125bdc33",
+          "sha256": "a2089471c4e3d8de31d343b694ba1d0ca14814ab6e53fdc5dc2b08bbd288787e",
           "excerpt": "  def execute(\"registry\", run, _) do\n    {:ok, _} = Registry.register(Tax.Registry, run, :fixture)\n\n    try do\n      Observe.emit(\"registry\", run, \"register\", \"Registered run-scoped local key\")\n      found = Registry.lookup(Tax.Registry, run) == [{self(), :fixture}]\n      Observe.emit(\"registry\", run, \"lookup\", \"Lookup completed\", %{owner_matches: found})\n      if found, do: {:ok, \"Local lookup matched\"}, else: {:error, \"Lookup did not match\"}\n    after\n      Registry.unregister(Tax.Registry, run)\n      Observe.emit(\"registry\", run, \"removed\", \"Key unregistered\")\n    end\n  end\n\n  # tax:source pubsub\n  def execute(\"pubsub\", run, _) do\n    topic = \"tax:fixture:\" <> run\n    :ok = Phoenix.PubSub.subscribe(Tax.PubSub, topic)\n\n    try do",
           "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/experiments.ex#L88-L107",
-          "revision": "sha256:6c884bc908d8572bd5153264370e3be4e8404fb306bab2ac491b5f2c125bdc33"
+          "revision": "sha256:a2089471c4e3d8de31d343b694ba1d0ca14814ab6e53fdc5dc2b08bbd288787e"
         },
         {
           "id": "application",
@@ -1781,10 +1781,10 @@
           "path": "lib/tax/runtime/experiments.ex",
           "start": 103,
           "end": 122,
-          "sha256": "6c884bc908d8572bd5153264370e3be4e8404fb306bab2ac491b5f2c125bdc33",
+          "sha256": "a2089471c4e3d8de31d343b694ba1d0ca14814ab6e53fdc5dc2b08bbd288787e",
           "excerpt": "  def execute(\"pubsub\", run, _) do\n    topic = \"tax:fixture:\" <> run\n    :ok = Phoenix.PubSub.subscribe(Tax.PubSub, topic)\n\n    try do\n      Observe.emit(\"pubsub\", run, \"subscribe\", \"Run-scoped topic subscribed\")\n      :ok = Phoenix.PubSub.broadcast(Tax.PubSub, topic, {:fixture, run})\n      Observe.emit(\"pubsub\", run, \"broadcast\", \"Broadcast returned\")\n\n      receive do\n        {:fixture, ^run} ->\n          Observe.emit(\"pubsub\", run, \"receive\", \"Subscriber received fixture\")\n          {:ok, \"Local delivery observed\"}\n      after\n        500 -> {:error, \"Message not observed before deadline\"}\n      end\n    after\n      Phoenix.PubSub.unsubscribe(Tax.PubSub, topic)\n    end\n  end",
           "url": "https://github.com/nshkrdotcom/tax/blob/main/lib/tax/runtime/experiments.ex#L103-L122",
-          "revision": "sha256:6c884bc908d8572bd5153264370e3be4e8404fb306bab2ac491b5f2c125bdc33"
+          "revision": "sha256:a2089471c4e3d8de31d343b694ba1d0ca14814ab6e53fdc5dc2b08bbd288787e"
         }
       ],
       "assumptions": [

@@ -89,9 +89,12 @@ def main():
     sub=p.add_subparsers(dest='action',required=True)
     sub.add_parser('list');a=sub.add_parser('import');a.add_argument('path',type=Path)
     for action in ('get','delete'):
-        a=sub.add_parser(action);a.add_argument('run')
+        a=sub.add_parser(action);a.add_argument('--run',dest='run_opt');a.add_argument('run',nargs='?')
     a=sub.add_parser('prune');a.add_argument('--older-than-days',type=int,required=True);a.add_argument('--apply',action='store_true')
     args=p.parse_args(); root=args.store
+    if args.action in ('get','delete'):
+        args.run=args.run_opt if args.run_opt is not None else args.run
+        if args.run is None: p.error('the following arguments are required: run')
     try:
         if root.is_symlink(): raise ValueError('Archive directory cannot be a symlink')
         if args.action=='import': print(store(root,read_json(args.path)))

@@ -2,6 +2,22 @@
 
 ## [Unreleased]
 
+- Serialize shared ledger pulses under the owner callback with fresh per-pulse
+  keys, truthful transition reporting across cards, and zero leaked permits.
+- Reject late conflicting Raft votes before majority reporting; separate
+  invalid command replies from independent owner sampling in `Run`.
+- Expose explicit `input_validation` projection state, preserve active runs and
+  manifests on same-card navigation, and narrow `Task.Supervisor` capacity rescue.
+- Export standalone preview frames directly from `Tax.Core.Model` (`mix tax.preview`),
+  reconcile the shared DOM in place across live polls, and unify trusted
+  discovery around module-scoped `ast-v1` extraction (`mix tax.extract`).
+- Add deterministic two-pass `scripts/regenerate.py`, harden `evidence_store.py`
+  for leading-dash URL-safe base64 run IDs, and pass all 45 ExUnit checks,
+  strict Credo, Dialyzer, ExDoc, CLI, and 7 Chromium/LiveView acceptance suites
+  on Elixir 1.20.5 / OTP 29.
+
+### Previous closeout (`739de44`)
+
 - Close local run ownership on abrupt session death; require an authoritative
   reconnect reply and reject stale task messages.
 - Latch run evidence loss by captured IDs, preserve scoped export in all modes,
@@ -9,7 +25,7 @@
 - Restore keyboard focus by semantic identity, announce changing evidence,
   improve selection semantics and add real local acceptance fixtures.
 - Make `mix setup` and test-environment `mix check` the local entry points;
-  preserve the lock and refresh generated resources. Host BEAM gates pending.
+  preserve the lock and refresh generated resources.
 
 ### Earlier workbench continuation (historical)
 

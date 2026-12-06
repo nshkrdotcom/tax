@@ -2,9 +2,11 @@
 
 The historical local baseline `8a3cc32c8f3e33aff49eece19581fcc318c617bc`
 passed 23 ExUnit checks, strict Credo, Dialyzer, ExDoc, and the two original
-live Chromium scripts on Elixir 1.20.5 / OTP 29. These are baseline results,
-not results for subsequent changes. [The current handoff](../HANDOFF.md)
-records the execution ledger and every outstanding host gate.
+live Chromium scripts on Elixir 1.20.5 / OTP 29. The closeout at `739de44`
+passed 31 ExUnit checks and all lifecycle suites. The current iteration passed
+45 ExUnit checks, strict Credo, Dialyzer, ExDoc, deterministic AST/reducer
+regeneration, CLI/archive gates, and all 7 offline and live Chromium suites;
+[HANDOFF.md](../HANDOFF.md) records the complete execution ledger.
 
 ## Local checkout verification
 

@@ -13,23 +13,23 @@ Tax is a local-first, evidence-aware engineering workbench for Elixir and OTP. I
 
 The name is a nod to the unavoidable tax of distributed systems: coordination, uncertainty, identity, state ownership, time, and recovery. Pay that cost explicitly. See where it enters the system and what guarantees it buys.
 
-## Status: next workbench iteration
+## Status: next workbench iteration (locally verified)
 
-This source delivery starts from `739de443f2aa2ce7eab90eb90b7d886694a8e7bb`.
-It retains the resolved lock, curated laws, 14 cards, 19 scenarios and 17 laws.
-The next iteration makes pulse transitions owner-serialized, makes rejection and
-sample availability independent, preserves active same-card sessions, and patches
-the shared DOM in place. AST discovery and reducer-backed preview export are
-implemented in source. The delivery environment lacked BEAM: the supplied index
-is explicitly `lexical-v1` and the historical preview remains byte-for-byte
-unchanged. Neither constitutes a new AST/reducer generation. See
-[maintainer handoff](HANDOFF.md) for executed checks and required host gates.
+Built from `739de443f2aa2ce7eab90eb90b7d886694a8e7bb` on Elixir 1.20.5 / OTP 29
+with the unchanged lock, curated laws, 14 cards, 19 scenarios and 17 laws.
+Pulse transitions are owner-serialized with no residual permit, command rejection
+and owner sampling are reported independently, active same-card sessions are
+preserved, and the shared DOM reconciles in place across live polls. Trusted
+discovery ships as `ast-v1` (`priv/catalog/discovery.json`) and standalone
+offline preview frames are exported directly from the Elixir reducer
+(`preview/frames.json` embedded into `preview/index.html`). All BEAM, static
+analysis, CLI, offline `file://` and live Phoenix/Chromium gates passed locally;
+see [maintainer handoff](HANDOFF.md) for the complete execution ledger.
 
-After full generation, open `preview/index.html` directly for offline interaction
-review: it embeds the same renderer and actual reducer-exported frame values,
-with illustrative provenance and no law verdicts or runtime controls. Until
-then the supplied preview is the historical illustrative fixture. Observations
-remain scoped; neither preview establishes actual runtime outcomes.
+Open `preview/index.html` directly for offline interaction review: it embeds the
+same renderer and actual reducer-exported frame values, with illustrative
+provenance and no law verdicts or runtime controls. Observations remain scoped;
+an offline preview never establishes actual runtime outcomes.
 
 ## Experience
 
@@ -162,12 +162,11 @@ fault endpoint exists. See [validation](guides/11_validation.md).
 Select the Discovery inspector to see structural candidates and exact matched
 facts. Reviews are session-local and revision-bound; acceptance is not semantic
 proof. The index is a trusted developer-generated bounded source snapshot,
-not an arbitrary runtime filesystem browser. Full generation uses the same
-module-scoped AST extractor and rules as `mix tax.match`, with unresolved
-constructs reported rather than guessed. The supplied `lexical-v1` transition
-index remains usable but is not AST evidence. `regenerate.py --legacy-no-beam`
-is an explicit preservation-only mode and cannot downgrade a completed AST
-index.
+not an arbitrary runtime filesystem browser. Full generation uses the same module-scoped AST extractor and rules as
+`mix tax.match`, with unresolved constructs reported rather than guessed. The
+shipped application index is `ast-v1`. `regenerate.py --legacy-no-beam` is an
+explicit preservation-only fallback for hosts without Mix and refuses to
+downgrade a completed AST index.
 
 On a real run, use Export run or the CLI `--output NEW_FILE` to obtain a bounded
 manifest and its last server-published retained samples, even when the model or
@@ -190,7 +189,9 @@ python3 scripts/evidence_store.py --store evidence-local prune --older-than-days
 
 Use `--apply` to enact the prune. The local archive does not automatically
 persist server state or imply complete trace coverage. Preserve the matching
-source revision with the exported evidence. Use `get RUN_ID` to reopen the original bundle and `delete RUN_ID` to remove it.
+source revision with the exported evidence. Use `get -- RUN_ID` (or
+`get --run=RUN_ID`) to reopen the original bundle and `delete -- RUN_ID` to
+remove it safely even when URL-safe base64 run IDs begin with `-`.
 Invalid or duplicate output is rejected; choose a new CLI output filename.
 A failed CLI experiment returns nonzero, even when a manifest was exported.
 

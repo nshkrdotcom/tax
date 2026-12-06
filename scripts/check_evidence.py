@@ -1,13 +1,21 @@
 #!/usr/bin/env python3
-import copy,json,tempfile
+import copy,json,subprocess,sys,tempfile
 from pathlib import Path
 from evidence_store import store,get
+
+ROOT=Path(__file__).resolve().parents[1]
 
 def main():
     with tempfile.TemporaryDirectory() as directory:
         root=Path(directory)/'evidence';rev='sha256:'+'a'*64
         bundle={'manifest':{'run_id':'test','revision':rev,'mechanism':'admission','status':'completed','started_at_ms':1,'ended_at_ms':2},'observation':{'epoch':'epoch','events':[{'run_id':'test','mechanism':'admission','revision':rev,'journal_epoch':'epoch','event_id':'epoch:1','seq':1}]}}
         path=store(root,bundle);assert get(root,'test')['bundle']==bundle
+        dash=copy.deepcopy(bundle);dash['manifest']['run_id']='-dash_run';dash['observation']['events'][0]['run_id']='-dash_run'
+        store(root,dash)
+        for cmd in (['get','--','-dash_run'],['get','--run=-dash_run']):
+            out=subprocess.check_output([sys.executable,'scripts/evidence_store.py','--store',str(root),*cmd],cwd=ROOT,text=True)
+            assert json.loads(out)['bundle']==dash
+        subprocess.check_call([sys.executable,'scripts/evidence_store.py','--store',str(root),'delete','--','-dash_run'],cwd=ROOT)
         lost=copy.deepcopy(bundle);lost['manifest'].update(run_id='lost',observation_gap=False,capture={'dropped':0,'event_ids':[{'mechanism':'admission','run_id':'lost','event_id':'epoch:2'}]});lost['observation']['events']=[]
         try: store(root,lost)
         except ValueError: pass

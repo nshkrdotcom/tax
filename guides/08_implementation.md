@@ -6,7 +6,7 @@ A successful spike establishes a repeatable interaction and evidence pipeline, n
 
 ### Phase A — bootstrap and harden this repository (historical roadmap)
 
-- Preserve the resolved `mix.lock`, run formatter, regenerate source metadata, compile and run tests. Repair compiler, dependency or analyzer findings rather than weakening the laws. Verify the app under Elixir 1.20 / OTP 28. The historical baseline was verified; the current iteration needs the receiving-host gates in HANDOFF.md.
+- Preserve the resolved `mix.lock`, run formatter, regenerate source metadata, compile and run tests. Repair compiler, dependency or analyzer findings rather than weakening the laws. Verify the app under Elixir 1.20 / OTP 28–29. Both the historical baseline and the current iteration passed all local BEAM and browser gates recorded in [HANDOFF.md](../HANDOFF.md).
 - Verify actual LiveView hook behavior, disconnect/reconnect, multiple sessions, runtime task completion, journal restart and timer shutdown. Validate the included source snippets after formatting.
 - Compare a real command run against pure model frames where meaningful, using independent final-state queries. Document differences and observation gaps.
 - Add runtime stress and browser automation against the running endpoint; the repository now contains real endpoint and lifecycle suites as well as standalone smoke. Target interactive latency and memory budgets in the requirements supplement.
@@ -51,4 +51,4 @@ Separate reusable template from project instance. Add goals/requirements/laws/wo
 | Python dev scripts | reproducible initial curated assets and browser smoke; no runtime Python |
 | ExTLA / Lean / ELK.js / SQLite | evaluate in later phases, not current dependencies |
 
-This choice minimizes system integration effort and maximizes investment in semantic/visual UX. It is not a claim that these are forever-optimal choices. The version constraints use recent stable Hex releases checked on 2026-12-05; the supplied lock was resolved at the historical baseline; this iteration has not rerun BEAM compatibility gates. See the version/source record in `docs/design/05_references.md`.
+This choice minimizes system integration effort and maximizes investment in semantic/visual UX. It is not a claim that these are forever-optimal choices. The version constraints use recent stable Hex releases checked on 2026-12-05; the supplied lock was resolved at the baseline and verified locally on Elixir 1.20.5 / OTP 29. See the version/source record in `docs/design/05_references.md`.
