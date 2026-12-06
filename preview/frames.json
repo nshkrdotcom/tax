@@ -1,0 +1,1203 @@
+{
+  "catalog_revision": "sha256:812f39a2bc9fd02a05893c8afb060dcc99f4b631b981d5ee2e58deeec7fcd8a1",
+  "frames": {
+    "admission": {
+      "identity": [
+        {
+          "causal_parents": [],
+          "frame_id": "model:0",
+          "label": "Initial state",
+          "laws": {},
+          "node": "ready",
+          "provenance": "illustrative",
+          "state": {
+            "capacity": 2,
+            "held": []
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:1",
+          "label": "Permit acquired",
+          "laws": {},
+          "node": "held",
+          "provenance": "illustrative",
+          "state": {
+            "capacity": 2,
+            "held": [
+              "A"
+            ]
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:2",
+          "label": "Permit already held",
+          "laws": {},
+          "node": "duplicate",
+          "provenance": "illustrative",
+          "state": {
+            "capacity": 2,
+            "held": [
+              "A"
+            ]
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:3",
+          "label": "Release is idempotent",
+          "laws": {},
+          "node": "released",
+          "provenance": "illustrative",
+          "state": {
+            "capacity": 2,
+            "held": []
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:4",
+          "label": "Release is idempotent",
+          "laws": {},
+          "node": "released",
+          "provenance": "illustrative",
+          "state": {
+            "capacity": 2,
+            "held": []
+          }
+        }
+      ],
+      "saturation": [
+        {
+          "causal_parents": [],
+          "frame_id": "model:0",
+          "label": "Initial state",
+          "laws": {},
+          "node": "ready",
+          "provenance": "illustrative",
+          "state": {
+            "capacity": 2,
+            "held": []
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:1",
+          "label": "Permit acquired",
+          "laws": {},
+          "node": "held",
+          "provenance": "illustrative",
+          "state": {
+            "capacity": 2,
+            "held": [
+              "A"
+            ]
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:2",
+          "label": "Permit acquired",
+          "laws": {},
+          "node": "held",
+          "provenance": "illustrative",
+          "state": {
+            "capacity": 2,
+            "held": [
+              "A",
+              "B"
+            ]
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:3",
+          "label": "Capacity reached",
+          "laws": {},
+          "node": "denied",
+          "provenance": "illustrative",
+          "state": {
+            "capacity": 2,
+            "held": [
+              "A",
+              "B"
+            ]
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:4",
+          "label": "Release is idempotent",
+          "laws": {},
+          "node": "released",
+          "provenance": "illustrative",
+          "state": {
+            "capacity": 2,
+            "held": [
+              "B"
+            ]
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:5",
+          "label": "Permit acquired",
+          "laws": {},
+          "node": "held",
+          "provenance": "illustrative",
+          "state": {
+            "capacity": 2,
+            "held": [
+              "B",
+              "C"
+            ]
+          }
+        }
+      ]
+    },
+    "core": {
+      "boundary": [
+        {
+          "causal_parents": [],
+          "frame_id": "model:0",
+          "label": "Initial state",
+          "laws": {},
+          "node": "input",
+          "provenance": "illustrative",
+          "state": {}
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:1",
+          "label": "Evaluate transition",
+          "laws": {},
+          "node": "decision",
+          "provenance": "illustrative",
+          "state": {}
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:2",
+          "label": "Apply in owner",
+          "laws": {},
+          "node": "shell",
+          "provenance": "illustrative",
+          "state": {}
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:3",
+          "label": "Record observation",
+          "laws": {},
+          "node": "evidence",
+          "provenance": "illustrative",
+          "state": {}
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:4",
+          "label": "Project values",
+          "laws": {},
+          "node": "projection",
+          "provenance": "illustrative",
+          "state": {}
+        }
+      ]
+    },
+    "delivery": {
+      "happy": [
+        {
+          "causal_parents": [],
+          "frame_id": "model:0",
+          "label": "Initial state",
+          "laws": {},
+          "node": "ready",
+          "provenance": "illustrative",
+          "state": {
+            "attempts": 0,
+            "evidence": "none",
+            "phase": "ready"
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:1",
+          "label": "Dispatched",
+          "laws": {},
+          "node": "running",
+          "provenance": "illustrative",
+          "state": {
+            "attempts": 1,
+            "evidence": "none",
+            "phase": "running"
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:2",
+          "label": "Fixture supplied commit evidence",
+          "laws": {},
+          "node": "done",
+          "provenance": "illustrative",
+          "state": {
+            "attempts": 1,
+            "evidence": "committed",
+            "phase": "done"
+          }
+        }
+      ],
+      "timeout": [
+        {
+          "causal_parents": [],
+          "frame_id": "model:0",
+          "label": "Initial state",
+          "laws": {},
+          "node": "ready",
+          "provenance": "illustrative",
+          "state": {
+            "attempts": 0,
+            "evidence": "none",
+            "phase": "ready"
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:1",
+          "label": "Dispatched",
+          "laws": {},
+          "node": "running",
+          "provenance": "illustrative",
+          "state": {
+            "attempts": 1,
+            "evidence": "none",
+            "phase": "running"
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:2",
+          "label": "Local timeout; effect unknown",
+          "laws": {},
+          "node": "unknown",
+          "provenance": "illustrative",
+          "state": {
+            "attempts": 1,
+            "evidence": "none",
+            "phase": "unknown"
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:3",
+          "label": "Retry denied without evidence",
+          "laws": {},
+          "node": "unknown",
+          "provenance": "illustrative",
+          "state": {
+            "attempts": 1,
+            "evidence": "none",
+            "phase": "unknown"
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:4",
+          "label": "Fixture supplied commit evidence",
+          "laws": {},
+          "node": "done",
+          "provenance": "illustrative",
+          "state": {
+            "attempts": 1,
+            "evidence": "committed",
+            "phase": "done"
+          }
+        }
+      ]
+    },
+    "fence": {
+      "conflict": [
+        {
+          "causal_parents": [],
+          "frame_id": "model:0",
+          "label": "Initial state",
+          "laws": {},
+          "node": "authority",
+          "provenance": "illustrative",
+          "state": {
+            "commit_count": 0,
+            "effects": {},
+            "epoch": 1
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:1",
+          "label": "Atomic effect committed in model",
+          "laws": {},
+          "node": "committed",
+          "provenance": "illustrative",
+          "state": {
+            "commit_count": 1,
+            "effects": {
+              "job": "X"
+            },
+            "epoch": 1
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:2",
+          "label": "Conflicting payload rejected",
+          "laws": {},
+          "node": "conflict",
+          "provenance": "illustrative",
+          "state": {
+            "commit_count": 1,
+            "effects": {
+              "job": "X"
+            },
+            "epoch": 1
+          }
+        }
+      ],
+      "stale": [
+        {
+          "causal_parents": [],
+          "frame_id": "model:0",
+          "label": "Initial state",
+          "laws": {},
+          "node": "authority",
+          "provenance": "illustrative",
+          "state": {
+            "commit_count": 0,
+            "effects": {},
+            "epoch": 1
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:1",
+          "label": "Epoch advanced",
+          "laws": {},
+          "node": "authority",
+          "provenance": "illustrative",
+          "state": {
+            "commit_count": 0,
+            "effects": {},
+            "epoch": 2
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:2",
+          "label": "Authority rejected",
+          "laws": {},
+          "node": "stale",
+          "provenance": "illustrative",
+          "state": {
+            "commit_count": 0,
+            "effects": {},
+            "epoch": 2
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:3",
+          "label": "Atomic effect committed in model",
+          "laws": {},
+          "node": "committed",
+          "provenance": "illustrative",
+          "state": {
+            "commit_count": 1,
+            "effects": {
+              "job": "X"
+            },
+            "epoch": 2
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:4",
+          "label": "Existing effect reused",
+          "laws": {},
+          "node": "duplicate",
+          "provenance": "illustrative",
+          "state": {
+            "commit_count": 1,
+            "effects": {
+              "job": "X"
+            },
+            "epoch": 2
+          }
+        }
+      ]
+    },
+    "genserver": {
+      "identity": [
+        {
+          "causal_parents": [],
+          "frame_id": "model:0",
+          "label": "Initial state",
+          "laws": {},
+          "node": "ready",
+          "provenance": "illustrative",
+          "state": {
+            "capacity": 2,
+            "held": []
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:1",
+          "label": "Permit acquired",
+          "laws": {},
+          "node": "held",
+          "provenance": "illustrative",
+          "state": {
+            "capacity": 2,
+            "held": [
+              "A"
+            ]
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:2",
+          "label": "Permit already held",
+          "laws": {},
+          "node": "duplicate",
+          "provenance": "illustrative",
+          "state": {
+            "capacity": 2,
+            "held": [
+              "A"
+            ]
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:3",
+          "label": "Release is idempotent",
+          "laws": {},
+          "node": "released",
+          "provenance": "illustrative",
+          "state": {
+            "capacity": 2,
+            "held": []
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:4",
+          "label": "Release is idempotent",
+          "laws": {},
+          "node": "released",
+          "provenance": "illustrative",
+          "state": {
+            "capacity": 2,
+            "held": []
+          }
+        }
+      ],
+      "saturation": [
+        {
+          "causal_parents": [],
+          "frame_id": "model:0",
+          "label": "Initial state",
+          "laws": {},
+          "node": "ready",
+          "provenance": "illustrative",
+          "state": {
+            "capacity": 2,
+            "held": []
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:1",
+          "label": "Permit acquired",
+          "laws": {},
+          "node": "held",
+          "provenance": "illustrative",
+          "state": {
+            "capacity": 2,
+            "held": [
+              "A"
+            ]
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:2",
+          "label": "Permit acquired",
+          "laws": {},
+          "node": "held",
+          "provenance": "illustrative",
+          "state": {
+            "capacity": 2,
+            "held": [
+              "A",
+              "B"
+            ]
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:3",
+          "label": "Capacity reached",
+          "laws": {},
+          "node": "denied",
+          "provenance": "illustrative",
+          "state": {
+            "capacity": 2,
+            "held": [
+              "A",
+              "B"
+            ]
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:4",
+          "label": "Release is idempotent",
+          "laws": {},
+          "node": "released",
+          "provenance": "illustrative",
+          "state": {
+            "capacity": 2,
+            "held": [
+              "B"
+            ]
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:5",
+          "label": "Permit acquired",
+          "laws": {},
+          "node": "held",
+          "provenance": "illustrative",
+          "state": {
+            "capacity": 2,
+            "held": [
+              "B",
+              "C"
+            ]
+          }
+        }
+      ]
+    },
+    "journal": {
+      "retention": [
+        {
+          "causal_parents": [],
+          "frame_id": "model:0",
+          "label": "Initial state",
+          "laws": {},
+          "node": "ingest",
+          "provenance": "illustrative",
+          "state": {}
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:1",
+          "label": "Retain newest records",
+          "laws": {},
+          "node": "retained",
+          "provenance": "illustrative",
+          "state": {}
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:2",
+          "label": "Read partial history",
+          "laws": {},
+          "node": "read",
+          "provenance": "illustrative",
+          "state": {}
+        }
+      ]
+    },
+    "liveview": {
+      "interaction": [
+        {
+          "causal_parents": [],
+          "frame_id": "model:0",
+          "label": "Initial state",
+          "laws": {},
+          "node": "browser",
+          "provenance": "illustrative",
+          "state": {}
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:1",
+          "label": "Handle input",
+          "laws": {},
+          "node": "reduce",
+          "provenance": "illustrative",
+          "state": {}
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:2",
+          "label": "Record sample",
+          "laws": {},
+          "node": "journal",
+          "provenance": "illustrative",
+          "state": {}
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:3",
+          "label": "Publish view",
+          "laws": {},
+          "node": "render",
+          "provenance": "illustrative",
+          "state": {}
+        }
+      ]
+    },
+    "paxos": {
+      "adoption": [
+        {
+          "causal_parents": [],
+          "frame_id": "model:0",
+          "label": "Initial state",
+          "laws": {},
+          "node": "idle",
+          "provenance": "illustrative",
+          "state": {
+            "accepted": {},
+            "ballot": 0,
+            "chosen": [],
+            "promises": {},
+            "proposal": null,
+            "quorum": []
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:1",
+          "label": "Ballot 1: propose X",
+          "laws": {},
+          "node": "adopt",
+          "provenance": "illustrative",
+          "state": {
+            "accepted": {},
+            "ballot": 1,
+            "chosen": [],
+            "promises": {
+              "A": 1,
+              "B": 1
+            },
+            "proposal": "X",
+            "quorum": [
+              "A",
+              "B"
+            ]
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:2",
+          "label": "Quorum accepted X",
+          "laws": {},
+          "node": "chosen",
+          "provenance": "illustrative",
+          "state": {
+            "accepted": {
+              "A": {
+                "ballot": 1,
+                "value": "X"
+              },
+              "B": {
+                "ballot": 1,
+                "value": "X"
+              }
+            },
+            "ballot": 1,
+            "chosen": [
+              "X"
+            ],
+            "promises": {
+              "A": 1,
+              "B": 1
+            },
+            "proposal": "X",
+            "quorum": [
+              "A",
+              "B"
+            ]
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:3",
+          "label": "Ballot 2: propose X",
+          "laws": {},
+          "node": "adopt",
+          "provenance": "illustrative",
+          "state": {
+            "accepted": {
+              "A": {
+                "ballot": 1,
+                "value": "X"
+              },
+              "B": {
+                "ballot": 1,
+                "value": "X"
+              }
+            },
+            "ballot": 2,
+            "chosen": [
+              "X"
+            ],
+            "promises": {
+              "A": 1,
+              "B": 2,
+              "C": 2
+            },
+            "proposal": "X",
+            "quorum": [
+              "B",
+              "C"
+            ]
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:4",
+          "label": "Quorum accepted X",
+          "laws": {},
+          "node": "chosen",
+          "provenance": "illustrative",
+          "state": {
+            "accepted": {
+              "A": {
+                "ballot": 1,
+                "value": "X"
+              },
+              "B": {
+                "ballot": 2,
+                "value": "X"
+              },
+              "C": {
+                "ballot": 2,
+                "value": "X"
+              }
+            },
+            "ballot": 2,
+            "chosen": [
+              "X"
+            ],
+            "promises": {
+              "A": 1,
+              "B": 2,
+              "C": 2
+            },
+            "proposal": "X",
+            "quorum": [
+              "B",
+              "C"
+            ]
+          }
+        }
+      ]
+    },
+    "pubsub": {
+      "local": [
+        {
+          "causal_parents": [],
+          "frame_id": "model:0",
+          "label": "Initial state",
+          "laws": {},
+          "node": "subscribe",
+          "provenance": "illustrative",
+          "state": {}
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:1",
+          "label": "Broadcast returned",
+          "laws": {},
+          "node": "broadcast",
+          "provenance": "illustrative",
+          "state": {}
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:2",
+          "label": "Message received",
+          "laws": {},
+          "node": "receive",
+          "provenance": "illustrative",
+          "state": {}
+        }
+      ]
+    },
+    "raft": {
+      "split": [
+        {
+          "causal_parents": [],
+          "frame_id": "model:0",
+          "label": "Initial state",
+          "laws": {},
+          "node": "follower",
+          "provenance": "illustrative",
+          "state": {
+            "candidates": [],
+            "leaders": {},
+            "term": 0,
+            "votes": {}
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:1",
+          "label": "Higher term starts; old authority ends",
+          "laws": {},
+          "node": "follower",
+          "provenance": "illustrative",
+          "state": {
+            "candidates": [],
+            "leaders": {},
+            "term": 1,
+            "votes": {}
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:2",
+          "label": "A campaigns in current term",
+          "laws": {},
+          "node": "candidate",
+          "provenance": "illustrative",
+          "state": {
+            "candidates": [
+              "A"
+            ],
+            "leaders": {},
+            "term": 1,
+            "votes": {
+              "A": "A"
+            }
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:3",
+          "label": "B campaigns in current term",
+          "laws": {},
+          "node": "candidate",
+          "provenance": "illustrative",
+          "state": {
+            "candidates": [
+              "B",
+              "A"
+            ],
+            "leaders": {},
+            "term": 1,
+            "votes": {
+              "A": "A",
+              "B": "B"
+            }
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:4",
+          "label": "A already voted for A",
+          "laws": {},
+          "node": "split",
+          "provenance": "illustrative",
+          "state": {
+            "candidates": [
+              "B",
+              "A"
+            ],
+            "leaders": {},
+            "term": 1,
+            "votes": {
+              "A": "A",
+              "B": "B"
+            }
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:5",
+          "label": "Higher term starts; old authority ends",
+          "laws": {},
+          "node": "follower",
+          "provenance": "illustrative",
+          "state": {
+            "candidates": [],
+            "leaders": {},
+            "term": 2,
+            "votes": {}
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:6",
+          "label": "B campaigns in current term",
+          "laws": {},
+          "node": "candidate",
+          "provenance": "illustrative",
+          "state": {
+            "candidates": [
+              "B"
+            ],
+            "leaders": {},
+            "term": 2,
+            "votes": {
+              "B": "B"
+            }
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:7",
+          "label": "B has majority in term 2",
+          "laws": {},
+          "node": "leader",
+          "provenance": "illustrative",
+          "state": {
+            "candidates": [
+              "B"
+            ],
+            "leaders": {
+              "2": [
+                "B"
+              ]
+            },
+            "term": 2,
+            "votes": {
+              "B": "B",
+              "C": "B"
+            }
+          }
+        }
+      ]
+    },
+    "registry": {
+      "local": [
+        {
+          "causal_parents": [],
+          "frame_id": "model:0",
+          "label": "Initial state",
+          "laws": {},
+          "node": "register",
+          "provenance": "illustrative",
+          "state": {}
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:1",
+          "label": "Owner matches",
+          "laws": {},
+          "node": "lookup",
+          "provenance": "illustrative",
+          "state": {}
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:2",
+          "label": "Key removed",
+          "laws": {},
+          "node": "removed",
+          "provenance": "illustrative",
+          "state": {}
+        }
+      ]
+    },
+    "supervisor": {
+      "restart": [
+        {
+          "causal_parents": [],
+          "frame_id": "model:0",
+          "label": "Initial state",
+          "laws": {},
+          "node": "child",
+          "provenance": "illustrative",
+          "state": {}
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:1",
+          "label": "Original process stopped",
+          "laws": {},
+          "node": "exit",
+          "provenance": "illustrative",
+          "state": {}
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:2",
+          "label": "Replacement observed",
+          "laws": {},
+          "node": "restart",
+          "provenance": "illustrative",
+          "state": {}
+        }
+      ]
+    },
+    "task": {
+      "sum": [
+        {
+          "causal_parents": [],
+          "frame_id": "model:0",
+          "label": "Initial state",
+          "laws": {},
+          "node": "spawn",
+          "provenance": "illustrative",
+          "state": {}
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:1",
+          "label": "Task started",
+          "laws": {},
+          "node": "working",
+          "provenance": "illustrative",
+          "state": {}
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:2",
+          "label": "Result observed",
+          "laws": {},
+          "node": "result",
+          "provenance": "illustrative",
+          "state": {}
+        }
+      ]
+    },
+    "two-phase": {
+      "abort": [
+        {
+          "causal_parents": [],
+          "frame_id": "model:0",
+          "label": "Initial state",
+          "laws": {},
+          "node": "active",
+          "provenance": "illustrative",
+          "state": {
+            "decision": "none",
+            "participant": "active",
+            "phase": "active"
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:1",
+          "label": "Participant prepared in model",
+          "laws": {},
+          "node": "prepared",
+          "provenance": "illustrative",
+          "state": {
+            "decision": "none",
+            "participant": "prepared",
+            "phase": "prepared"
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:2",
+          "label": "Coordinator decision recorded",
+          "laws": {},
+          "node": "decision",
+          "provenance": "illustrative",
+          "state": {
+            "decision": "abort",
+            "participant": "prepared",
+            "phase": "decision"
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:3",
+          "label": "Decision delivered: abort",
+          "laws": {},
+          "node": "resolved",
+          "provenance": "illustrative",
+          "state": {
+            "decision": "abort",
+            "participant": "abort",
+            "phase": "resolved"
+          }
+        }
+      ],
+      "window": [
+        {
+          "causal_parents": [],
+          "frame_id": "model:0",
+          "label": "Initial state",
+          "laws": {},
+          "node": "active",
+          "provenance": "illustrative",
+          "state": {
+            "decision": "none",
+            "participant": "active",
+            "phase": "active"
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:1",
+          "label": "Participant prepared in model",
+          "laws": {},
+          "node": "prepared",
+          "provenance": "illustrative",
+          "state": {
+            "decision": "none",
+            "participant": "prepared",
+            "phase": "prepared"
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:2",
+          "label": "Coordinator decision recorded",
+          "laws": {},
+          "node": "decision",
+          "provenance": "illustrative",
+          "state": {
+            "decision": "commit",
+            "participant": "prepared",
+            "phase": "decision"
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:3",
+          "label": "Prepared participant cannot infer decision",
+          "laws": {},
+          "node": "uncertain",
+          "provenance": "illustrative",
+          "state": {
+            "decision": "commit",
+            "participant": "prepared",
+            "phase": "uncertain"
+          }
+        },
+        {
+          "causal_parents": [],
+          "frame_id": "model:4",
+          "label": "Decision delivered: commit",
+          "laws": {},
+          "node": "resolved",
+          "provenance": "illustrative",
+          "state": {
+            "decision": "commit",
+            "participant": "commit",
+            "phase": "resolved"
+          }
+        }
+      ]
+    }
+  },
+  "schema_version": "1.0.0"
+}

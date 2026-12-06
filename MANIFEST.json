@@ -3,13 +3,13 @@
   "version": "0.1.0",
   "baseline_commit": "739de443f2aa2ce7eab90eb90b7d886694a8e7bb",
   "kind": "local next-build source inventory; not runtime evidence",
-  "revision": "sha256:94f6442dd45b4304ba593df1d207f0bb336760b9589f5533bab3cf816be27856",
+  "revision": "sha256:812f39a2bc9fd02a05893c8afb060dcc99f4b631b981d5ee2e58deeec7fcd8a1",
   "derived": {
-    "discovery_revision": "sha256:70dfa12c0e3eef4435943bbaa02811b4f98662b8998e78eacb115a0d0b5fa610",
-    "discovery_parser": "lexical-v1",
-    "preview_catalog_revision": "sha256:f3e01bd9ba22f48839e7765139ca553a8b51d9c14ed287b494a2c50f981eab2c",
-    "preview_frames_revision": null,
-    "preview_status": "historical illustrative fixture; regenerate with BEAM"
+    "discovery_revision": "sha256:52b01455166fe732cdb77e60de1e8a68b2239d9b39ae4b4e61e7b9978a3efb22",
+    "discovery_parser": "ast-v1",
+    "preview_catalog_revision": "sha256:812f39a2bc9fd02a05893c8afb060dcc99f4b631b981d5ee2e58deeec7fcd8a1",
+    "preview_frames_revision": "sha256:812f39a2bc9fd02a05893c8afb060dcc99f4b631b981d5ee2e58deeec7fcd8a1",
+    "preview_status": "reducer-exported illustrative fixture"
   },
   "files": [
     {
@@ -254,8 +254,8 @@
     },
     {
       "path": "lib/mix/tasks/tax.extract.ex",
-      "bytes": 1455,
-      "sha256": "624b6a4bb972fabd129d9d970f049b3912aa0c9ec13d24610c61fb27216d1a99"
+      "bytes": 1486,
+      "sha256": "854a46e6e4167ca36816dc6af5572847311f1a4a377a076adb5b9c5009fbcaf5"
     },
     {
       "path": "lib/mix/tasks/tax.match.ex",
@@ -324,8 +324,8 @@
     },
     {
       "path": "lib/tax/core/preview.ex",
-      "bytes": 598,
-      "sha256": "97ae82f0c09e414bbc04c0e4fafba41b8dc9ae288dc346f848b80afe31304e4c"
+      "bytes": 610,
+      "sha256": "fca135bc075300929f0b0b2064592f4cdc1aeea8a41147b32cd60d41d0c94e23"
     },
     {
       "path": "lib/tax/core/projection.ex",
@@ -359,8 +359,8 @@
     },
     {
       "path": "lib/tax/knowledge/extractor.ex",
-      "bytes": 15106,
-      "sha256": "825144d649f7645f05e18d243f62cead8f155b05888da1cca386fdc82d3842e7"
+      "bytes": 15397,
+      "sha256": "a22620f2981327f05eb7fd1aedf2980e8ffaaac98e08cd5548b3578465b39c3b"
     },
     {
       "path": "lib/tax/knowledge/matcher.ex",
@@ -374,8 +374,8 @@
     },
     {
       "path": "lib/tax/runtime/experiments.ex",
-      "bytes": 5650,
-      "sha256": "cd920ae78609e539386943cfc48cf9a9d1e6aa9a5924e75b4a8e7a2785341441"
+      "bytes": 5660,
+      "sha256": "6c884bc908d8572bd5153264370e3be4e8404fb306bab2ac491b5f2c125bdc33"
     },
     {
       "path": "lib/tax/runtime/journal.ex",
@@ -384,8 +384,8 @@
     },
     {
       "path": "lib/tax/runtime/ledger.ex",
-      "bytes": 2706,
-      "sha256": "38bf5931de9a1036264256dde48f65bef9c90691231523b5f510d01dc7acd45b"
+      "bytes": 2707,
+      "sha256": "4730da1dc88ca9267e99d4235226a394e9b998021e9a83e3cf46df13792e9b98"
     },
     {
       "path": "lib/tax/runtime/local_observation.ex",
@@ -394,8 +394,8 @@
     },
     {
       "path": "lib/tax/runtime/observe.ex",
-      "bytes": 4670,
-      "sha256": "8a8e6a33301edd9ebc69de38e62c4444b621daf97c93442ae9e42d247b6a9694"
+      "bytes": 4672,
+      "sha256": "18c26332e8f572ad8ca1854f7fce751afe665cb4f53aed6798b608a14ef611c9"
     },
     {
       "path": "lib/tax/runtime/run.ex",
@@ -429,8 +429,8 @@
     },
     {
       "path": "lib/tax_web/live/workbench_live.ex",
-      "bytes": 11148,
-      "sha256": "dd9be98a0a9df1d6810e596c8c6d18d38065194910e8e0056f1c0c2a7e27abed"
+      "bytes": 11157,
+      "sha256": "81ba27a9c4d1f1756e52c6557fc50ddc906ad78929e89342a1a39a3b0bc3a021"
     },
     {
       "path": "lib/tax_web/router.ex",
@@ -448,19 +448,24 @@
       "sha256": "25c617484b066dff195d60fad9c3149434c168448c8958b27311bed28d48fee4"
     },
     {
+      "path": "preview/frames.json",
+      "bytes": 29379,
+      "sha256": "c79ecb224117104dcba1303d035466789b808b673b2fb71bd58468657f7e64b2"
+    },
+    {
       "path": "preview/index.html",
-      "bytes": 164753,
-      "sha256": "c9453e6178eb9daa41f01e7444a7c158926287af79420f301dfe28a9d7fbfc80"
+      "bytes": 262599,
+      "sha256": "5dc6509cca96f4d50d0f426a9bb8922864f4301582ae07542262ecb03eea40e5"
     },
     {
       "path": "priv/catalog/discovery.json",
-      "bytes": 354631,
-      "sha256": "b2f92f7f814303e002181b667fc2d250222be63324957c542977c36cdb13fb6f"
+      "bytes": 535494,
+      "sha256": "379b52d0315883c82183f0483bc768a21a7f02a77de2c9793461a103ee730418"
     },
     {
       "path": "priv/catalog/machinery.json",
-      "bytes": 113363,
-      "sha256": "3a7e397b436e5e96db5c67a723c567030416edf4b8764c6f83f9288348521f11"
+      "bytes": 113328,
+      "sha256": "3c26f5fa4088313346f0ab1f1d5fae386645ae6647f4c330296b58caa4cefc98"
     },
     {
       "path": "priv/catalog/rules.json",
@@ -619,18 +624,18 @@
     },
     {
       "path": "test/tax/extractor_test.exs",
-      "bytes": 3956,
-      "sha256": "81da17ccc393fec8910f47f4868bff005a3069e7838055186e9618b38bd33ae5"
+      "bytes": 3970,
+      "sha256": "9945d5362006fe410a04fb58932316f4ec50de2e91f230ebaf7af22fd3b64ca0"
     },
     {
       "path": "test/tax/next_correctness_test.exs",
-      "bytes": 6736,
-      "sha256": "b010657b152806e9199ece6235b6c1f49a0eed69d0412e753d422c356e9b4a25"
+      "bytes": 6896,
+      "sha256": "60be57cc54afef21ad4a688a14516a94a0a6ab3eb9c55284ebd7f08cf10bff63"
     },
     {
       "path": "test/tax/preview_test.exs",
-      "bytes": 1660,
-      "sha256": "020dea50eb77909ff52c1f11764d1f6c99ff6acf79d4268476bc3753d9b3bf2d"
+      "bytes": 1703,
+      "sha256": "15cbe1667cb3547be32860dda54b30cf49c5b7ee9fc90c416fa8188811136bfe"
     },
     {
       "path": "test/tax/runtime_test.exs",
@@ -649,8 +654,8 @@
     },
     {
       "path": "test/tax_web/workbench_live_test.exs",
-      "bytes": 3337,
-      "sha256": "664be2377ced1299f2b1810b342fbc19a42d118c5ef90fb996f686ee7a2ee719"
+      "bytes": 3341,
+      "sha256": "b8d775ef743f7e0d2d601803ec585973ed4571fc56f8c71ac13579fcb1c6bbbc"
     },
     {
       "path": "test/test_helper.exs",
