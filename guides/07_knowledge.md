@@ -30,7 +30,7 @@ Index build-time facts first:
 
 | Fact family | Example | Extraction strategy |
 |---|---|---|
-| Module/symbol | `Tax.Runtime.Ledger.handle_call/3` | AST + file/range, then compiler metadata |
+| Module/symbol | `Tax.Runtime.Ledger` callback `c:GenServer.handle_call/3` | AST + file/range, then compiler metadata |
 | Declared behavior | `use GenServer`, `@behaviour :gen_statem` | syntactic AST and behavior declarations |
 | Child spec | restart type, strategy, child start function | static options plus runtime `which_children` sampling |
 | Communication | call/cast/send/receive, monitor/link | call-site facts and typed endpoints; unknown dynamic targets |

@@ -78,7 +78,8 @@ defmodule Tax.MixProject do
       main: "readme",
       logo: "assets/tax.svg",
       source_ref: "main",
-      extras: ["README.md", "CHANGELOG.md"] ++ @guides ++ @design,
+      extras:
+        ["README.md", "CHANGELOG.md", {"LICENSE", title: "MIT License"}] ++ @guides ++ @design,
       groups_for_extras: [
         "Getting started": ~w(README.md guides/01_start.md guides/02_experience.md),
         Architecture:
@@ -88,7 +89,8 @@ defmodule Tax.MixProject do
         Construction:
           ~w(guides/08_implementation.md guides/09_operations.md guides/11_validation.md),
         "Design specifications": @design,
-        "Release notes": ["CHANGELOG.md"]
+        "Release notes": ["CHANGELOG.md"],
+        License: ["LICENSE"]
       ],
       groups_for_modules: [
         Core: [~r/^Tax\.Core/],
