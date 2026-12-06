@@ -3,15 +3,15 @@
   "version": "0.1.0",
   "baseline_commit": "739de443f2aa2ce7eab90eb90b7d886694a8e7bb",
   "kind": "local next-build source inventory; not runtime evidence",
-  "revision": "sha256:533b85d994694752bef56ce7551e7793b62ac7be377dfbcc3ea9eedbc3ed160c",
+  "revision": "sha256:bea834016df9533ff19615b29499db0229bc66c7bf4517fe07880ffd009940d5",
   "derived": {
-    "implementation_revision": "sha256:533b85d994694752bef56ce7551e7793b62ac7be377dfbcc3ea9eedbc3ed160c",
+    "implementation_revision": "sha256:bea834016df9533ff19615b29499db0229bc66c7bf4517fe07880ffd009940d5",
     "legacy_matches_implementation": true,
-    "atlas_revision": "sha256:d185931022b3525dc2cd549f38188f788565f03a7db8515e93b01dbd5f656038",
-    "discovery_revision": "sha256:c3b222d0ed85df3ead316aebad74a5c1f62f978cab3f208246ffbca09db78fa2",
+    "atlas_revision": "sha256:0e2cd43bad0de26fefdef1bc3e192527bcfe243e7090563be07deae966aafcf0",
+    "discovery_revision": "sha256:089f4652ad8bfc63a0ecfc878cfdc55b2812f70b5b5c580dfb6bf9f87ebca09a",
     "discovery_parser": "ast-v1",
-    "preview_catalog_revision": "sha256:533b85d994694752bef56ce7551e7793b62ac7be377dfbcc3ea9eedbc3ed160c",
-    "preview_frames_revision": "sha256:533b85d994694752bef56ce7551e7793b62ac7be377dfbcc3ea9eedbc3ed160c",
+    "preview_catalog_revision": "sha256:bea834016df9533ff19615b29499db0229bc66c7bf4517fe07880ffd009940d5",
+    "preview_frames_revision": "sha256:bea834016df9533ff19615b29499db0229bc66c7bf4517fe07880ffd009940d5",
     "preview_status": "reducer-exported illustrative fixture"
   },
   "files": [
@@ -397,8 +397,8 @@
     },
     {
       "path": "lib/tax/atlas/source_links.ex",
-      "bytes": 3439,
-      "sha256": "ba333364638cce78d5eb9108fcdf41a1d4f18e2b19df21da284bbe74d7f3f307"
+      "bytes": 3440,
+      "sha256": "85ce70d27161bf2d46af92acbb4dfb3894d9e0e9d15a81407aba0ed3f21c74f7"
     },
     {
       "path": "lib/tax/core/admission.ex",
@@ -517,8 +517,8 @@
     },
     {
       "path": "lib/tax/lab/store_logic.ex",
-      "bytes": 2996,
-      "sha256": "06f81c015a6e49664570267264c61a80d5a7decf37d71f8473458ae39af9befd"
+      "bytes": 2988,
+      "sha256": "d66283400b01e00b290d840b583ef6a1282ddcebbe2f923e47d234d9336599af"
     },
     {
       "path": "lib/tax/lab/supervisor.ex",
@@ -617,33 +617,33 @@
     },
     {
       "path": "preview/atlas.html",
-      "bytes": 1251004,
-      "sha256": "4a0b0676cb17f42e5590854aa73f31d3a43424195f2bfbbcde6c028d3b81e46f"
+      "bytes": 1251212,
+      "sha256": "4b5a9c7397f2471bc1818d2f3cf3b244cbb73814bbc0b716e9274dcdfd9987ae"
     },
     {
       "path": "preview/frames.json",
       "bytes": 29379,
-      "sha256": "d6775df94fddf82aa9247815aaf6948771fa571a558c4fc6707d15a9a6ee93bc"
+      "sha256": "dd77f0c81019bb27bfcf59f381dbf7185e7a0ccc5dff9595752c277c99dbd3d4"
     },
     {
       "path": "preview/index.html",
-      "bytes": 386114,
-      "sha256": "5e750bbcb45734ec3f7f33647a1c5ea7f71d8b19c206cca2b353c50510943f4e"
+      "bytes": 386471,
+      "sha256": "9c4c526db5321e347a92e0e5278f52ee527cdf91ca6fe28fdd136acdb11d708c"
     },
     {
       "path": "priv/catalog/atlas.json",
-      "bytes": 1365118,
-      "sha256": "d45cfd1f14d7b4d351a4680e29d8f19321b20ff4d0775f843aa123f9d62f2897"
+      "bytes": 1365326,
+      "sha256": "617c7ee91e218ecc7950177815cc25599ea2817622d65668215ab5850103c3a4"
     },
     {
       "path": "priv/catalog/discovery.json",
-      "bytes": 992863,
-      "sha256": "92c61933ec89f0ccb334cd5ff556e43d6f95171993bb390b96112740e1b249ca"
+      "bytes": 993323,
+      "sha256": "8668f8ebf547efe1d17e1e7ef08134da02bf9329ae3855aed3f82dd5592419ca"
     },
     {
       "path": "priv/catalog/machinery.json",
       "bytes": 113762,
-      "sha256": "1fda4751b615221fb4be4762d23262255b400d89e8b29f201afb14d9832b97bc"
+      "sha256": "2cc4f3c80289b80ebe335779104a5e481fab95e548978c5279c043878012713f"
     },
     {
       "path": "priv/catalog/rules.json",

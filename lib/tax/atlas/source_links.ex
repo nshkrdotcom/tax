@@ -59,7 +59,7 @@ defmodule Tax.Atlas.SourceLinks do
     tree
     |> String.split("\n", trim: true)
     |> Enum.reduce(%{}, fn line, acc ->
-      case Regex.run(~r/\A100(?:644|755) blob ([0-9a-f]+)	(.+)\z/, line) do
+      case Regex.run(~r/\A100(?:644|755) blob ([0-9a-f]+)\t(.+)\z/, line) do
         [_, hash, path] -> Map.put(acc, path, hash)
         _ -> acc
       end

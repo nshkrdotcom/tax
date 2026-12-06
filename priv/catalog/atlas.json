@@ -4,7 +4,7 @@
     "id": "tax",
     "title": "Tax / Living codebase atlas"
   },
-  "catalog_revision": "sha256:533b85d994694752bef56ce7551e7793b62ac7be377dfbcc3ea9eedbc3ed160c",
+  "catalog_revision": "sha256:bea834016df9533ff19615b29499db0229bc66c7bf4517fe07880ffd009940d5",
   "nodes": [
     {
       "id": "app",
@@ -9453,7 +9453,7 @@
       "symbol": "file",
       "start": 1,
       "end": 14,
-      "sha256": "ba333364638cce78d5eb9108fcdf41a1d4f18e2b19df21da284bbe74d7f3f307",
+      "sha256": "85ce70d27161bf2d46af92acbb4dfb3894d9e0e9d15a81407aba0ed3f21c74f7",
       "excerpt": "defmodule Tax.Atlas.SourceLinks do\n  @moduledoc \"Local Git provenance. Never probes a remote or accepts a browser-supplied path.\"\n  alias Tax.Atlas.Descriptor\n\n  def normalize(remote) when is_binary(remote) do\n    case Regex.run(\n           ~r/\\A(?:https:\\/\\/github\\.com\\/|ssh:\\/\\/(?:git|ssh)@github\\.com\\/|(?:git|ssh)@github\\.com:)([A-Za-z0-9_.-]+)\\/([A-Za-z0-9_.-]+?)(?:\\.git)?\\z/,\n           String.trim(remote)\n         ) do\n      [_, owner, repo] when owner not in [\".\", \"..\"] and repo not in [\".\", \"..\"] ->\n        \"https://github.com/\" <> owner <> \"/\" <> repo\n\n      _ ->\n        nil",
       "nodes": [
         "knowledge.sources"
@@ -9465,7 +9465,7 @@
       "symbol": "Tax.Atlas.SourceLinks",
       "start": 1,
       "end": 14,
-      "sha256": "ba333364638cce78d5eb9108fcdf41a1d4f18e2b19df21da284bbe74d7f3f307",
+      "sha256": "85ce70d27161bf2d46af92acbb4dfb3894d9e0e9d15a81407aba0ed3f21c74f7",
       "excerpt": "defmodule Tax.Atlas.SourceLinks do\n  @moduledoc \"Local Git provenance. Never probes a remote or accepts a browser-supplied path.\"\n  alias Tax.Atlas.Descriptor\n\n  def normalize(remote) when is_binary(remote) do\n    case Regex.run(\n           ~r/\\A(?:https:\\/\\/github\\.com\\/|ssh:\\/\\/(?:git|ssh)@github\\.com\\/|(?:git|ssh)@github\\.com:)([A-Za-z0-9_.-]+)\\/([A-Za-z0-9_.-]+?)(?:\\.git)?\\z/,\n           String.trim(remote)\n         ) do\n      [_, owner, repo] when owner not in [\".\", \"..\"] and repo not in [\".\", \"..\"] ->\n        \"https://github.com/\" <> owner <> \"/\" <> repo\n\n      _ ->\n        nil",
       "nodes": [
         "knowledge.sources"
@@ -9477,7 +9477,7 @@
       "symbol": "normalize",
       "start": 5,
       "end": 18,
-      "sha256": "ba333364638cce78d5eb9108fcdf41a1d4f18e2b19df21da284bbe74d7f3f307",
+      "sha256": "85ce70d27161bf2d46af92acbb4dfb3894d9e0e9d15a81407aba0ed3f21c74f7",
       "excerpt": "  def normalize(remote) when is_binary(remote) do\n    case Regex.run(\n           ~r/\\A(?:https:\\/\\/github\\.com\\/|ssh:\\/\\/(?:git|ssh)@github\\.com\\/|(?:git|ssh)@github\\.com:)([A-Za-z0-9_.-]+)\\/([A-Za-z0-9_.-]+?)(?:\\.git)?\\z/,\n           String.trim(remote)\n         ) do\n      [_, owner, repo] when owner not in [\".\", \"..\"] and repo not in [\".\", \"..\"] ->\n        \"https://github.com/\" <> owner <> \"/\" <> repo\n\n      _ ->\n        nil\n    end\n  end\n\n  def normalize(_), do: nil",
       "nodes": [
         "knowledge.sources"
@@ -9489,7 +9489,7 @@
       "symbol": "normalize",
       "start": 18,
       "end": 31,
-      "sha256": "ba333364638cce78d5eb9108fcdf41a1d4f18e2b19df21da284bbe74d7f3f307",
+      "sha256": "85ce70d27161bf2d46af92acbb4dfb3894d9e0e9d15a81407aba0ed3f21c74f7",
       "excerpt": "  def normalize(_), do: nil\n\n  def metadata do\n    root = Application.get_env(:tax, :source_root, File.cwd!())\n\n    with {:ok, top} <- git(root, [\"rev-parse\", \"--show-toplevel\"]),\n         true <- Path.expand(top) == Path.expand(root),\n         {:ok, head} <- git(root, [\"rev-parse\", \"HEAD\"]),\n         true <- Regex.match?(~r/\\A[0-9a-f]{40,64}\\z/, head),\n         {:ok, tree} <- git(root, [\"ls-tree\", \"-r\", \"HEAD\"]),\n         {:ok, changes} <- git(root, [\"status\", \"--porcelain\", \"--untracked-files=normal\"]) do\n      remote =\n        case git(root, [\"config\", \"--get\", \"remote.origin.url\"]) do\n          {:ok, url} -> normalize(url)",
       "nodes": [
         "knowledge.sources"
@@ -9501,7 +9501,7 @@
       "symbol": "metadata",
       "start": 20,
       "end": 33,
-      "sha256": "ba333364638cce78d5eb9108fcdf41a1d4f18e2b19df21da284bbe74d7f3f307",
+      "sha256": "85ce70d27161bf2d46af92acbb4dfb3894d9e0e9d15a81407aba0ed3f21c74f7",
       "excerpt": "  def metadata do\n    root = Application.get_env(:tax, :source_root, File.cwd!())\n\n    with {:ok, top} <- git(root, [\"rev-parse\", \"--show-toplevel\"]),\n         true <- Path.expand(top) == Path.expand(root),\n         {:ok, head} <- git(root, [\"rev-parse\", \"HEAD\"]),\n         true <- Regex.match?(~r/\\A[0-9a-f]{40,64}\\z/, head),\n         {:ok, tree} <- git(root, [\"ls-tree\", \"-r\", \"HEAD\"]),\n         {:ok, changes} <- git(root, [\"status\", \"--porcelain\", \"--untracked-files=normal\"]) do\n      remote =\n        case git(root, [\"config\", \"--get\", \"remote.origin.url\"]) do\n          {:ok, url} -> normalize(url)\n          _ -> nil\n        end",
       "nodes": [
         "knowledge.sources"
@@ -9513,8 +9513,8 @@
       "symbol": "blobs",
       "start": 58,
       "end": 71,
-      "sha256": "ba333364638cce78d5eb9108fcdf41a1d4f18e2b19df21da284bbe74d7f3f307",
-      "excerpt": "  defp blobs(tree) do\n    tree\n    |> String.split(\"\\n\", trim: true)\n    |> Enum.reduce(%{}, fn line, acc ->\n      case Regex.run(~r/\\A100(?:644|755) blob ([0-9a-f]+)\t(.+)\\z/, line) do\n        [_, hash, path] -> Map.put(acc, path, hash)\n        _ -> acc\n      end\n    end)\n  end\n\n  defp verify(root, path, expected, blob, head) do\n    file = Path.join(root, path)\n",
+      "sha256": "85ce70d27161bf2d46af92acbb4dfb3894d9e0e9d15a81407aba0ed3f21c74f7",
+      "excerpt": "  defp blobs(tree) do\n    tree\n    |> String.split(\"\\n\", trim: true)\n    |> Enum.reduce(%{}, fn line, acc ->\n      case Regex.run(~r/\\A100(?:644|755) blob ([0-9a-f]+)\\t(.+)\\z/, line) do\n        [_, hash, path] -> Map.put(acc, path, hash)\n        _ -> acc\n      end\n    end)\n  end\n\n  defp verify(root, path, expected, blob, head) do\n    file = Path.join(root, path)\n",
       "nodes": [
         "knowledge.sources"
       ]
@@ -9525,7 +9525,7 @@
       "symbol": "verify",
       "start": 69,
       "end": 82,
-      "sha256": "ba333364638cce78d5eb9108fcdf41a1d4f18e2b19df21da284bbe74d7f3f307",
+      "sha256": "85ce70d27161bf2d46af92acbb4dfb3894d9e0e9d15a81407aba0ed3f21c74f7",
       "excerpt": "  defp verify(root, path, expected, blob, head) do\n    file = Path.join(root, path)\n\n    with {:ok, %{type: :regular}} <- File.lstat(file), {:ok, bytes} <- File.read(file) do\n      sha = :crypto.hash(:sha256, bytes) |> Base.encode16(case: :lower)\n      algo = if byte_size(head) == 64, do: :sha256, else: :sha\n\n      hash =\n        :crypto.hash(algo, [\"blob \", Integer.to_string(byte_size(bytes)), <<0>>, bytes])\n        |> Base.encode16(case: :lower)\n\n      cond do\n        sha != expected -> \"stale_anchor\"\n        hash != blob -> \"local_only\"",
       "nodes": [
         "knowledge.sources"
@@ -9537,7 +9537,7 @@
       "symbol": "location",
       "start": 90,
       "end": 103,
-      "sha256": "ba333364638cce78d5eb9108fcdf41a1d4f18e2b19df21da284bbe74d7f3f307",
+      "sha256": "85ce70d27161bf2d46af92acbb4dfb3894d9e0e9d15a81407aba0ed3f21c74f7",
       "excerpt": "  def location(source, meta) do\n    status = Map.get(meta.files, source[\"path\"], \"unavailable\")\n\n    url =\n      if status == \"committed\" and meta.repository do\n        path =\n          source[\"path\"]\n          |> String.split(\"/\")\n          |> Enum.map_join(\"/\", &URI.encode(&1, fn c -> URI.char_unreserved?(c) end))\n\n        meta.repository <>\n          \"/blob/\" <> meta.revision <> \"/\" <> path <> \"#L#{source[\"start\"]}-L#{source[\"end\"]}\"\n      end\n",
       "nodes": [
         "knowledge.sources"
@@ -9549,7 +9549,7 @@
       "symbol": "git",
       "start": 107,
       "end": 115,
-      "sha256": "ba333364638cce78d5eb9108fcdf41a1d4f18e2b19df21da284bbe74d7f3f307",
+      "sha256": "85ce70d27161bf2d46af92acbb4dfb3894d9e0e9d15a81407aba0ed3f21c74f7",
       "excerpt": "  defp git(root, args) do\n    case System.cmd(\"git\", [\"-C\", root | args], stderr_to_stdout: true) do\n      {out, 0} -> {:ok, String.trim(out)}\n      _ -> :error\n    end\n  rescue\n    _ -> :error\n  end\nend",
       "nodes": [
         "knowledge.sources"
@@ -14103,7 +14103,7 @@
       "symbol": "file",
       "start": 1,
       "end": 14,
-      "sha256": "06f81c015a6e49664570267264c61a80d5a7decf37d71f8473458ae39af9befd",
+      "sha256": "d66283400b01e00b290d840b583ef6a1282ddcebbe2f923e47d234d9336599af",
       "excerpt": "defmodule Tax.Lab.StoreLogic do\n  @moduledoc \"Pure per-job activation and effect transition. Exact epoch AND owner enforcement.\"\n  @max_jobs 32\n  @max_epoch 1_000_000\n  def new(run), do: %{run_id: run, records: %{}, commit_count: 0, record_version: 0}\n\n  def activate(s, job, expected, attempt, owner, payload) do\n    old = s.records[job]\n    epoch = if old, do: old.epoch, else: 0\n\n    cond do\n      not valid_activation?(job, attempt, owner, payload) ->\n        {:error, :invalid}\n",
       "nodes": [
         "lab.logic"
@@ -14115,7 +14115,7 @@
       "symbol": "Tax.Lab.StoreLogic",
       "start": 1,
       "end": 14,
-      "sha256": "06f81c015a6e49664570267264c61a80d5a7decf37d71f8473458ae39af9befd",
+      "sha256": "d66283400b01e00b290d840b583ef6a1282ddcebbe2f923e47d234d9336599af",
       "excerpt": "defmodule Tax.Lab.StoreLogic do\n  @moduledoc \"Pure per-job activation and effect transition. Exact epoch AND owner enforcement.\"\n  @max_jobs 32\n  @max_epoch 1_000_000\n  def new(run), do: %{run_id: run, records: %{}, commit_count: 0, record_version: 0}\n\n  def activate(s, job, expected, attempt, owner, payload) do\n    old = s.records[job]\n    epoch = if old, do: old.epoch, else: 0\n\n    cond do\n      not valid_activation?(job, attempt, owner, payload) ->\n        {:error, :invalid}\n",
       "nodes": [
         "lab.logic"
@@ -14127,7 +14127,7 @@
       "symbol": "new",
       "start": 5,
       "end": 18,
-      "sha256": "06f81c015a6e49664570267264c61a80d5a7decf37d71f8473458ae39af9befd",
+      "sha256": "d66283400b01e00b290d840b583ef6a1282ddcebbe2f923e47d234d9336599af",
       "excerpt": "  def new(run), do: %{run_id: run, records: %{}, commit_count: 0, record_version: 0}\n\n  def activate(s, job, expected, attempt, owner, payload) do\n    old = s.records[job]\n    epoch = if old, do: old.epoch, else: 0\n\n    cond do\n      not valid_activation?(job, attempt, owner, payload) ->\n        {:error, :invalid}\n\n      not current_epoch?(epoch, expected) ->\n        {:error, :stale_authority}\n\n      old && old.payload != payload ->",
       "nodes": [
         "lab.logic"
@@ -14139,7 +14139,7 @@
       "symbol": "activate",
       "start": 7,
       "end": 20,
-      "sha256": "06f81c015a6e49664570267264c61a80d5a7decf37d71f8473458ae39af9befd",
+      "sha256": "d66283400b01e00b290d840b583ef6a1282ddcebbe2f923e47d234d9336599af",
       "excerpt": "  def activate(s, job, expected, attempt, owner, payload) do\n    old = s.records[job]\n    epoch = if old, do: old.epoch, else: 0\n\n    cond do\n      not valid_activation?(job, attempt, owner, payload) ->\n        {:error, :invalid}\n\n      not current_epoch?(epoch, expected) ->\n        {:error, :stale_authority}\n\n      old && old.payload != payload ->\n        {:error, :payload_conflict}\n",
       "nodes": [
         "lab.logic"
@@ -14151,7 +14151,7 @@
       "symbol": "commit",
       "start": 41,
       "end": 54,
-      "sha256": "06f81c015a6e49664570267264c61a80d5a7decf37d71f8473458ae39af9befd",
+      "sha256": "d66283400b01e00b290d840b583ef6a1282ddcebbe2f923e47d234d9336599af",
       "excerpt": "  def commit(s, %{\n        run_id: run,\n        scope: scope,\n        operation_key: key,\n        epoch: epoch,\n        attempt_id: attempt,\n        owner_incarnation: owner,\n        payload: payload\n      }) do\n    r = s.records[scope]\n\n    cond do\n      not valid_write?(s, run, scope, key, payload) ->\n        {:error, :invalid}",
       "nodes": [
         "lab.logic"
@@ -14163,8 +14163,8 @@
       "symbol": "commit",
       "start": 86,
       "end": 99,
-      "sha256": "06f81c015a6e49664570267264c61a80d5a7decf37d71f8473458ae39af9befd",
-      "excerpt": "  def commit(_, _), do: {:error, :invalid}\n\n  defp current_epoch?(epoch, expected), do: epoch == expected and epoch < @max_epoch\n\n  defp at_capacity?(old, records), do: is_nil(old) and map_size(records) >= @max_jobs\n\n  defp valid_activation?(job, attempt, owner, payload),\n    do: valid?(job, 32) and valid?(payload, 64) and valid?(attempt, 64) and valid?(owner, 128)\n\n  defp valid_write?(s, run, scope, key, payload),\n    do: run == s.run_id and key == scope and valid?(scope, 32) and valid?(payload, 64)\n\n  defp authorized?(\n         %{epoch: epoch, attempt_id: attempt, owner_incarnation: owner},",
+      "sha256": "d66283400b01e00b290d840b583ef6a1282ddcebbe2f923e47d234d9336599af",
+      "excerpt": "  def commit(_, _), do: {:error, :invalid}\n\n  defp current_epoch?(epoch, expected), do: epoch == expected and epoch < @max_epoch\n\n  defp at_capacity?(old, records), do: is_nil(old) and map_size(records) >= @max_jobs\n\n  defp valid_activation?(job, attempt, owner, payload),\n    do: valid?(job, 32) and valid?(payload, 64) and valid?(attempt, 64) and valid?(owner, 128)\n\n  defp valid_write?(s, run, scope, key, payload),\n    do: run == s.run_id and key == scope and valid?(scope, 32) and valid?(payload, 64)\n\n  defp authorized?(nil, _, _, _), do: false\n",
       "nodes": [
         "lab.logic"
       ]
@@ -14175,8 +14175,8 @@
       "symbol": "current_epoch?",
       "start": 88,
       "end": 101,
-      "sha256": "06f81c015a6e49664570267264c61a80d5a7decf37d71f8473458ae39af9befd",
-      "excerpt": "  defp current_epoch?(epoch, expected), do: epoch == expected and epoch < @max_epoch\n\n  defp at_capacity?(old, records), do: is_nil(old) and map_size(records) >= @max_jobs\n\n  defp valid_activation?(job, attempt, owner, payload),\n    do: valid?(job, 32) and valid?(payload, 64) and valid?(attempt, 64) and valid?(owner, 128)\n\n  defp valid_write?(s, run, scope, key, payload),\n    do: run == s.run_id and key == scope and valid?(scope, 32) and valid?(payload, 64)\n\n  defp authorized?(\n         %{epoch: epoch, attempt_id: attempt, owner_incarnation: owner},\n         epoch,\n         attempt,",
+      "sha256": "d66283400b01e00b290d840b583ef6a1282ddcebbe2f923e47d234d9336599af",
+      "excerpt": "  defp current_epoch?(epoch, expected), do: epoch == expected and epoch < @max_epoch\n\n  defp at_capacity?(old, records), do: is_nil(old) and map_size(records) >= @max_jobs\n\n  defp valid_activation?(job, attempt, owner, payload),\n    do: valid?(job, 32) and valid?(payload, 64) and valid?(attempt, 64) and valid?(owner, 128)\n\n  defp valid_write?(s, run, scope, key, payload),\n    do: run == s.run_id and key == scope and valid?(scope, 32) and valid?(payload, 64)\n\n  defp authorized?(nil, _, _, _), do: false\n\n  defp authorized?(record, epoch, attempt, owner),\n    do:",
       "nodes": [
         "lab.logic"
       ]
@@ -14187,8 +14187,8 @@
       "symbol": "at_capacity?",
       "start": 90,
       "end": 103,
-      "sha256": "06f81c015a6e49664570267264c61a80d5a7decf37d71f8473458ae39af9befd",
-      "excerpt": "  defp at_capacity?(old, records), do: is_nil(old) and map_size(records) >= @max_jobs\n\n  defp valid_activation?(job, attempt, owner, payload),\n    do: valid?(job, 32) and valid?(payload, 64) and valid?(attempt, 64) and valid?(owner, 128)\n\n  defp valid_write?(s, run, scope, key, payload),\n    do: run == s.run_id and key == scope and valid?(scope, 32) and valid?(payload, 64)\n\n  defp authorized?(\n         %{epoch: epoch, attempt_id: attempt, owner_incarnation: owner},\n         epoch,\n         attempt,\n         owner\n       ),",
+      "sha256": "d66283400b01e00b290d840b583ef6a1282ddcebbe2f923e47d234d9336599af",
+      "excerpt": "  defp at_capacity?(old, records), do: is_nil(old) and map_size(records) >= @max_jobs\n\n  defp valid_activation?(job, attempt, owner, payload),\n    do: valid?(job, 32) and valid?(payload, 64) and valid?(attempt, 64) and valid?(owner, 128)\n\n  defp valid_write?(s, run, scope, key, payload),\n    do: run == s.run_id and key == scope and valid?(scope, 32) and valid?(payload, 64)\n\n  defp authorized?(nil, _, _, _), do: false\n\n  defp authorized?(record, epoch, attempt, owner),\n    do:\n      record.epoch == epoch and record.attempt_id == attempt and record.owner_incarnation == owner\n",
       "nodes": [
         "lab.logic"
       ]
@@ -14199,8 +14199,8 @@
       "symbol": "valid_activation?",
       "start": 92,
       "end": 105,
-      "sha256": "06f81c015a6e49664570267264c61a80d5a7decf37d71f8473458ae39af9befd",
-      "excerpt": "  defp valid_activation?(job, attempt, owner, payload),\n    do: valid?(job, 32) and valid?(payload, 64) and valid?(attempt, 64) and valid?(owner, 128)\n\n  defp valid_write?(s, run, scope, key, payload),\n    do: run == s.run_id and key == scope and valid?(scope, 32) and valid?(payload, 64)\n\n  defp authorized?(\n         %{epoch: epoch, attempt_id: attempt, owner_incarnation: owner},\n         epoch,\n         attempt,\n         owner\n       ),\n       do: true\n",
+      "sha256": "d66283400b01e00b290d840b583ef6a1282ddcebbe2f923e47d234d9336599af",
+      "excerpt": "  defp valid_activation?(job, attempt, owner, payload),\n    do: valid?(job, 32) and valid?(payload, 64) and valid?(attempt, 64) and valid?(owner, 128)\n\n  defp valid_write?(s, run, scope, key, payload),\n    do: run == s.run_id and key == scope and valid?(scope, 32) and valid?(payload, 64)\n\n  defp authorized?(nil, _, _, _), do: false\n\n  defp authorized?(record, epoch, attempt, owner),\n    do:\n      record.epoch == epoch and record.attempt_id == attempt and record.owner_incarnation == owner\n\n  defp valid?(s, max), do: is_binary(s) and String.valid?(s) and byte_size(s) in 1..max\nend",
       "nodes": [
         "lab.logic"
       ]
@@ -14210,9 +14210,9 @@
       "path": "lib/tax/lab/store_logic.ex",
       "symbol": "valid_write?",
       "start": 95,
-      "end": 108,
-      "sha256": "06f81c015a6e49664570267264c61a80d5a7decf37d71f8473458ae39af9befd",
-      "excerpt": "  defp valid_write?(s, run, scope, key, payload),\n    do: run == s.run_id and key == scope and valid?(scope, 32) and valid?(payload, 64)\n\n  defp authorized?(\n         %{epoch: epoch, attempt_id: attempt, owner_incarnation: owner},\n         epoch,\n         attempt,\n         owner\n       ),\n       do: true\n\n  defp authorized?(_, _, _, _), do: false\n\n  defp valid?(s, max), do: is_binary(s) and String.valid?(s) and byte_size(s) in 1..max",
+      "end": 105,
+      "sha256": "d66283400b01e00b290d840b583ef6a1282ddcebbe2f923e47d234d9336599af",
+      "excerpt": "  defp valid_write?(s, run, scope, key, payload),\n    do: run == s.run_id and key == scope and valid?(scope, 32) and valid?(payload, 64)\n\n  defp authorized?(nil, _, _, _), do: false\n\n  defp authorized?(record, epoch, attempt, owner),\n    do:\n      record.epoch == epoch and record.attempt_id == attempt and record.owner_incarnation == owner\n\n  defp valid?(s, max), do: is_binary(s) and String.valid?(s) and byte_size(s) in 1..max\nend",
       "nodes": [
         "lab.logic"
       ]
@@ -14222,9 +14222,9 @@
       "path": "lib/tax/lab/store_logic.ex",
       "symbol": "authorized?",
       "start": 98,
-      "end": 109,
-      "sha256": "06f81c015a6e49664570267264c61a80d5a7decf37d71f8473458ae39af9befd",
-      "excerpt": "  defp authorized?(\n         %{epoch: epoch, attempt_id: attempt, owner_incarnation: owner},\n         epoch,\n         attempt,\n         owner\n       ),\n       do: true\n\n  defp authorized?(_, _, _, _), do: false\n\n  defp valid?(s, max), do: is_binary(s) and String.valid?(s) and byte_size(s) in 1..max\nend",
+      "end": 105,
+      "sha256": "d66283400b01e00b290d840b583ef6a1282ddcebbe2f923e47d234d9336599af",
+      "excerpt": "  defp authorized?(nil, _, _, _), do: false\n\n  defp authorized?(record, epoch, attempt, owner),\n    do:\n      record.epoch == epoch and record.attempt_id == attempt and record.owner_incarnation == owner\n\n  defp valid?(s, max), do: is_binary(s) and String.valid?(s) and byte_size(s) in 1..max\nend",
       "nodes": [
         "lab.logic"
       ]
@@ -14233,10 +14233,10 @@
       "id": "source:lib/tax/lab/store_logic.ex:authorized?:2",
       "path": "lib/tax/lab/store_logic.ex",
       "symbol": "authorized?",
-      "start": 106,
-      "end": 109,
-      "sha256": "06f81c015a6e49664570267264c61a80d5a7decf37d71f8473458ae39af9befd",
-      "excerpt": "  defp authorized?(_, _, _, _), do: false\n\n  defp valid?(s, max), do: is_binary(s) and String.valid?(s) and byte_size(s) in 1..max\nend",
+      "start": 100,
+      "end": 105,
+      "sha256": "d66283400b01e00b290d840b583ef6a1282ddcebbe2f923e47d234d9336599af",
+      "excerpt": "  defp authorized?(record, epoch, attempt, owner),\n    do:\n      record.epoch == epoch and record.attempt_id == attempt and record.owner_incarnation == owner\n\n  defp valid?(s, max), do: is_binary(s) and String.valid?(s) and byte_size(s) in 1..max\nend",
       "nodes": [
         "lab.logic"
       ]
@@ -14245,9 +14245,9 @@
       "id": "source:lib/tax/lab/store_logic.ex:valid?:1",
       "path": "lib/tax/lab/store_logic.ex",
       "symbol": "valid?",
-      "start": 108,
-      "end": 109,
-      "sha256": "06f81c015a6e49664570267264c61a80d5a7decf37d71f8473458ae39af9befd",
+      "start": 104,
+      "end": 105,
+      "sha256": "d66283400b01e00b290d840b583ef6a1282ddcebbe2f923e47d234d9336599af",
       "excerpt": "  defp valid?(s, max), do: is_binary(s) and String.valid?(s) and byte_size(s) in 1..max\nend",
       "nodes": [
         "lab.logic"
@@ -22893,5 +22893,5 @@
     }
   ],
   "laws": [],
-  "descriptor_revision": "sha256:d185931022b3525dc2cd549f38188f788565f03a7db8515e93b01dbd5f656038"
+  "descriptor_revision": "sha256:0e2cd43bad0de26fefdef1bc3e192527bcfe243e7090563be07deae966aafcf0"
 }

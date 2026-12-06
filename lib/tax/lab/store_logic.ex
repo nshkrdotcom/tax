@@ -95,15 +95,11 @@ defmodule Tax.Lab.StoreLogic do
   defp valid_write?(s, run, scope, key, payload),
     do: run == s.run_id and key == scope and valid?(scope, 32) and valid?(payload, 64)
 
-  defp authorized?(
-         %{epoch: epoch, attempt_id: attempt, owner_incarnation: owner},
-         epoch,
-         attempt,
-         owner
-       ),
-       do: true
+  defp authorized?(nil, _, _, _), do: false
 
-  defp authorized?(_, _, _, _), do: false
+  defp authorized?(record, epoch, attempt, owner),
+    do:
+      record.epoch == epoch and record.attempt_id == attempt and record.owner_incarnation == owner
 
   defp valid?(s, max), do: is_binary(s) and String.valid?(s) and byte_size(s) in 1..max
 end
