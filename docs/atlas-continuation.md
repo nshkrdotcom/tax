@@ -2,16 +2,14 @@
 
 This tree continues the stabilized `2034e4d` handoff. It is a development
 candidate, not a release-certified build. The separate `00020_handoff.md`
-records the earlier delivery. The separate `00050_handoff.md` records the
-latest successful BEAM host verification and remaining implementation work.
-The separate `00060_handoff.md` records the subsequent partial implementation
-and the actual verification limitations for that delivery.
+records the earlier delivery. The separate `00130_handoff.md` records the
+latest BEAM host verification and any remaining work.
 
 ## Normal entry points
 
 - `/` and `/atlas`: system overview, drill to `/atlas/lab/lab.controller`.
 - `/mechanisms/:id`: unchanged original workbench; its catalog, discovery
-  and reducer exports were regenerated during the 01110 host QC pass.
+  and reducer exports were regenerated during the 00130 host QC pass.
 - `TAX_LAB=1 mix phx.server`: fixed local lab operations, no remote evaluator.
 - `preview/atlas.html`: shared offline renderer, declared topology; the explicit
   Lab walkthrough is illustrative and has no mutation transport.
@@ -29,7 +27,7 @@ python3 scripts/check_source.py --write
 python3 scripts/check_source.py
 ```
 
-The 01110 host QC pass regenerated the catalog, AST index and reducer exports.
+The 00130 host QC pass regenerated the catalog, AST index and reducer exports.
 Full generation requires Elixir/OTP/Mix, locked dependencies and
 `python3 scripts/regenerate.py` (then `--check`). Do not downgrade the AST index
 or fabricate reducer frames. After formatting or source fixes, regenerate.
@@ -110,3 +108,12 @@ source navigation, and authored walkthroughs. The 01110 host pass refreshed the
 machinery catalog, AST index, reducer frames and previews. The manifest records
 the current revisions. See the separate 01110 handoff for host verification and
 remaining behavior.
+
+
+## 01120 feature delivery and 00130 host verification
+
+The 01120 feature delivery adds focused record drill, contextual typed
+command preparation, exact boundary evidence, and expanded capacity and
+volatile replacement walkthroughs. The 00130 host pass regenerated the
+artifacts and verified the checked-in build. See the separate 00130 handoff
+for results and verification limits.

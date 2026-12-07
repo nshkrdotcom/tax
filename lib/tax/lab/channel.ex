@@ -137,8 +137,7 @@ defmodule Tax.Lab.Channel do
         report(s, "ingress_rejected", e, parent, request_edge(e), %{reason: :duplicate_message})
         {:noreply, s}
 
-      s.blocked or map_size(s.pending) + map_size(s.held) >= 32 or
-          (s.rules[:hold] == e.worker and map_size(s.held) >= 8) ->
+      s.blocked or at_capacity?(s, e.worker) ->
         reason = if s.blocked, do: :channel_blocked, else: :channel_capacity
         notify_unknown(s, e, parent, reason)
         {:noreply, s}
@@ -146,6 +145,11 @@ defmodule Tax.Lab.Channel do
       true ->
         {:noreply, receive_envelope(s, e, parent)}
     end
+  end
+
+  defp at_capacity?(s, worker) do
+    map_size(s.pending) + map_size(s.held) >= 32 or
+      (s.rules[:hold] == worker and map_size(s.held) >= 8)
   end
 
   defp request_edge(%{worker: worker}) when worker in ["a", "b"],

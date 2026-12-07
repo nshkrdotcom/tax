@@ -169,32 +169,63 @@ defmodule Tax.Atlas.Evidence do
     events
     |> Enum.filter(&(&1.kind == "command_owner_observed"))
     |> Enum.flat_map(fn event ->
-      case {accepted[event[:command_id]], event.fields[:domain_outcome],
-            event.fields[:observation]} do
-        {%{fields: %{name: name}} = command, "worker_state_observed",
-         %{grant: %{attempt_id: attempt}, worker: %{message_id: message}, incarnation_id: inc}}
-        when name in ["dispatch_granted", "retry_authorized", "reconcile"] and is_binary(message) ->
-          matching_command_events(events, command, attempt, message, inc, scope)
-
-        {%{fields: %{name: "release_held_request"}} = command, "no_longer_held_observed",
-         %{message_id: message}} ->
-          release_command_events(events, command, message, scope)
-
-        {%{fields: %{name: "restart_sink", target_incarnation_id: old}} = command,
-         "blocked_run_owners_absent", %{previous_incarnation_id: old}} ->
-          events
-          |> Enum.filter(fn e ->
-            e.capture_pos > command.capture_pos and e.capture_pos < event.capture_pos and
-              e.kind == "store_replacement_blocked" and e.fields[:previous_incarnation] == old
-          end)
-          |> Enum.map(&command_event_outcome(command, &1, scope))
-
-        _ ->
-          []
-      end
+      later_owner_outcomes(events, accepted[event[:command_id]], event, scope)
     end)
     |> Enum.take(-64)
   end
+
+  defp later_owner_outcomes(
+         events,
+         %{fields: %{name: name}} = command,
+         %{
+           fields: %{
+             domain_outcome: "worker_state_observed",
+             observation: %{
+               grant: %{attempt_id: attempt},
+               worker: %{message_id: message},
+               incarnation_id: inc
+             }
+           }
+         },
+         scope
+       )
+       when name in ["dispatch_granted", "retry_authorized", "reconcile"] and is_binary(message),
+       do: matching_command_events(events, command, attempt, message, inc, scope)
+
+  defp later_owner_outcomes(
+         events,
+         %{fields: %{name: "release_held_request"}} = command,
+         %{
+           fields: %{
+             domain_outcome: "no_longer_held_observed",
+             observation: %{message_id: message}
+           }
+         },
+         scope
+       ),
+       do: release_command_events(events, command, message, scope)
+
+  defp later_owner_outcomes(
+         events,
+         %{fields: %{name: "restart_sink", target_incarnation_id: old}} = command,
+         %{
+           capture_pos: observed_at,
+           fields: %{
+             domain_outcome: "blocked_run_owners_absent",
+             observation: %{previous_incarnation_id: old}
+           }
+         },
+         scope
+       ) do
+    events
+    |> Enum.filter(fn event ->
+      event.capture_pos > command.capture_pos and event.capture_pos < observed_at and
+        event.kind == "store_replacement_blocked" and event.fields[:previous_incarnation] == old
+    end)
+    |> Enum.map(&command_event_outcome(command, &1, scope))
+  end
+
+  defp later_owner_outcomes(_, _, _, _), do: []
 
   defp matching_command_events(events, command, attempt, message, inc, scope) do
     events
