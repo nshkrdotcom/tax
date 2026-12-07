@@ -1,7 +1,7 @@
 defmodule Tax.Atlas.Capture do
   @moduledoc "Bounded per-run owner reports; an accepted prefix, not a consistent cut."
   use GenServer
-  alias Tax.Atlas.Descriptor
+  alias Tax.Atlas.{Descriptor, Sampler}
   alias Tax.Knowledge.Catalog
   alias Tax.Runtime.Observe
   @limit 512
@@ -331,8 +331,16 @@ defmodule Tax.Atlas.Capture do
       } and
       valid_context?(context, run) and valid_sources?(role, kind, refs) and
       valid_payload?(fields, post, parents) and valid_edge?(edge, kind, role) and
-      (not is_map(post) or not Map.has_key?(post, :run_id) or post.run_id == run) and
-      valid_correlation?(correlation(fields, post)) and
+      post_run_matches?(post, run) and event_correlation_matches?(event, fields, post)
+  end
+
+  defp valid_event?(_), do: false
+
+  defp post_run_matches?(%{run_id: run}, expected), do: run == expected
+  defp post_run_matches?(_, _), do: true
+
+  defp event_correlation_matches?(event, fields, post) do
+    reported =
       Map.take(event, [
         :command_id,
         :job_id,
@@ -342,10 +350,11 @@ defmodule Tax.Atlas.Capture do
         :attempt_id,
         :message_id,
         :correlation_id
-      ]) == correlation(fields, post)
-  end
+      ])
 
-  defp valid_event?(_), do: false
+    expected = correlation(fields, post)
+    valid_correlation?(expected) and reported == expected
+  end
 
   defp valid_producer?(role, run, inc, seq, time) do
     role in @roles and is_binary(run) and byte_size(run) <= 64 and
@@ -521,34 +530,39 @@ defmodule Tax.Atlas.Capture do
     |> Map.get(:independent_samples, [])
     |> Enum.filter(&(&1.position <= pos))
     |> Enum.sort_by(& &1.position)
-    |> Enum.reduce(%{}, fn entry, acc ->
-      Enum.reduce(entry.instances, acc, fn {role, sample}, rows ->
-        Enum.reduce(Map.get(sample, :metrics, %{}), rows, fn {metric, value}, series ->
-          key = {role, sample.incarnation_id, metric}
-
-          point = %{
-            timestamp_ms: sample.sample_at_ms,
-            value: value,
-            quality: "retained_independent_sample",
-            sample_id: "sample:#{role}:#{sample.incarnation_id}:#{sample.sample_at_ms}",
-            position: entry.position
-          }
-
-          Map.update(series, key, [point], &(&1 ++ [point]))
-        end)
-      end)
-    end)
+    |> Enum.reduce(%{}, &add_metric_entry/2)
     |> Enum.map(fn {{role, inc, metric}, samples} ->
       %{
         physical_instance_id: role,
         incarnation_id: inc,
         metric_id: metric,
-        unit: Tax.Atlas.Sampler.metric_unit(metric),
+        unit: Sampler.metric_unit(metric),
         kind: if(metric == :reductions, do: "counter", else: "gauge"),
-        samples: Enum.sort_by(samples, & &1.timestamp_ms)
+        samples: samples |> Enum.reverse() |> Enum.sort_by(& &1.timestamp_ms)
       }
     end)
     |> Enum.sort_by(&{&1.physical_instance_id, &1.incarnation_id, &1.metric_id})
+  end
+
+  defp add_metric_entry(entry, series) do
+    Enum.reduce(entry.instances, series, fn {role, sample}, rows ->
+      add_metric_points(rows, entry.position, role, sample)
+    end)
+  end
+
+  defp add_metric_points(rows, position, role, sample) do
+    point = %{
+      timestamp_ms: sample.sample_at_ms,
+      quality: "retained_independent_sample",
+      sample_id: "sample:#{role}:#{sample.incarnation_id}:#{sample.sample_at_ms}",
+      position: position
+    }
+
+    Enum.reduce(Map.get(sample, :metrics, %{}), rows, fn {metric, value}, series ->
+      key = {role, sample.incarnation_id, metric}
+      observation = Map.put(point, :value, value)
+      Map.update(series, key, [observation], &[observation | &1])
+    end)
   end
 
   defp samples_at(capture, pos) do

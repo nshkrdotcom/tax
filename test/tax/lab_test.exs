@@ -273,6 +273,46 @@ defmodule Tax.LabTest do
     assert Enum.any?(Capture.read().records, &(&1.kind == "worker_suspended"))
   end
 
+  test "capture cap preserves the prefix while the real lab still commits and releases" do
+    assert :ok = reset()
+
+    assert Enum.reduce_while(1..520, nil, fn _, _ ->
+             assert :ok = command("set_capacity", "lab.pool", %{"value" => 2})
+
+             case Capture.head() do
+               %{status: "capped"} -> {:halt, :capped}
+               _ -> {:cont, nil}
+             end
+           end) == :capped
+
+    capped = Capture.read()
+    assert capped.head <= 512
+    assert capped.bytes + capped.independent_sample_bytes <= 4 * 1024 * 1024
+    assert Store.snapshot().commit_count == 0
+
+    assert :ok = command("submit_job", "lab.controller", %{"job_id" => "job", "payload" => "X"})
+
+    assert :ok =
+             command("transfer_authority", "lab.authority", %{
+               "job_id" => "job",
+               "worker_id" => "a"
+             })
+
+    assert :ok = command("dispatch_granted", "lab.worker-a", %{"job_id" => "job"})
+
+    eventually(fn ->
+      Store.snapshot().commit_count == 1 and Worker.snapshot("a").phase == :done and
+        Pool.snapshot().held_count == 0
+    end)
+
+    after_commit = Capture.read()
+    assert after_commit.dropped > capped.dropped
+    assert after_commit.records == capped.records
+    assert {:ok, frame} = Capture.frame_at(after_commit, capped.run_id, capped.epoch, capped.head)
+    assert frame.states["lab.store"].state.commit_count == 0
+    assert Capture.prefix_quality(after_commit, frame.events, frame.pos).collector_loss
+  end
+
   test "S09 script resets the active run and rejects the old context" do
     assert :ok = reset()
     previous = Controller.snapshot().run_id

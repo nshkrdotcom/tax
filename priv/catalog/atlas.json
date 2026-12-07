@@ -4,7 +4,7 @@
     "id": "tax",
     "title": "Tax / Living codebase atlas"
   },
-  "catalog_revision": "sha256:5c748e7cd4621d9919e9a9e24e0553c5037117813877484567b2d5f951a6b6f3",
+  "catalog_revision": "sha256:8714ad3aac36e4f1adba03d1667f6b47c2b9ce64621430020ba678d351bb5a31",
   "nodes": [
     {
       "id": "app",
@@ -464,6 +464,7 @@
         "source:lib/tax_web/live/atlas_live.ex:publish:1",
         "source:lib/tax_web/live/atlas_live.ex:payload:1",
         "source:lib/tax_web/live/atlas_live.ex:replay:1",
+        "source:lib/tax_web/live/atlas_live.ex:replay_instance:1",
         "source:lib/tax_web/live/atlas_live.ex:prior_reports:1"
       ],
       "template_refs": [],
@@ -1057,6 +1058,8 @@
         "source:lib/tax/atlas/sampler.ex:handle_info:1",
         "source:lib/tax/atlas/sampler.ex:handle_info:2",
         "source:lib/tax/atlas/sampler.ex:collect:1",
+        "source:lib/tax/atlas/sampler.ex:live_cursor:1",
+        "source:lib/tax/atlas/sampler.ex:live_cursor:2",
         "source:lib/tax/atlas/sampler.ex:capture_summary:1",
         "source:lib/tax/atlas/sampler.ex:capture_summary:2",
         "source:lib/tax/atlas/sampler.ex:retain_independent_samples:1",
@@ -1300,6 +1303,9 @@
         "source:lib/tax/atlas/capture.ex:note_loss:1",
         "source:lib/tax/atlas/capture.ex:valid_event?:1",
         "source:lib/tax/atlas/capture.ex:valid_event?:2",
+        "source:lib/tax/atlas/capture.ex:post_run_matches?:1",
+        "source:lib/tax/atlas/capture.ex:post_run_matches?:2",
+        "source:lib/tax/atlas/capture.ex:event_correlation_matches?:1",
         "source:lib/tax/atlas/capture.ex:valid_producer?:1",
         "source:lib/tax/atlas/capture.ex:valid_context?:1",
         "source:lib/tax/atlas/capture.ex:valid_context?:2",
@@ -1315,6 +1321,8 @@
         "source:lib/tax/atlas/capture.ex:frame_at:1",
         "source:lib/tax/atlas/capture.ex:frame_at:2",
         "source:lib/tax/atlas/capture.ex:metric_history:1",
+        "source:lib/tax/atlas/capture.ex:add_metric_entry:1",
+        "source:lib/tax/atlas/capture.ex:add_metric_points:1",
         "source:lib/tax/atlas/capture.ex:samples_at:1",
         "source:lib/tax/atlas/capture.ex:accepted_prefix?:1",
         "source:lib/tax/atlas/capture.ex:prefix_quality:1",
@@ -3230,6 +3238,14 @@
         "source:scripts/check_atlas_lifecycle.py:__init__:1",
         "source:scripts/check_atlas_lifecycle.py:status:1",
         "source:scripts/check_atlas_lifecycle.py:until:1",
+        "source:scripts/check_atlas_lifecycle.py:SampleTraffic:1",
+        "source:scripts/check_atlas_lifecycle.py:__init__:2",
+        "source:scripts/check_atlas_lifecycle.py:connect:1",
+        "source:scripts/check_atlas_lifecycle.py:outgoing:1",
+        "source:scripts/check_atlas_lifecycle.py:incoming:1",
+        "source:scripts/check_atlas_lifecycle.py:resume:1",
+        "source:scripts/check_atlas_lifecycle.py:await_browser:1",
+        "source:scripts/check_atlas_lifecycle.py:exercise_sample_delivery:1",
         "source:scripts/check_atlas_lifecycle.py:exercise:1",
         "source:scripts/check_atlas_live.py:file:1",
         "source:scripts/check_atlas_live.py:controller:1",
@@ -8617,8 +8633,8 @@
       "symbol": "file",
       "start": 1,
       "end": 14,
-      "sha256": "7c71007527840dfb54a282d7be1201da35979085070a243f797ec3c219c29b13",
-      "excerpt": "# Atlas continuation\n\nThis tree continues the stabilized `2034e4d` handoff. It is a development\ncandidate, not a release-certified build. The separate `00020_handoff.md`\nrecords the earlier delivery. The separate `00050_handoff.md` records the\nlatest successful BEAM host verification and remaining implementation work.\nThe separate `00060_handoff.md` records the subsequent partial implementation\nand the actual verification limitations for that delivery.\n\n## Normal entry points\n\n- `/` and `/atlas`: system overview, drill to `/atlas/lab/lab.controller`.\n- `/mechanisms/:id`: unchanged original workbench; its catalog, discovery\n  and reducer exports were regenerated during the 00050 host QC pass.",
+      "sha256": "ea91726344ce35da02d800fd0d3178822eb41036efc05e99388827c91564d6ad",
+      "excerpt": "# Atlas continuation\n\nThis tree continues the stabilized `2034e4d` handoff. It is a development\ncandidate, not a release-certified build. The separate `00020_handoff.md`\nrecords the earlier delivery. The separate `00050_handoff.md` records the\nlatest successful BEAM host verification and remaining implementation work.\nThe separate `00060_handoff.md` records the subsequent partial implementation\nand the actual verification limitations for that delivery.\n\n## Normal entry points\n\n- `/` and `/atlas`: system overview, drill to `/atlas/lab/lab.controller`.\n- `/mechanisms/:id`: unchanged original workbench; its catalog, discovery\n  and reducer exports were regenerated during the 00070 host QC pass.",
       "nodes": [
         "tooling.docs"
       ]
@@ -9925,8 +9941,8 @@
       "symbol": "file",
       "start": 1,
       "end": 14,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
-      "excerpt": "defmodule Tax.Atlas.Capture do\n  @moduledoc \"Bounded per-run owner reports; an accepted prefix, not a consistent cut.\"\n  use GenServer\n  alias Tax.Atlas.Descriptor\n  alias Tax.Knowledge.Catalog\n  alias Tax.Runtime.Observe\n  @limit 512\n  @byte_limit 4 * 1024 * 1024\n  @page_limit 64\n  @page_bytes 128 * 1024\n  @sample_limit 32\n  @sample_bytes 512 * 1024\n  @roles ~w(lab.controller lab.pool lab.store lab.channel lab.worker-a lab.worker-b)\n",
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
+      "excerpt": "defmodule Tax.Atlas.Capture do\n  @moduledoc \"Bounded per-run owner reports; an accepted prefix, not a consistent cut.\"\n  use GenServer\n  alias Tax.Atlas.{Descriptor, Sampler}\n  alias Tax.Knowledge.Catalog\n  alias Tax.Runtime.Observe\n  @limit 512\n  @byte_limit 4 * 1024 * 1024\n  @page_limit 64\n  @page_bytes 128 * 1024\n  @sample_limit 32\n  @sample_bytes 512 * 1024\n  @roles ~w(lab.controller lab.pool lab.store lab.channel lab.worker-a lab.worker-b)\n",
       "nodes": [
         "observation.capture"
       ]
@@ -9937,8 +9953,8 @@
       "symbol": "Tax.Atlas.Capture",
       "start": 1,
       "end": 14,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
-      "excerpt": "defmodule Tax.Atlas.Capture do\n  @moduledoc \"Bounded per-run owner reports; an accepted prefix, not a consistent cut.\"\n  use GenServer\n  alias Tax.Atlas.Descriptor\n  alias Tax.Knowledge.Catalog\n  alias Tax.Runtime.Observe\n  @limit 512\n  @byte_limit 4 * 1024 * 1024\n  @page_limit 64\n  @page_bytes 128 * 1024\n  @sample_limit 32\n  @sample_bytes 512 * 1024\n  @roles ~w(lab.controller lab.pool lab.store lab.channel lab.worker-a lab.worker-b)\n",
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
+      "excerpt": "defmodule Tax.Atlas.Capture do\n  @moduledoc \"Bounded per-run owner reports; an accepted prefix, not a consistent cut.\"\n  use GenServer\n  alias Tax.Atlas.{Descriptor, Sampler}\n  alias Tax.Knowledge.Catalog\n  alias Tax.Runtime.Observe\n  @limit 512\n  @byte_limit 4 * 1024 * 1024\n  @page_limit 64\n  @page_bytes 128 * 1024\n  @sample_limit 32\n  @sample_bytes 512 * 1024\n  @roles ~w(lab.controller lab.pool lab.store lab.channel lab.worker-a lab.worker-b)\n",
       "nodes": [
         "observation.capture"
       ]
@@ -9949,7 +9965,7 @@
       "symbol": "start_link",
       "start": 15,
       "end": 28,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  def start_link(_), do: GenServer.start_link(__MODULE__, nil, name: __MODULE__)\n  def reset(run, baseline), do: GenServer.call(__MODULE__, {:reset, run, baseline})\n  def recover(run, baseline), do: GenServer.call(__MODULE__, {:recover, run, baseline})\n  def read, do: GenServer.call(__MODULE__, :read, 250)\n  def head, do: GenServer.call(__MODULE__, :head, 250)\n\n  def record_samples(run, epoch, pos, instances),\n    do: GenServer.call(__MODULE__, {:record_samples, run, epoch, pos, instances}, 250)\n\n  def emit(run, role, kind, fields, post_state, opts \\\\ []) when role in @roles do\n    key = {__MODULE__, :producer_sequence, role}\n\n    seq =\n      case Process.get(key) do",
       "nodes": [
         "observation.capture"
@@ -9961,7 +9977,7 @@
       "symbol": "reset",
       "start": 16,
       "end": 29,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  def reset(run, baseline), do: GenServer.call(__MODULE__, {:reset, run, baseline})\n  def recover(run, baseline), do: GenServer.call(__MODULE__, {:recover, run, baseline})\n  def read, do: GenServer.call(__MODULE__, :read, 250)\n  def head, do: GenServer.call(__MODULE__, :head, 250)\n\n  def record_samples(run, epoch, pos, instances),\n    do: GenServer.call(__MODULE__, {:record_samples, run, epoch, pos, instances}, 250)\n\n  def emit(run, role, kind, fields, post_state, opts \\\\ []) when role in @roles do\n    key = {__MODULE__, :producer_sequence, role}\n\n    seq =\n      case Process.get(key) do\n        {^run, n} -> n + 1",
       "nodes": [
         "observation.capture"
@@ -9973,7 +9989,7 @@
       "symbol": "recover",
       "start": 17,
       "end": 30,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  def recover(run, baseline), do: GenServer.call(__MODULE__, {:recover, run, baseline})\n  def read, do: GenServer.call(__MODULE__, :read, 250)\n  def head, do: GenServer.call(__MODULE__, :head, 250)\n\n  def record_samples(run, epoch, pos, instances),\n    do: GenServer.call(__MODULE__, {:record_samples, run, epoch, pos, instances}, 250)\n\n  def emit(run, role, kind, fields, post_state, opts \\\\ []) when role in @roles do\n    key = {__MODULE__, :producer_sequence, role}\n\n    seq =\n      case Process.get(key) do\n        {^run, n} -> n + 1\n        _ -> 1",
       "nodes": [
         "observation.capture"
@@ -9985,7 +10001,7 @@
       "symbol": "read",
       "start": 18,
       "end": 31,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  def read, do: GenServer.call(__MODULE__, :read, 250)\n  def head, do: GenServer.call(__MODULE__, :head, 250)\n\n  def record_samples(run, epoch, pos, instances),\n    do: GenServer.call(__MODULE__, {:record_samples, run, epoch, pos, instances}, 250)\n\n  def emit(run, role, kind, fields, post_state, opts \\\\ []) when role in @roles do\n    key = {__MODULE__, :producer_sequence, role}\n\n    seq =\n      case Process.get(key) do\n        {^run, n} -> n + 1\n        _ -> 1\n      end",
       "nodes": [
         "observation.capture"
@@ -9997,7 +10013,7 @@
       "symbol": "head",
       "start": 19,
       "end": 32,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  def head, do: GenServer.call(__MODULE__, :head, 250)\n\n  def record_samples(run, epoch, pos, instances),\n    do: GenServer.call(__MODULE__, {:record_samples, run, epoch, pos, instances}, 250)\n\n  def emit(run, role, kind, fields, post_state, opts \\\\ []) when role in @roles do\n    key = {__MODULE__, :producer_sequence, role}\n\n    seq =\n      case Process.get(key) do\n        {^run, n} -> n + 1\n        _ -> 1\n      end\n",
       "nodes": [
         "observation.capture"
@@ -10009,7 +10025,7 @@
       "symbol": "record_samples",
       "start": 21,
       "end": 34,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  def record_samples(run, epoch, pos, instances),\n    do: GenServer.call(__MODULE__, {:record_samples, run, epoch, pos, instances}, 250)\n\n  def emit(run, role, kind, fields, post_state, opts \\\\ []) when role in @roles do\n    key = {__MODULE__, :producer_sequence, role}\n\n    seq =\n      case Process.get(key) do\n        {^run, n} -> n + 1\n        _ -> 1\n      end\n\n    Process.put(key, {run, seq})\n    incarnation = Observe.incarnation(self())",
       "nodes": [
         "observation.capture"
@@ -10021,7 +10037,7 @@
       "symbol": "emit",
       "start": 24,
       "end": 37,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  def emit(run, role, kind, fields, post_state, opts \\\\ []) when role in @roles do\n    key = {__MODULE__, :producer_sequence, role}\n\n    seq =\n      case Process.get(key) do\n        {^run, n} -> n + 1\n        _ -> 1\n      end\n\n    Process.put(key, {run, seq})\n    incarnation = Observe.incarnation(self())\n\n    ref = %{\n      logical_id: role,",
       "nodes": [
         "observation.capture"
@@ -10031,9 +10047,9 @@
       "id": "source:lib/tax/atlas/capture.ex:correlation:1",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "correlation",
-      "start": 82,
-      "end": 95,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 86,
+      "end": 99,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  defp correlation(fields, post) when is_map(fields) do\n    request = map_or_empty(fields[:request])\n    grant = map_or_empty(fields[:grant] || map_or_empty(post)[:grant])\n    scope = first_present(:scope, fields, request, grant)\n    message = fields[:message_id]\n\n    %{\n      command_id: fields[:command_id],\n      job_id: fields[:job_id] || scope,\n      operation_key: first_present(:operation_key, fields, request, grant),\n      authority_scope: scope,\n      epoch: first_present(:epoch, fields, request, grant),\n      attempt_id: first_present(:attempt_id, fields, request, grant),\n      message_id: message,",
       "nodes": [
         "observation.capture"
@@ -10043,9 +10059,9 @@
       "id": "source:lib/tax/atlas/capture.ex:correlation:2",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "correlation",
-      "start": 101,
-      "end": 114,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 105,
+      "end": 118,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  defp correlation(_, _), do: %{}\n\n  defp first_present(key, fields, request, grant), do: fields[key] || request[key] || grant[key]\n\n  defp map_or_empty(value) when is_map(value), do: value\n  defp map_or_empty(_), do: %{}\n\n  @impl true\n  def init(_), do: {:ok, empty(nil, %{})}\n\n  defp empty(run, baseline, discontinuity \\\\ nil),\n    do: %{\n      run_id: run,\n      epoch: Observe.run_id(),",
       "nodes": [
         "observation.capture"
@@ -10055,9 +10071,9 @@
       "id": "source:lib/tax/atlas/capture.ex:first_present:1",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "first_present",
-      "start": 103,
-      "end": 116,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 107,
+      "end": 120,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  defp first_present(key, fields, request, grant), do: fields[key] || request[key] || grant[key]\n\n  defp map_or_empty(value) when is_map(value), do: value\n  defp map_or_empty(_), do: %{}\n\n  @impl true\n  def init(_), do: {:ok, empty(nil, %{})}\n\n  defp empty(run, baseline, discontinuity \\\\ nil),\n    do: %{\n      run_id: run,\n      epoch: Observe.run_id(),\n      baseline: baseline,\n      records: [],",
       "nodes": [
         "observation.capture"
@@ -10067,9 +10083,9 @@
       "id": "source:lib/tax/atlas/capture.ex:map_or_empty:1",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "map_or_empty",
-      "start": 105,
-      "end": 118,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 109,
+      "end": 122,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  defp map_or_empty(value) when is_map(value), do: value\n  defp map_or_empty(_), do: %{}\n\n  @impl true\n  def init(_), do: {:ok, empty(nil, %{})}\n\n  defp empty(run, baseline, discontinuity \\\\ nil),\n    do: %{\n      run_id: run,\n      epoch: Observe.run_id(),\n      baseline: baseline,\n      records: [],\n      head: 0,\n      bytes: byte_size(Jason.encode!(baseline)),",
       "nodes": [
         "observation.capture"
@@ -10079,9 +10095,9 @@
       "id": "source:lib/tax/atlas/capture.ex:map_or_empty:2",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "map_or_empty",
-      "start": 106,
-      "end": 119,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 110,
+      "end": 123,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  defp map_or_empty(_), do: %{}\n\n  @impl true\n  def init(_), do: {:ok, empty(nil, %{})}\n\n  defp empty(run, baseline, discontinuity \\\\ nil),\n    do: %{\n      run_id: run,\n      epoch: Observe.run_id(),\n      baseline: baseline,\n      records: [],\n      head: 0,\n      bytes: byte_size(Jason.encode!(baseline)),\n      independent_samples: [],",
       "nodes": [
         "observation.capture"
@@ -10091,9 +10107,9 @@
       "id": "source:lib/tax/atlas/capture.ex:init:1",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "init",
-      "start": 109,
-      "end": 122,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 113,
+      "end": 126,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  def init(_), do: {:ok, empty(nil, %{})}\n\n  defp empty(run, baseline, discontinuity \\\\ nil),\n    do: %{\n      run_id: run,\n      epoch: Observe.run_id(),\n      baseline: baseline,\n      records: [],\n      head: 0,\n      bytes: byte_size(Jason.encode!(baseline)),\n      independent_samples: [],\n      independent_sample_bytes: 0,\n      omitted_samples: 0,\n      dropped: 0,",
       "nodes": [
         "observation.capture"
@@ -10103,9 +10119,9 @@
       "id": "source:lib/tax/atlas/capture.ex:empty:1",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "empty",
-      "start": 111,
-      "end": 124,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 115,
+      "end": 128,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  defp empty(run, baseline, discontinuity \\\\ nil),\n    do: %{\n      run_id: run,\n      epoch: Observe.run_id(),\n      baseline: baseline,\n      records: [],\n      head: 0,\n      bytes: byte_size(Jason.encode!(baseline)),\n      independent_samples: [],\n      independent_sample_bytes: 0,\n      omitted_samples: 0,\n      dropped: 0,\n      rejected: 0,\n      foreign_rejected: 0,",
       "nodes": [
         "observation.capture"
@@ -10115,9 +10131,9 @@
       "id": "source:lib/tax/atlas/capture.ex:handle_call:1",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "handle_call",
-      "start": 136,
-      "end": 149,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 140,
+      "end": 153,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  def handle_call({:reset, run, baseline}, _, s) do\n    if valid_baseline?(run, baseline),\n      do: {:reply, :ok, empty(run, baseline)},\n      else: {:reply, {:error, :invalid_baseline}, s}\n  end\n\n  def handle_call({:recover, run, baseline}, _, %{run_id: nil} = s) do\n    if valid_baseline?(run, baseline),\n      do: {:reply, :ok, empty(run, baseline, \"Collector restarted; prior prefix unavailable\")},\n      else: {:reply, {:error, :invalid_baseline}, s}\n  end\n\n  def handle_call({:recover, _, _}, _, s), do: {:reply, :ok, s}\n",
       "nodes": [
         "observation.capture"
@@ -10127,9 +10143,9 @@
       "id": "source:lib/tax/atlas/capture.ex:handle_call:2",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "handle_call",
-      "start": 142,
-      "end": 155,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 146,
+      "end": 159,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  def handle_call({:recover, run, baseline}, _, %{run_id: nil} = s) do\n    if valid_baseline?(run, baseline),\n      do: {:reply, :ok, empty(run, baseline, \"Collector restarted; prior prefix unavailable\")},\n      else: {:reply, {:error, :invalid_baseline}, s}\n  end\n\n  def handle_call({:recover, _, _}, _, s), do: {:reply, :ok, s}\n\n  def handle_call(:read, _, s),\n    do: {:reply, public_capture(s), s}\n\n  def handle_call(:head, _, s),\n    do: {:reply, Map.take(s, [:run_id, :epoch, :head, :status]), s}\n",
       "nodes": [
         "observation.capture"
@@ -10139,9 +10155,9 @@
       "id": "source:lib/tax/atlas/capture.ex:handle_call:3",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "handle_call",
-      "start": 148,
-      "end": 161,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 152,
+      "end": 165,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  def handle_call({:recover, _, _}, _, s), do: {:reply, :ok, s}\n\n  def handle_call(:read, _, s),\n    do: {:reply, public_capture(s), s}\n\n  def handle_call(:head, _, s),\n    do: {:reply, Map.take(s, [:run_id, :epoch, :head, :status]), s}\n\n  def handle_call({:record_samples, run, epoch, pos, instances}, {pid, _}, s) do\n    if pid == Process.whereis(Tax.Atlas.Sampler) and s.run_id == run and s.epoch == epoch and\n         s.head == pos and s.status == \"recording\" and is_map(instances) do\n      {:reply, :ok, retain_samples(s, instances)}\n    else\n      {:reply, {:error, :sample_scope_changed}, s}",
       "nodes": [
         "observation.capture"
@@ -10151,9 +10167,9 @@
       "id": "source:lib/tax/atlas/capture.ex:handle_call:4",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "handle_call",
-      "start": 150,
-      "end": 163,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 154,
+      "end": 167,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  def handle_call(:read, _, s),\n    do: {:reply, public_capture(s), s}\n\n  def handle_call(:head, _, s),\n    do: {:reply, Map.take(s, [:run_id, :epoch, :head, :status]), s}\n\n  def handle_call({:record_samples, run, epoch, pos, instances}, {pid, _}, s) do\n    if pid == Process.whereis(Tax.Atlas.Sampler) and s.run_id == run and s.epoch == epoch and\n         s.head == pos and s.status == \"recording\" and is_map(instances) do\n      {:reply, :ok, retain_samples(s, instances)}\n    else\n      {:reply, {:error, :sample_scope_changed}, s}\n    end\n  end",
       "nodes": [
         "observation.capture"
@@ -10163,9 +10179,9 @@
       "id": "source:lib/tax/atlas/capture.ex:handle_call:5",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "handle_call",
-      "start": 153,
-      "end": 166,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 157,
+      "end": 170,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  def handle_call(:head, _, s),\n    do: {:reply, Map.take(s, [:run_id, :epoch, :head, :status]), s}\n\n  def handle_call({:record_samples, run, epoch, pos, instances}, {pid, _}, s) do\n    if pid == Process.whereis(Tax.Atlas.Sampler) and s.run_id == run and s.epoch == epoch and\n         s.head == pos and s.status == \"recording\" and is_map(instances) do\n      {:reply, :ok, retain_samples(s, instances)}\n    else\n      {:reply, {:error, :sample_scope_changed}, s}\n    end\n  end\n\n  def handle_call({:append, %{run_id: run} = event}, {pid, _}, %{run_id: run} = s)\n      when not is_nil(run) do",
       "nodes": [
         "observation.capture"
@@ -10175,9 +10191,9 @@
       "id": "source:lib/tax/atlas/capture.ex:handle_call:6",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "handle_call",
-      "start": 156,
-      "end": 169,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 160,
+      "end": 173,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  def handle_call({:record_samples, run, epoch, pos, instances}, {pid, _}, s) do\n    if pid == Process.whereis(Tax.Atlas.Sampler) and s.run_id == run and s.epoch == epoch and\n         s.head == pos and s.status == \"recording\" and is_map(instances) do\n      {:reply, :ok, retain_samples(s, instances)}\n    else\n      {:reply, {:error, :sample_scope_changed}, s}\n    end\n  end\n\n  def handle_call({:append, %{run_id: run} = event}, {pid, _}, %{run_id: run} = s)\n      when not is_nil(run) do\n    if valid_event?(event) and event.incarnation_id == Observe.incarnation(pid) do\n      key = {event.role, event.incarnation_id}\n      previous = Map.get(s.sequences, key, 0)",
       "nodes": [
         "observation.capture"
@@ -10187,9 +10203,9 @@
       "id": "source:lib/tax/atlas/capture.ex:handle_call:7",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "handle_call",
-      "start": 165,
-      "end": 178,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 169,
+      "end": 182,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  def handle_call({:append, %{run_id: run} = event}, {pid, _}, %{run_id: run} = s)\n      when not is_nil(run) do\n    if valid_event?(event) and event.incarnation_id == Observe.incarnation(pid) do\n      key = {event.role, event.incarnation_id}\n      previous = Map.get(s.sequences, key, 0)\n\n      if event.local_seq <= previous do\n        {:reply, nil, note_loss(%{s | rejected: s.rejected + 1}, event, \"duplicate_sequence\")}\n      else\n        append(s, event, key, previous)\n      end\n    else\n      {:reply, nil, note_loss(%{s | rejected: s.rejected + 1}, event, \"invalid_report\")}\n    end",
       "nodes": [
         "observation.capture"
@@ -10199,9 +10215,9 @@
       "id": "source:lib/tax/atlas/capture.ex:handle_call:8",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "handle_call",
-      "start": 181,
-      "end": 194,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 185,
+      "end": 198,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  def handle_call({:append, _}, _, s),\n    do: {:reply, nil, %{s | foreign_rejected: s.foreign_rejected + 1}}\n\n  @impl true\n  def handle_cast({:producer_uncertain, run, role, inc, seq}, %{run_id: run} = s)\n      when is_binary(run) and role in @roles and is_binary(inc) and is_integer(seq) and seq > 0 do\n    if Map.get(s.sequences, {role, inc}, 0) >= seq do\n      {:noreply, s}\n    else\n      event = %{role: role, incarnation_id: inc, local_seq: seq}\n      {:noreply, note_loss(s, event, \"producer_ack_unknown\")}\n    end\n  end\n",
       "nodes": [
         "observation.capture"
@@ -10211,9 +10227,9 @@
       "id": "source:lib/tax/atlas/capture.ex:handle_cast:1",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "handle_cast",
-      "start": 185,
-      "end": 198,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 189,
+      "end": 202,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  def handle_cast({:producer_uncertain, run, role, inc, seq}, %{run_id: run} = s)\n      when is_binary(run) and role in @roles and is_binary(inc) and is_integer(seq) and seq > 0 do\n    if Map.get(s.sequences, {role, inc}, 0) >= seq do\n      {:noreply, s}\n    else\n      event = %{role: role, incarnation_id: inc, local_seq: seq}\n      {:noreply, note_loss(s, event, \"producer_ack_unknown\")}\n    end\n  end\n\n  def handle_cast(_, s), do: {:noreply, s}\n\n  defp public_capture(s),\n    do: s |> Map.put(:records, Enum.reverse(s.records)) |> Map.delete(:sequences)",
       "nodes": [
         "observation.capture"
@@ -10223,9 +10239,9 @@
       "id": "source:lib/tax/atlas/capture.ex:handle_cast:2",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "handle_cast",
-      "start": 195,
-      "end": 208,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 199,
+      "end": 212,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  def handle_cast(_, s), do: {:noreply, s}\n\n  defp public_capture(s),\n    do: s |> Map.put(:records, Enum.reverse(s.records)) |> Map.delete(:sequences)\n\n  # Samples never append an event or advance the capture head. Retain only\n  # independent observations that match the exact retained state/incarnation\n  # at an unchanged head. They are point observations, not a consistent cut.\n  defp retain_samples(s, instances) do\n    case frame_at(public_capture(s), s.run_id, s.epoch, s.head) do\n      {:ok, prefix} ->\n        matching = Map.filter(instances, &matching_sample?(&1, prefix.states, s.run_id))\n\n        if map_size(matching) > 0 and",
       "nodes": [
         "observation.capture"
@@ -10235,9 +10251,9 @@
       "id": "source:lib/tax/atlas/capture.ex:public_capture:1",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "public_capture",
-      "start": 197,
-      "end": 210,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 201,
+      "end": 214,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  defp public_capture(s),\n    do: s |> Map.put(:records, Enum.reverse(s.records)) |> Map.delete(:sequences)\n\n  # Samples never append an event or advance the capture head. Retain only\n  # independent observations that match the exact retained state/incarnation\n  # at an unchanged head. They are point observations, not a consistent cut.\n  defp retain_samples(s, instances) do\n    case frame_at(public_capture(s), s.run_id, s.epoch, s.head) do\n      {:ok, prefix} ->\n        matching = Map.filter(instances, &matching_sample?(&1, prefix.states, s.run_id))\n\n        if map_size(matching) > 0 and\n             not Enum.any?(s.independent_samples, &(&1.position == s.head)) do\n          entry = %{position: s.head, instances: matching}",
       "nodes": [
         "observation.capture"
@@ -10247,9 +10263,9 @@
       "id": "source:lib/tax/atlas/capture.ex:retain_samples:1",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "retain_samples",
-      "start": 203,
-      "end": 216,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 207,
+      "end": 220,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  defp retain_samples(s, instances) do\n    case frame_at(public_capture(s), s.run_id, s.epoch, s.head) do\n      {:ok, prefix} ->\n        matching = Map.filter(instances, &matching_sample?(&1, prefix.states, s.run_id))\n\n        if map_size(matching) > 0 and\n             not Enum.any?(s.independent_samples, &(&1.position == s.head)) do\n          entry = %{position: s.head, instances: matching}\n          bytes = byte_size(Jason.encode!(entry)) + 32\n\n          trim_samples(%{\n            s\n            | independent_samples: [Map.put(entry, :bytes, bytes) | s.independent_samples],\n              independent_sample_bytes: s.independent_sample_bytes + bytes",
       "nodes": [
         "observation.capture"
@@ -10259,9 +10275,9 @@
       "id": "source:lib/tax/atlas/capture.ex:matching_sample?:1",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "matching_sample?",
-      "start": 227,
-      "end": 240,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 231,
+      "end": 244,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  defp matching_sample?({role, sample}, states, run) do\n    case {states[role], sample} do\n      {%{state: state, incarnation_id: inc},\n       %{state: state, incarnation_id: inc, quality: %{status: \"fresh\"}}}\n      when is_map(state) and is_binary(inc) ->\n        state[:run_id] == run\n\n      _ ->\n        false\n    end\n  end\n\n  defp trim_samples(s) do\n    if length(s.independent_samples) > @sample_limit or",
       "nodes": [
         "observation.capture"
@@ -10271,9 +10287,9 @@
       "id": "source:lib/tax/atlas/capture.ex:trim_samples:1",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "trim_samples",
-      "start": 239,
-      "end": 252,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 243,
+      "end": 256,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  defp trim_samples(s) do\n    if length(s.independent_samples) > @sample_limit or\n         s.independent_sample_bytes > @sample_bytes or\n         s.bytes + s.independent_sample_bytes > @byte_limit do\n      case List.pop_at(s.independent_samples, -1) do\n        {nil, _} ->\n          s\n\n        {entry, remaining} ->\n          trim_samples(%{\n            s\n            | independent_samples: remaining,\n              independent_sample_bytes: s.independent_sample_bytes - entry.bytes,\n              omitted_samples: s.omitted_samples + 1",
       "nodes": [
         "observation.capture"
@@ -10283,9 +10299,9 @@
       "id": "source:lib/tax/atlas/capture.ex:valid_baseline?:1",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "valid_baseline?",
-      "start": 260,
-      "end": 273,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 264,
+      "end": 277,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  defp valid_baseline?(run, baseline) when is_binary(run) and is_map(baseline) do\n    byte_size(run) in 1..64 and map_size(baseline) <= length(@roles) and\n      Enum.all?(baseline, &valid_baseline_entry?/1) and\n      case Jason.encode(baseline) do\n        {:ok, bytes} -> byte_size(bytes) <= @byte_limit\n        _ -> false\n      end\n  end\n\n  defp valid_baseline?(_, _), do: false\n\n  defp valid_baseline_entry?({role, %{state: state, incarnation_id: inc}}) do\n    role in @roles and (is_map(state) or is_nil(state)) and (is_binary(inc) or is_nil(inc))\n  end",
       "nodes": [
         "observation.capture"
@@ -10295,9 +10311,9 @@
       "id": "source:lib/tax/atlas/capture.ex:valid_baseline?:2",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "valid_baseline?",
-      "start": 269,
-      "end": 282,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 273,
+      "end": 286,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  defp valid_baseline?(_, _), do: false\n\n  defp valid_baseline_entry?({role, %{state: state, incarnation_id: inc}}) do\n    role in @roles and (is_map(state) or is_nil(state)) and (is_binary(inc) or is_nil(inc))\n  end\n\n  defp valid_baseline_entry?(_), do: false\n\n  # Bounded diagnostics preserve the first incomplete boundary even when\n  # a producer never emits another report. No untrusted field payload retained.\n  defp note_loss(s, event, reason) do\n    role = if event[:role] in @roles, do: event.role\n    seq = event[:local_seq]\n    inc = event[:incarnation_id]",
       "nodes": [
         "observation.capture"
@@ -10307,9 +10323,9 @@
       "id": "source:lib/tax/atlas/capture.ex:valid_baseline_entry?:1",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "valid_baseline_entry?",
-      "start": 271,
-      "end": 284,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 275,
+      "end": 288,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  defp valid_baseline_entry?({role, %{state: state, incarnation_id: inc}}) do\n    role in @roles and (is_map(state) or is_nil(state)) and (is_binary(inc) or is_nil(inc))\n  end\n\n  defp valid_baseline_entry?(_), do: false\n\n  # Bounded diagnostics preserve the first incomplete boundary even when\n  # a producer never emits another report. No untrusted field payload retained.\n  defp note_loss(s, event, reason) do\n    role = if event[:role] in @roles, do: event.role\n    seq = event[:local_seq]\n    inc = event[:incarnation_id]\n\n    loss = %{",
       "nodes": [
         "observation.capture"
@@ -10319,9 +10335,9 @@
       "id": "source:lib/tax/atlas/capture.ex:valid_baseline_entry?:2",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "valid_baseline_entry?",
-      "start": 275,
-      "end": 288,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 279,
+      "end": 292,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  defp valid_baseline_entry?(_), do: false\n\n  # Bounded diagnostics preserve the first incomplete boundary even when\n  # a producer never emits another report. No untrusted field payload retained.\n  defp note_loss(s, event, reason) do\n    role = if event[:role] in @roles, do: event.role\n    seq = event[:local_seq]\n    inc = event[:incarnation_id]\n\n    loss = %{\n      after_pos: s.head,\n      reason: reason,\n      role: role,\n      incarnation_id:",
       "nodes": [
         "observation.capture"
@@ -10331,9 +10347,9 @@
       "id": "source:lib/tax/atlas/capture.ex:note_loss:1",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "note_loss",
-      "start": 279,
-      "end": 292,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 283,
+      "end": 296,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  defp note_loss(s, event, reason) do\n    role = if event[:role] in @roles, do: event.role\n    seq = event[:local_seq]\n    inc = event[:incarnation_id]\n\n    loss = %{\n      after_pos: s.head,\n      reason: reason,\n      role: role,\n      incarnation_id:\n        if(is_binary(inc) and byte_size(inc) <= 128 and String.valid?(inc), do: inc),\n      local_seq: if(is_integer(seq) and seq in 1..9_007_199_254_740_991, do: seq)\n    }\n",
       "nodes": [
         "observation.capture"
@@ -10343,9 +10359,9 @@
       "id": "source:lib/tax/atlas/capture.ex:valid_event?:1",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "valid_event?",
-      "start": 301,
-      "end": 314,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 305,
+      "end": 318,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  defp valid_event?(\n         %{\n           schema_version: \"1.0.0\",\n           run_id: run,\n           role: role,\n           kind: kind,\n           context: context,\n           incarnation_id: inc,\n           local_seq: seq,\n           producer_ref: ref,\n           subject_ref: ref,\n           observer_ref: ref,\n           source_anchor_ids: refs,\n           fields: fields,",
       "nodes": [
         "observation.capture"
@@ -10355,10 +10371,46 @@
       "id": "source:lib/tax/atlas/capture.ex:valid_event?:2",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "valid_event?",
-      "start": 344,
-      "end": 357,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
-      "excerpt": "  defp valid_event?(_), do: false\n\n  defp valid_producer?(role, run, inc, seq, time) do\n    role in @roles and is_binary(run) and byte_size(run) <= 64 and\n      is_binary(inc) and byte_size(inc) <= 128 and is_integer(seq) and seq > 0 and\n      seq <= 9_007_199_254_740_991 and is_integer(time)\n  end\n\n  defp valid_context?(context, run) when is_map(context) do\n    context[:project_id] == \"tax\" and context[:run_id] == run and\n      context[:vm_id] == Observe.vm_id() and\n      context[:descriptor_revision] == Descriptor.revision() and\n      context[:catalog_revision] == Catalog.revision()\n  end",
+      "start": 337,
+      "end": 350,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
+      "excerpt": "  defp valid_event?(_), do: false\n\n  defp post_run_matches?(%{run_id: run}, expected), do: run == expected\n  defp post_run_matches?(_, _), do: true\n\n  defp event_correlation_matches?(event, fields, post) do\n    reported =\n      Map.take(event, [\n        :command_id,\n        :job_id,\n        :operation_key,\n        :authority_scope,\n        :epoch,\n        :attempt_id,",
+      "nodes": [
+        "observation.capture"
+      ]
+    },
+    {
+      "id": "source:lib/tax/atlas/capture.ex:post_run_matches?:1",
+      "path": "lib/tax/atlas/capture.ex",
+      "symbol": "post_run_matches?",
+      "start": 339,
+      "end": 352,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
+      "excerpt": "  defp post_run_matches?(%{run_id: run}, expected), do: run == expected\n  defp post_run_matches?(_, _), do: true\n\n  defp event_correlation_matches?(event, fields, post) do\n    reported =\n      Map.take(event, [\n        :command_id,\n        :job_id,\n        :operation_key,\n        :authority_scope,\n        :epoch,\n        :attempt_id,\n        :message_id,\n        :correlation_id",
+      "nodes": [
+        "observation.capture"
+      ]
+    },
+    {
+      "id": "source:lib/tax/atlas/capture.ex:post_run_matches?:2",
+      "path": "lib/tax/atlas/capture.ex",
+      "symbol": "post_run_matches?",
+      "start": 340,
+      "end": 353,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
+      "excerpt": "  defp post_run_matches?(_, _), do: true\n\n  defp event_correlation_matches?(event, fields, post) do\n    reported =\n      Map.take(event, [\n        :command_id,\n        :job_id,\n        :operation_key,\n        :authority_scope,\n        :epoch,\n        :attempt_id,\n        :message_id,\n        :correlation_id\n      ])",
+      "nodes": [
+        "observation.capture"
+      ]
+    },
+    {
+      "id": "source:lib/tax/atlas/capture.ex:event_correlation_matches?:1",
+      "path": "lib/tax/atlas/capture.ex",
+      "symbol": "event_correlation_matches?",
+      "start": 342,
+      "end": 355,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
+      "excerpt": "  defp event_correlation_matches?(event, fields, post) do\n    reported =\n      Map.take(event, [\n        :command_id,\n        :job_id,\n        :operation_key,\n        :authority_scope,\n        :epoch,\n        :attempt_id,\n        :message_id,\n        :correlation_id\n      ])\n\n    expected = correlation(fields, post)",
       "nodes": [
         "observation.capture"
       ]
@@ -10367,9 +10419,9 @@
       "id": "source:lib/tax/atlas/capture.ex:valid_producer?:1",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "valid_producer?",
-      "start": 346,
-      "end": 359,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 359,
+      "end": 372,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  defp valid_producer?(role, run, inc, seq, time) do\n    role in @roles and is_binary(run) and byte_size(run) <= 64 and\n      is_binary(inc) and byte_size(inc) <= 128 and is_integer(seq) and seq > 0 and\n      seq <= 9_007_199_254_740_991 and is_integer(time)\n  end\n\n  defp valid_context?(context, run) when is_map(context) do\n    context[:project_id] == \"tax\" and context[:run_id] == run and\n      context[:vm_id] == Observe.vm_id() and\n      context[:descriptor_revision] == Descriptor.revision() and\n      context[:catalog_revision] == Catalog.revision()\n  end\n\n  defp valid_context?(_, _), do: false",
       "nodes": [
         "observation.capture"
@@ -10379,9 +10431,9 @@
       "id": "source:lib/tax/atlas/capture.ex:valid_context?:1",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "valid_context?",
-      "start": 352,
-      "end": 365,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 365,
+      "end": 378,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  defp valid_context?(context, run) when is_map(context) do\n    context[:project_id] == \"tax\" and context[:run_id] == run and\n      context[:vm_id] == Observe.vm_id() and\n      context[:descriptor_revision] == Descriptor.revision() and\n      context[:catalog_revision] == Catalog.revision()\n  end\n\n  defp valid_context?(_, _), do: false\n\n  defp valid_sources?(role, kind, refs) do\n    sources = Descriptor.event_sources(role, kind)\n    sources != [] and sources == refs\n  end\n",
       "nodes": [
         "observation.capture"
@@ -10391,9 +10443,9 @@
       "id": "source:lib/tax/atlas/capture.ex:valid_context?:2",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "valid_context?",
-      "start": 359,
-      "end": 372,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 372,
+      "end": 385,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  defp valid_context?(_, _), do: false\n\n  defp valid_sources?(role, kind, refs) do\n    sources = Descriptor.event_sources(role, kind)\n    sources != [] and sources == refs\n  end\n\n  defp valid_payload?(fields, post, parents) do\n    is_map(fields) and (is_map(post) or is_nil(post)) and is_list(parents) and\n      length(parents) <= 8 and Enum.all?(parents, &(is_binary(&1) and byte_size(&1) <= 128)) and\n      match?({:ok, _}, Jason.encode(fields)) and match?({:ok, _}, Jason.encode(post))\n  end\n\n  defp valid_correlation?(fields) do",
       "nodes": [
         "observation.capture"
@@ -10403,9 +10455,9 @@
       "id": "source:lib/tax/atlas/capture.ex:valid_sources?:1",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "valid_sources?",
-      "start": 361,
-      "end": 374,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 374,
+      "end": 387,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  defp valid_sources?(role, kind, refs) do\n    sources = Descriptor.event_sources(role, kind)\n    sources != [] and sources == refs\n  end\n\n  defp valid_payload?(fields, post, parents) do\n    is_map(fields) and (is_map(post) or is_nil(post)) and is_list(parents) and\n      length(parents) <= 8 and Enum.all?(parents, &(is_binary(&1) and byte_size(&1) <= 128)) and\n      match?({:ok, _}, Jason.encode(fields)) and match?({:ok, _}, Jason.encode(post))\n  end\n\n  defp valid_correlation?(fields) do\n    Enum.all?(fields, fn\n      {:epoch, value} -> is_integer(value) and value in 0..9_007_199_254_740_991",
       "nodes": [
         "observation.capture"
@@ -10415,9 +10467,9 @@
       "id": "source:lib/tax/atlas/capture.ex:valid_payload?:1",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "valid_payload?",
-      "start": 366,
-      "end": 379,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 379,
+      "end": 392,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  defp valid_payload?(fields, post, parents) do\n    is_map(fields) and (is_map(post) or is_nil(post)) and is_list(parents) and\n      length(parents) <= 8 and Enum.all?(parents, &(is_binary(&1) and byte_size(&1) <= 128)) and\n      match?({:ok, _}, Jason.encode(fields)) and match?({:ok, _}, Jason.encode(post))\n  end\n\n  defp valid_correlation?(fields) do\n    Enum.all?(fields, fn\n      {:epoch, value} -> is_integer(value) and value in 0..9_007_199_254_740_991\n      {_, value} -> is_binary(value) and byte_size(value) in 1..128 and String.valid?(value)\n    end)\n  end\n\n  defp valid_edge?(nil, _, _), do: true",
       "nodes": [
         "observation.capture"
@@ -10427,9 +10479,9 @@
       "id": "source:lib/tax/atlas/capture.ex:valid_correlation?:1",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "valid_correlation?",
-      "start": 372,
-      "end": 385,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 385,
+      "end": 398,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  defp valid_correlation?(fields) do\n    Enum.all?(fields, fn\n      {:epoch, value} -> is_integer(value) and value in 0..9_007_199_254_740_991\n      {_, value} -> is_binary(value) and byte_size(value) in 1..128 and String.valid?(value)\n    end)\n  end\n\n  defp valid_edge?(nil, _, _), do: true\n\n  defp valid_edge?(edge, kind, role) do\n    Enum.any?(Descriptor.document()[\"edges\"], fn e ->\n      e[\"id\"] == edge and kind in e[\"observable_events\"] and\n        Enum.any?([e[\"from\"], e[\"to\"]], fn endpoint ->\n          Descriptor.node(endpoint[\"node\"])[\"physical_id\"] == role",
       "nodes": [
         "observation.capture"
@@ -10439,9 +10491,9 @@
       "id": "source:lib/tax/atlas/capture.ex:valid_edge?:1",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "valid_edge?",
-      "start": 379,
-      "end": 392,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 392,
+      "end": 405,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  defp valid_edge?(nil, _, _), do: true\n\n  defp valid_edge?(edge, kind, role) do\n    Enum.any?(Descriptor.document()[\"edges\"], fn e ->\n      e[\"id\"] == edge and kind in e[\"observable_events\"] and\n        Enum.any?([e[\"from\"], e[\"to\"]], fn endpoint ->\n          Descriptor.node(endpoint[\"node\"])[\"physical_id\"] == role\n        end)\n    end)\n  end\n\n  defp append(s, event, key, previous) do\n    pos = s.head + 1\n",
       "nodes": [
         "observation.capture"
@@ -10451,9 +10503,9 @@
       "id": "source:lib/tax/atlas/capture.ex:valid_edge?:2",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "valid_edge?",
-      "start": 381,
-      "end": 394,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 394,
+      "end": 407,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  defp valid_edge?(edge, kind, role) do\n    Enum.any?(Descriptor.document()[\"edges\"], fn e ->\n      e[\"id\"] == edge and kind in e[\"observable_events\"] and\n        Enum.any?([e[\"from\"], e[\"to\"]], fn endpoint ->\n          Descriptor.node(endpoint[\"node\"])[\"physical_id\"] == role\n        end)\n    end)\n  end\n\n  defp append(s, event, key, previous) do\n    pos = s.head + 1\n\n    {known, missing} =\n      Enum.split_with(event.causal_parents, fn id ->",
       "nodes": [
         "observation.capture"
@@ -10463,9 +10515,9 @@
       "id": "source:lib/tax/atlas/capture.ex:append:1",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "append",
-      "start": 390,
-      "end": 403,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 403,
+      "end": 416,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  defp append(s, event, key, previous) do\n    pos = s.head + 1\n\n    {known, missing} =\n      Enum.split_with(event.causal_parents, fn id ->\n        Enum.any?(s.records, &(&1.event_id == id))\n      end)\n\n    gap = if event.local_seq > previous + 1, do: %{from: previous + 1, to: event.local_seq - 1}\n\n    event =\n      Map.merge(event, %{\n        capture_pos: pos,\n        seq: pos,",
       "nodes": [
         "observation.capture"
@@ -10475,9 +10527,9 @@
       "id": "source:lib/tax/atlas/capture.ex:page:1",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "page",
-      "start": 436,
-      "end": 449,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 449,
+      "end": 462,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  def page(%{records: records, head: head}, position, ending)\n      when is_integer(position) and position >= 0 and position <= head and\n             is_integer(ending) and ending >= 0 and ending <= position do\n    {rows, bytes} =\n      records\n      |> Enum.take(ending)\n      |> Enum.reverse()\n      |> Enum.take(@page_limit)\n      |> Enum.reduce_while({[], 2}, fn event, {acc, size} ->\n        next = size + byte_size(Jason.encode!(event)) + 1\n        if next <= @page_bytes, do: {:cont, {[event | acc], next}}, else: {:halt, {acc, size}}\n      end)\n\n    first =",
       "nodes": [
         "observation.capture"
@@ -10487,9 +10539,9 @@
       "id": "source:lib/tax/atlas/capture.ex:page:2",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "page",
-      "start": 467,
-      "end": 480,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 480,
+      "end": 493,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  def page(_, _, _), do: nil\n\n  defp next_page_end(records, position, ending) do\n    records\n    |> Enum.take(position)\n    |> Enum.drop(ending)\n    |> Enum.take(@page_limit)\n    |> Enum.reduce_while({ending, 2}, fn event, {pos, bytes} ->\n      next = bytes + byte_size(Jason.encode!(event)) + 1\n      if next <= @page_bytes, do: {:cont, {pos + 1, next}}, else: {:halt, {pos, bytes}}\n    end)\n    |> elem(0)\n  end\n",
       "nodes": [
         "observation.capture"
@@ -10499,9 +10551,9 @@
       "id": "source:lib/tax/atlas/capture.ex:next_page_end:1",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "next_page_end",
-      "start": 469,
-      "end": 482,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 482,
+      "end": 495,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  defp next_page_end(records, position, ending) do\n    records\n    |> Enum.take(position)\n    |> Enum.drop(ending)\n    |> Enum.take(@page_limit)\n    |> Enum.reduce_while({ending, 2}, fn event, {pos, bytes} ->\n      next = bytes + byte_size(Jason.encode!(event)) + 1\n      if next <= @page_bytes, do: {:cont, {pos + 1, next}}, else: {:halt, {pos, bytes}}\n    end)\n    |> elem(0)\n  end\n\n  @doc \"Fold only an explicitly matched retained prefix. Later records never enter the result.\"\n  def frame_at(",
       "nodes": [
         "observation.capture"
@@ -10511,9 +10563,9 @@
       "id": "source:lib/tax/atlas/capture.ex:frame_at:1",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "frame_at",
-      "start": 482,
-      "end": 495,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 495,
+      "end": 508,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  def frame_at(\n        %{run_id: run, epoch: epoch, records: records, baseline: baseline, head: head} = capture,\n        run,\n        epoch,\n        pos\n      )\n      when is_binary(run) and is_binary(epoch) and is_integer(pos) and is_integer(head) and\n             is_list(records) and is_map(baseline) and pos >= 0 and pos <= head do\n    prefix = Enum.take(records, pos)\n\n    if accepted_prefix?(prefix, run, epoch, pos) do\n      {states, _retired} =\n        Enum.reduce(prefix, {baseline, MapSet.new()}, fn event, acc ->\n          event |> fold(acc) |> lifecycle(event)",
       "nodes": [
         "observation.capture"
@@ -10523,10 +10575,10 @@
       "id": "source:lib/tax/atlas/capture.ex:frame_at:2",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "frame_at",
-      "start": 512,
-      "end": 525,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
-      "excerpt": "  def frame_at(_, _, _, _), do: {:error, :history_unavailable}\n\n  @doc \"Independent metric points retained at or before the selected prefix.\"\n  def metric_history(capture, pos) do\n    capture\n    |> Map.get(:independent_samples, [])\n    |> Enum.filter(&(&1.position <= pos))\n    |> Enum.sort_by(& &1.position)\n    |> Enum.reduce(%{}, fn entry, acc ->\n      Enum.reduce(entry.instances, acc, fn {role, sample}, rows ->\n        Enum.reduce(Map.get(sample, :metrics, %{}), rows, fn {metric, value}, series ->\n          key = {role, sample.incarnation_id, metric}\n\n          point = %{",
+      "start": 525,
+      "end": 538,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
+      "excerpt": "  def frame_at(_, _, _, _), do: {:error, :history_unavailable}\n\n  @doc \"Independent metric points retained at or before the selected prefix.\"\n  def metric_history(capture, pos) do\n    capture\n    |> Map.get(:independent_samples, [])\n    |> Enum.filter(&(&1.position <= pos))\n    |> Enum.sort_by(& &1.position)\n    |> Enum.reduce(%{}, &add_metric_entry/2)\n    |> Enum.map(fn {{role, inc, metric}, samples} ->\n      %{\n        physical_instance_id: role,\n        incarnation_id: inc,\n        metric_id: metric,",
       "nodes": [
         "observation.capture"
       ]
@@ -10535,10 +10587,34 @@
       "id": "source:lib/tax/atlas/capture.ex:metric_history:1",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "metric_history",
-      "start": 515,
-      "end": 528,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
-      "excerpt": "  def metric_history(capture, pos) do\n    capture\n    |> Map.get(:independent_samples, [])\n    |> Enum.filter(&(&1.position <= pos))\n    |> Enum.sort_by(& &1.position)\n    |> Enum.reduce(%{}, fn entry, acc ->\n      Enum.reduce(entry.instances, acc, fn {role, sample}, rows ->\n        Enum.reduce(Map.get(sample, :metrics, %{}), rows, fn {metric, value}, series ->\n          key = {role, sample.incarnation_id, metric}\n\n          point = %{\n            timestamp_ms: sample.sample_at_ms,\n            value: value,\n            quality: \"retained_independent_sample\",",
+      "start": 528,
+      "end": 541,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
+      "excerpt": "  def metric_history(capture, pos) do\n    capture\n    |> Map.get(:independent_samples, [])\n    |> Enum.filter(&(&1.position <= pos))\n    |> Enum.sort_by(& &1.position)\n    |> Enum.reduce(%{}, &add_metric_entry/2)\n    |> Enum.map(fn {{role, inc, metric}, samples} ->\n      %{\n        physical_instance_id: role,\n        incarnation_id: inc,\n        metric_id: metric,\n        unit: Sampler.metric_unit(metric),\n        kind: if(metric == :reductions, do: \"counter\", else: \"gauge\"),\n        samples: samples |> Enum.reverse() |> Enum.sort_by(& &1.timestamp_ms)",
+      "nodes": [
+        "observation.capture"
+      ]
+    },
+    {
+      "id": "source:lib/tax/atlas/capture.ex:add_metric_entry:1",
+      "path": "lib/tax/atlas/capture.ex",
+      "symbol": "add_metric_entry",
+      "start": 547,
+      "end": 560,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
+      "excerpt": "  defp add_metric_entry(entry, series) do\n    Enum.reduce(entry.instances, series, fn {role, sample}, rows ->\n      add_metric_points(rows, entry.position, role, sample)\n    end)\n  end\n\n  defp add_metric_points(rows, position, role, sample) do\n    point = %{\n      timestamp_ms: sample.sample_at_ms,\n      quality: \"retained_independent_sample\",\n      sample_id: \"sample:#{role}:#{sample.incarnation_id}:#{sample.sample_at_ms}\",\n      position: position\n    }\n",
+      "nodes": [
+        "observation.capture"
+      ]
+    },
+    {
+      "id": "source:lib/tax/atlas/capture.ex:add_metric_points:1",
+      "path": "lib/tax/atlas/capture.ex",
+      "symbol": "add_metric_points",
+      "start": 553,
+      "end": 566,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
+      "excerpt": "  defp add_metric_points(rows, position, role, sample) do\n    point = %{\n      timestamp_ms: sample.sample_at_ms,\n      quality: \"retained_independent_sample\",\n      sample_id: \"sample:#{role}:#{sample.incarnation_id}:#{sample.sample_at_ms}\",\n      position: position\n    }\n\n    Enum.reduce(Map.get(sample, :metrics, %{}), rows, fn {metric, value}, series ->\n      key = {role, sample.incarnation_id, metric}\n      observation = Map.put(point, :value, value)\n      Map.update(series, key, [observation], &[observation | &1])\n    end)\n  end",
       "nodes": [
         "observation.capture"
       ]
@@ -10547,9 +10623,9 @@
       "id": "source:lib/tax/atlas/capture.ex:samples_at:1",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "samples_at",
-      "start": 550,
-      "end": 563,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 568,
+      "end": 581,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  defp samples_at(capture, pos) do\n    case Enum.find(Map.get(capture, :independent_samples, []), &(&1.position == pos)) do\n      %{instances: instances} -> instances\n      _ -> %{}\n    end\n  end\n\n  defp accepted_prefix?(records, run, epoch, pos) do\n    length(records) == pos and\n      Enum.all?(Enum.with_index(records, 1), fn\n        {%{run_id: ^run, journal_epoch: ^epoch, capture_pos: index, event_id: id}, index} ->\n          id == epoch <> \":\" <> Integer.to_string(index)\n\n        _ ->",
       "nodes": [
         "observation.capture"
@@ -10559,9 +10635,9 @@
       "id": "source:lib/tax/atlas/capture.ex:accepted_prefix?:1",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "accepted_prefix?",
-      "start": 557,
-      "end": 570,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 575,
+      "end": 588,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  defp accepted_prefix?(records, run, epoch, pos) do\n    length(records) == pos and\n      Enum.all?(Enum.with_index(records, 1), fn\n        {%{run_id: ^run, journal_epoch: ^epoch, capture_pos: index, event_id: id}, index} ->\n          id == epoch <> \":\" <> Integer.to_string(index)\n\n        _ ->\n          false\n      end)\n  end\n\n  @doc \"Quality scoped to the selected prefix; trailing loss is explicit at the current head.\"\n  def prefix_quality(capture, events, pos) do\n    first_loss = Map.get(capture, :first_loss_after_pos)",
       "nodes": [
         "observation.capture"
@@ -10571,9 +10647,9 @@
       "id": "source:lib/tax/atlas/capture.ex:prefix_quality:1",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "prefix_quality",
-      "start": 569,
-      "end": 582,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 587,
+      "end": 600,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  def prefix_quality(capture, events, pos) do\n    first_loss = Map.get(capture, :first_loss_after_pos)\n    loss_visible = is_integer(first_loss) and (first_loss < pos or pos == capture.head)\n\n    %{\n      gap_count: Enum.count(events, &(not is_nil(Map.get(&1, :producer_gap)))),\n      missing_parent_count: Enum.sum(Enum.map(events, &length(&1.missing_parents))),\n      collector_loss: loss_visible,\n      first_loss_after_pos: if(loss_visible, do: first_loss),\n      discontinuity: capture.discontinuity,\n      losses:\n        Enum.filter(Map.get(capture, :losses, []), fn loss ->\n          loss.after_pos < pos or (pos == capture.head and loss.after_pos == pos)\n        end)",
       "nodes": [
         "observation.capture"
@@ -10583,9 +10659,9 @@
       "id": "source:lib/tax/atlas/capture.ex:lifecycle:1",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "lifecycle",
-      "start": 586,
-      "end": 599,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 604,
+      "end": 617,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  defp lifecycle(\n         {states, retired},\n         %{role: \"lab.controller\", kind: kind, fields: %{target: target, incarnation_id: inc}} = e\n       )\n       when kind in [\"worker_down\", \"worker_suspended\", \"worker_resumed\"] do\n    if get_in(states, [target, :incarnation_id]) == inc do\n      sample = %{\n        state: nil,\n        incarnation_id: inc,\n        event_id: e.event_id,\n        runtime_status: lifecycle_status(kind)\n      }\n\n      retired = if kind == \"worker_down\", do: MapSet.put(retired, {target, inc}), else: retired",
       "nodes": [
         "observation.capture"
@@ -10595,9 +10671,9 @@
       "id": "source:lib/tax/atlas/capture.ex:lifecycle:2",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "lifecycle",
-      "start": 606,
-      "end": 619,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 624,
+      "end": 637,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  defp lifecycle(\n         {states, retired},\n         %{\n           role: \"lab.controller\",\n           kind: \"store_reopened\",\n           fields: %{incarnation_id: inc, previous_incarnation: previous, after: state}\n         } = e\n       ) do\n    sample = %{\n      state: Map.merge(state, %{profile: \"synced-file\", write_gate: \"open\"}),\n      incarnation_id: inc,\n      event_id: e.event_id,\n      runtime_status: \"unknown\"\n    }",
       "nodes": [
         "observation.capture"
@@ -10607,9 +10683,9 @@
       "id": "source:lib/tax/atlas/capture.ex:lifecycle:3",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "lifecycle",
-      "start": 624,
-      "end": 637,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 642,
+      "end": 655,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  defp lifecycle(\n         {states, retired},\n         %{\n           role: \"lab.pool\",\n           kind: \"permit_released\",\n           fields: %{reason: \"owner_down\", owner_incarnation: inc}\n         } = e\n       ) do\n    Enum.reduce([\"lab.worker-a\", \"lab.worker-b\"], {states, retired}, fn role, {acc, gone} ->\n      if get_in(acc, [role, :incarnation_id]) == inc do\n        {Map.put(acc, role, %{\n           state: nil,\n           incarnation_id: inc,\n           event_id: e.event_id,",
       "nodes": [
         "observation.capture"
@@ -10619,9 +10695,9 @@
       "id": "source:lib/tax/atlas/capture.ex:lifecycle:4",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "lifecycle",
-      "start": 646,
-      "end": 659,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 664,
+      "end": 677,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  defp lifecycle(acc, _), do: acc\n  defp lifecycle_status(\"worker_down\"), do: \"down\"\n  defp lifecycle_status(\"worker_suspended\"), do: \"suspended\"\n  defp lifecycle_status(_), do: \"unknown\"\n\n  defp fold(e, {states, retired}) do\n    key = {e.role, e.incarnation_id}\n    previous = states[e.role]\n\n    if is_map(e.post_state) and not MapSet.member?(retired, key) do\n      retired =\n        if previous && previous.incarnation_id != e.incarnation_id,\n          do: MapSet.put(retired, {e.role, previous.incarnation_id}),\n          else: retired",
       "nodes": [
         "observation.capture"
@@ -10631,9 +10707,9 @@
       "id": "source:lib/tax/atlas/capture.ex:lifecycle_status:1",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "lifecycle_status",
-      "start": 647,
-      "end": 660,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 665,
+      "end": 678,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  defp lifecycle_status(\"worker_down\"), do: \"down\"\n  defp lifecycle_status(\"worker_suspended\"), do: \"suspended\"\n  defp lifecycle_status(_), do: \"unknown\"\n\n  defp fold(e, {states, retired}) do\n    key = {e.role, e.incarnation_id}\n    previous = states[e.role]\n\n    if is_map(e.post_state) and not MapSet.member?(retired, key) do\n      retired =\n        if previous && previous.incarnation_id != e.incarnation_id,\n          do: MapSet.put(retired, {e.role, previous.incarnation_id}),\n          else: retired\n",
       "nodes": [
         "observation.capture"
@@ -10643,9 +10719,9 @@
       "id": "source:lib/tax/atlas/capture.ex:lifecycle_status:2",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "lifecycle_status",
-      "start": 648,
-      "end": 661,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 666,
+      "end": 679,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  defp lifecycle_status(\"worker_suspended\"), do: \"suspended\"\n  defp lifecycle_status(_), do: \"unknown\"\n\n  defp fold(e, {states, retired}) do\n    key = {e.role, e.incarnation_id}\n    previous = states[e.role]\n\n    if is_map(e.post_state) and not MapSet.member?(retired, key) do\n      retired =\n        if previous && previous.incarnation_id != e.incarnation_id,\n          do: MapSet.put(retired, {e.role, previous.incarnation_id}),\n          else: retired\n\n      sample = %{",
       "nodes": [
         "observation.capture"
@@ -10655,9 +10731,9 @@
       "id": "source:lib/tax/atlas/capture.ex:lifecycle_status:3",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "lifecycle_status",
-      "start": 649,
-      "end": 662,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 667,
+      "end": 680,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  defp lifecycle_status(_), do: \"unknown\"\n\n  defp fold(e, {states, retired}) do\n    key = {e.role, e.incarnation_id}\n    previous = states[e.role]\n\n    if is_map(e.post_state) and not MapSet.member?(retired, key) do\n      retired =\n        if previous && previous.incarnation_id != e.incarnation_id,\n          do: MapSet.put(retired, {e.role, previous.incarnation_id}),\n          else: retired\n\n      sample = %{\n        state: e.post_state,",
       "nodes": [
         "observation.capture"
@@ -10667,9 +10743,9 @@
       "id": "source:lib/tax/atlas/capture.ex:fold:1",
       "path": "lib/tax/atlas/capture.ex",
       "symbol": "fold",
-      "start": 651,
-      "end": 664,
-      "sha256": "9d32a14dba63def64b3b35ba669d65d456928aff2163b3a01431e6c3bccb20a2",
+      "start": 669,
+      "end": 682,
+      "sha256": "e19e051df06cf458b9b4e756b269f27d1ea5db33896e0400d63dad209dd853d4",
       "excerpt": "  defp fold(e, {states, retired}) do\n    key = {e.role, e.incarnation_id}\n    previous = states[e.role]\n\n    if is_map(e.post_state) and not MapSet.member?(retired, key) do\n      retired =\n        if previous && previous.incarnation_id != e.incarnation_id,\n          do: MapSet.put(retired, {e.role, previous.incarnation_id}),\n          else: retired\n\n      sample = %{\n        state: e.post_state,\n        incarnation_id: e.incarnation_id,\n        event_id: e.event_id,",
       "nodes": [
         "observation.capture"
@@ -11221,8 +11297,8 @@
       "symbol": "file",
       "start": 1,
       "end": 14,
-      "sha256": "89bce54143c97852bb7ad85af37b9b2865a47eea70d5fb77933e1e73ed15451b",
-      "excerpt": "defmodule Tax.Atlas.Sampler do\n  @moduledoc \"One sampler for every atlas connection; bounded point samples and coalesced fanout.\"\n  use GenServer\n  alias Tax.Atlas.{Capture, Descriptor, Evidence, Self, SourceLinks}\n  alias Tax.Knowledge.Catalog\n  alias Tax.Lab.Controller\n  alias Tax.Runtime.{Journal, Observe}\n  @max_waiters 128\n  @interval 1_000\n\n  def start_link(_), do: GenServer.start_link(__MODULE__, nil, name: __MODULE__)\n  def latest, do: GenServer.call(__MODULE__, :latest, 4_000)\n  @doc \"Grant one delivery credit from a connected atlas view.\"\n  def arm(ticket) when is_reference(ticket), do: GenServer.call(__MODULE__, {:arm, ticket}, 250)",
+      "sha256": "424174f73e628ebdac7624d8c3721314e5e3751a46f0d427da56fca9ee67b4ec",
+      "excerpt": "defmodule Tax.Atlas.Sampler do\n  @moduledoc \"One sampler for every atlas connection; bounded point samples and coalesced fanout.\"\n  use GenServer\n  alias Tax.Atlas.{Capture, Descriptor, Evidence, Self, SourceLinks, Transport}\n  alias Tax.Knowledge.Catalog\n  alias Tax.Lab.Controller\n  alias Tax.Runtime.{Journal, Observe}\n  @max_waiters 128\n  @interval 1_000\n\n  def start_link(_), do: GenServer.start_link(__MODULE__, nil, name: __MODULE__)\n  def latest, do: GenServer.call(__MODULE__, :latest, 4_000)\n  @doc \"Grant one delivery credit from a connected atlas view.\"\n  def arm(ticket) when is_reference(ticket), do: GenServer.call(__MODULE__, {:arm, ticket}, 250)",
       "nodes": [
         "observation.sampler"
       ]
@@ -11233,8 +11309,8 @@
       "symbol": "Tax.Atlas.Sampler",
       "start": 1,
       "end": 14,
-      "sha256": "89bce54143c97852bb7ad85af37b9b2865a47eea70d5fb77933e1e73ed15451b",
-      "excerpt": "defmodule Tax.Atlas.Sampler do\n  @moduledoc \"One sampler for every atlas connection; bounded point samples and coalesced fanout.\"\n  use GenServer\n  alias Tax.Atlas.{Capture, Descriptor, Evidence, Self, SourceLinks}\n  alias Tax.Knowledge.Catalog\n  alias Tax.Lab.Controller\n  alias Tax.Runtime.{Journal, Observe}\n  @max_waiters 128\n  @interval 1_000\n\n  def start_link(_), do: GenServer.start_link(__MODULE__, nil, name: __MODULE__)\n  def latest, do: GenServer.call(__MODULE__, :latest, 4_000)\n  @doc \"Grant one delivery credit from a connected atlas view.\"\n  def arm(ticket) when is_reference(ticket), do: GenServer.call(__MODULE__, {:arm, ticket}, 250)",
+      "sha256": "424174f73e628ebdac7624d8c3721314e5e3751a46f0d427da56fca9ee67b4ec",
+      "excerpt": "defmodule Tax.Atlas.Sampler do\n  @moduledoc \"One sampler for every atlas connection; bounded point samples and coalesced fanout.\"\n  use GenServer\n  alias Tax.Atlas.{Capture, Descriptor, Evidence, Self, SourceLinks, Transport}\n  alias Tax.Knowledge.Catalog\n  alias Tax.Lab.Controller\n  alias Tax.Runtime.{Journal, Observe}\n  @max_waiters 128\n  @interval 1_000\n\n  def start_link(_), do: GenServer.start_link(__MODULE__, nil, name: __MODULE__)\n  def latest, do: GenServer.call(__MODULE__, :latest, 4_000)\n  @doc \"Grant one delivery credit from a connected atlas view.\"\n  def arm(ticket) when is_reference(ticket), do: GenServer.call(__MODULE__, {:arm, ticket}, 250)",
       "nodes": [
         "observation.sampler"
       ]
@@ -11245,7 +11321,7 @@
       "symbol": "start_link",
       "start": 11,
       "end": 24,
-      "sha256": "89bce54143c97852bb7ad85af37b9b2865a47eea70d5fb77933e1e73ed15451b",
+      "sha256": "424174f73e628ebdac7624d8c3721314e5e3751a46f0d427da56fca9ee67b4ec",
       "excerpt": "  def start_link(_), do: GenServer.start_link(__MODULE__, nil, name: __MODULE__)\n  def latest, do: GenServer.call(__MODULE__, :latest, 4_000)\n  @doc \"Grant one delivery credit from a connected atlas view.\"\n  def arm(ticket) when is_reference(ticket), do: GenServer.call(__MODULE__, {:arm, ticket}, 250)\n  @impl true\n  def init(_) do\n    stream = Observe.run_id()\n\n    {:ok,\n     %{\n       stream: stream,\n       seq: 0,\n       frame: nil,\n       history: %{},",
       "nodes": [
         "observation.sampler"
@@ -11257,7 +11333,7 @@
       "symbol": "latest",
       "start": 12,
       "end": 25,
-      "sha256": "89bce54143c97852bb7ad85af37b9b2865a47eea70d5fb77933e1e73ed15451b",
+      "sha256": "424174f73e628ebdac7624d8c3721314e5e3751a46f0d427da56fca9ee67b4ec",
       "excerpt": "  def latest, do: GenServer.call(__MODULE__, :latest, 4_000)\n  @doc \"Grant one delivery credit from a connected atlas view.\"\n  def arm(ticket) when is_reference(ticket), do: GenServer.call(__MODULE__, {:arm, ticket}, 250)\n  @impl true\n  def init(_) do\n    stream = Observe.run_id()\n\n    {:ok,\n     %{\n       stream: stream,\n       seq: 0,\n       frame: nil,\n       history: %{},\n       source: SourceLinks.metadata(),",
       "nodes": [
         "observation.sampler"
@@ -11269,8 +11345,8 @@
       "symbol": "arm",
       "start": 14,
       "end": 27,
-      "sha256": "89bce54143c97852bb7ad85af37b9b2865a47eea70d5fb77933e1e73ed15451b",
-      "excerpt": "  def arm(ticket) when is_reference(ticket), do: GenServer.call(__MODULE__, {:arm, ticket}, 250)\n  @impl true\n  def init(_) do\n    stream = Observe.run_id()\n\n    {:ok,\n     %{\n       stream: stream,\n       seq: 0,\n       frame: nil,\n       history: %{},\n       source: SourceLinks.metadata(),\n       waiters: %{}\n     },",
+      "sha256": "424174f73e628ebdac7624d8c3721314e5e3751a46f0d427da56fca9ee67b4ec",
+      "excerpt": "  def arm(ticket) when is_reference(ticket), do: GenServer.call(__MODULE__, {:arm, ticket}, 250)\n  @impl true\n  def init(_) do\n    stream = Observe.run_id()\n\n    {:ok,\n     %{\n       stream: stream,\n       seq: 0,\n       frame: nil,\n       history: %{},\n       source: SourceLinks.metadata(),\n       waiters: %{}\n     }, {:continue, :sample}}",
       "nodes": [
         "observation.sampler"
       ]
@@ -11281,8 +11357,8 @@
       "symbol": "init",
       "start": 16,
       "end": 29,
-      "sha256": "89bce54143c97852bb7ad85af37b9b2865a47eea70d5fb77933e1e73ed15451b",
-      "excerpt": "  def init(_) do\n    stream = Observe.run_id()\n\n    {:ok,\n     %{\n       stream: stream,\n       seq: 0,\n       frame: nil,\n       history: %{},\n       source: SourceLinks.metadata(),\n       waiters: %{}\n     },\n     {:continue, :sample}}\n  end",
+      "sha256": "424174f73e628ebdac7624d8c3721314e5e3751a46f0d427da56fca9ee67b4ec",
+      "excerpt": "  def init(_) do\n    stream = Observe.run_id()\n\n    {:ok,\n     %{\n       stream: stream,\n       seq: 0,\n       frame: nil,\n       history: %{},\n       source: SourceLinks.metadata(),\n       waiters: %{}\n     }, {:continue, :sample}}\n  end\n",
       "nodes": [
         "observation.sampler"
       ]
@@ -11291,10 +11367,10 @@
       "id": "source:lib/tax/atlas/sampler.ex:handle_continue:1",
       "path": "lib/tax/atlas/sampler.ex",
       "symbol": "handle_continue",
-      "start": 32,
-      "end": 45,
-      "sha256": "89bce54143c97852bb7ad85af37b9b2865a47eea70d5fb77933e1e73ed15451b",
-      "excerpt": "  def handle_continue(:sample, s), do: {:noreply, collect(s)}\n  @impl true\n  def handle_call(:latest, _, s), do: {:reply, %{frame: s.frame, source: s.source}, s}\n  def handle_call({:arm, ticket}, {pid, _}, s) do\n    if Map.has_key?(s.waiters, pid) or map_size(s.waiters) < @max_waiters do\n      {:reply, :ok, %{s | waiters: Map.put(s.waiters, pid, ticket)}}\n    else\n      {:reply, {:error, :delivery_busy}, s}\n    end\n  end\n\n  @impl true\n  def handle_info(:sample, s), do: {:noreply, collect(s)}\n  def handle_info(_, s), do: {:noreply, s}",
+      "start": 31,
+      "end": 44,
+      "sha256": "424174f73e628ebdac7624d8c3721314e5e3751a46f0d427da56fca9ee67b4ec",
+      "excerpt": "  def handle_continue(:sample, s), do: {:noreply, collect(s)}\n  @impl true\n  def handle_call(:latest, _, s), do: {:reply, %{frame: s.frame, source: s.source}, s}\n\n  def handle_call({:arm, ticket}, {pid, _}, s) do\n    if Map.has_key?(s.waiters, pid) or map_size(s.waiters) < @max_waiters do\n      {:reply, :ok, %{s | waiters: Map.put(s.waiters, pid, ticket)}}\n    else\n      {:reply, {:error, :delivery_busy}, s}\n    end\n  end\n\n  @impl true\n  def handle_info(:sample, s), do: {:noreply, collect(s)}",
       "nodes": [
         "observation.sampler"
       ]
@@ -11303,10 +11379,10 @@
       "id": "source:lib/tax/atlas/sampler.ex:handle_call:1",
       "path": "lib/tax/atlas/sampler.ex",
       "symbol": "handle_call",
-      "start": 34,
-      "end": 47,
-      "sha256": "89bce54143c97852bb7ad85af37b9b2865a47eea70d5fb77933e1e73ed15451b",
-      "excerpt": "  def handle_call(:latest, _, s), do: {:reply, %{frame: s.frame, source: s.source}, s}\n  def handle_call({:arm, ticket}, {pid, _}, s) do\n    if Map.has_key?(s.waiters, pid) or map_size(s.waiters) < @max_waiters do\n      {:reply, :ok, %{s | waiters: Map.put(s.waiters, pid, ticket)}}\n    else\n      {:reply, {:error, :delivery_busy}, s}\n    end\n  end\n\n  @impl true\n  def handle_info(:sample, s), do: {:noreply, collect(s)}\n  def handle_info(_, s), do: {:noreply, s}\n\n  defp collect(s) do",
+      "start": 33,
+      "end": 46,
+      "sha256": "424174f73e628ebdac7624d8c3721314e5e3751a46f0d427da56fca9ee67b4ec",
+      "excerpt": "  def handle_call(:latest, _, s), do: {:reply, %{frame: s.frame, source: s.source}, s}\n\n  def handle_call({:arm, ticket}, {pid, _}, s) do\n    if Map.has_key?(s.waiters, pid) or map_size(s.waiters) < @max_waiters do\n      {:reply, :ok, %{s | waiters: Map.put(s.waiters, pid, ticket)}}\n    else\n      {:reply, {:error, :delivery_busy}, s}\n    end\n  end\n\n  @impl true\n  def handle_info(:sample, s), do: {:noreply, collect(s)}\n  def handle_info(_, s), do: {:noreply, s}\n",
       "nodes": [
         "observation.sampler"
       ]
@@ -11317,7 +11393,7 @@
       "symbol": "handle_call",
       "start": 35,
       "end": 48,
-      "sha256": "89bce54143c97852bb7ad85af37b9b2865a47eea70d5fb77933e1e73ed15451b",
+      "sha256": "424174f73e628ebdac7624d8c3721314e5e3751a46f0d427da56fca9ee67b4ec",
       "excerpt": "  def handle_call({:arm, ticket}, {pid, _}, s) do\n    if Map.has_key?(s.waiters, pid) or map_size(s.waiters) < @max_waiters do\n      {:reply, :ok, %{s | waiters: Map.put(s.waiters, pid, ticket)}}\n    else\n      {:reply, {:error, :delivery_busy}, s}\n    end\n  end\n\n  @impl true\n  def handle_info(:sample, s), do: {:noreply, collect(s)}\n  def handle_info(_, s), do: {:noreply, s}\n\n  defp collect(s) do\n    started = System.monotonic_time(:millisecond)",
       "nodes": [
         "observation.sampler"
@@ -11329,7 +11405,7 @@
       "symbol": "handle_info",
       "start": 44,
       "end": 57,
-      "sha256": "89bce54143c97852bb7ad85af37b9b2865a47eea70d5fb77933e1e73ed15451b",
+      "sha256": "424174f73e628ebdac7624d8c3721314e5e3751a46f0d427da56fca9ee67b4ec",
       "excerpt": "  def handle_info(:sample, s), do: {:noreply, collect(s)}\n  def handle_info(_, s), do: {:noreply, s}\n\n  defp collect(s) do\n    started = System.monotonic_time(:millisecond)\n    before = Self.safe(fn -> Capture.head() end)\n    instances = Self.sample()\n    run = get_in(instances, [\"lab.controller\", :state, :run_id])\n    instances = scope_samples(instances, run)\n    capture = capture_for(run)\n    journal = Self.safe(fn -> Journal.atlas_snapshot() end)\n    retain_independent_samples(before, capture, instances)\n    now = System.system_time(:millisecond)\n",
       "nodes": [
         "observation.sampler"
@@ -11341,7 +11417,7 @@
       "symbol": "handle_info",
       "start": 45,
       "end": 58,
-      "sha256": "89bce54143c97852bb7ad85af37b9b2865a47eea70d5fb77933e1e73ed15451b",
+      "sha256": "424174f73e628ebdac7624d8c3721314e5e3751a46f0d427da56fca9ee67b4ec",
       "excerpt": "  def handle_info(_, s), do: {:noreply, s}\n\n  defp collect(s) do\n    started = System.monotonic_time(:millisecond)\n    before = Self.safe(fn -> Capture.head() end)\n    instances = Self.sample()\n    run = get_in(instances, [\"lab.controller\", :state, :run_id])\n    instances = scope_samples(instances, run)\n    capture = capture_for(run)\n    journal = Self.safe(fn -> Journal.atlas_snapshot() end)\n    retain_independent_samples(before, capture, instances)\n    now = System.system_time(:millisecond)\n\n    history = update_history(instances, s.history)",
       "nodes": [
         "observation.sampler"
@@ -11353,8 +11429,32 @@
       "symbol": "collect",
       "start": 47,
       "end": 60,
-      "sha256": "89bce54143c97852bb7ad85af37b9b2865a47eea70d5fb77933e1e73ed15451b",
+      "sha256": "424174f73e628ebdac7624d8c3721314e5e3751a46f0d427da56fca9ee67b4ec",
       "excerpt": "  defp collect(s) do\n    started = System.monotonic_time(:millisecond)\n    before = Self.safe(fn -> Capture.head() end)\n    instances = Self.sample()\n    run = get_in(instances, [\"lab.controller\", :state, :run_id])\n    instances = scope_samples(instances, run)\n    capture = capture_for(run)\n    journal = Self.safe(fn -> Journal.atlas_snapshot() end)\n    retain_independent_samples(before, capture, instances)\n    now = System.system_time(:millisecond)\n\n    history = update_history(instances, s.history)\n    metrics = metric_samples(history)\n    page = if capture, do: Capture.page(capture, capture.head, capture.head)",
+      "nodes": [
+        "observation.sampler"
+      ]
+    },
+    {
+      "id": "source:lib/tax/atlas/sampler.ex:live_cursor:1",
+      "path": "lib/tax/atlas/sampler.ex",
+      "symbol": "live_cursor",
+      "start": 121,
+      "end": 134,
+      "sha256": "424174f73e628ebdac7624d8c3721314e5e3751a46f0d427da56fca9ee67b4ec",
+      "excerpt": "  defp live_cursor(nil), do: %{pos: nil, head_pos: nil, event_id: nil, follow: true}\n\n  defp live_cursor(capture) do\n    last = List.last(capture.records)\n    %{pos: capture.head, head_pos: capture.head, event_id: last && last.event_id, follow: true}\n  end\n\n  defp capture_summary(nil), do: nil\n\n  defp capture_summary(capture) do\n    capture\n    |> Map.drop([:records, :baseline, :independent_samples])\n    |> Map.merge(Capture.prefix_quality(capture, capture.records, capture.head))\n  end",
+      "nodes": [
+        "observation.sampler"
+      ]
+    },
+    {
+      "id": "source:lib/tax/atlas/sampler.ex:live_cursor:2",
+      "path": "lib/tax/atlas/sampler.ex",
+      "symbol": "live_cursor",
+      "start": 123,
+      "end": 136,
+      "sha256": "424174f73e628ebdac7624d8c3721314e5e3751a46f0d427da56fca9ee67b4ec",
+      "excerpt": "  defp live_cursor(capture) do\n    last = List.last(capture.records)\n    %{pos: capture.head, head_pos: capture.head, event_id: last && last.event_id, follow: true}\n  end\n\n  defp capture_summary(nil), do: nil\n\n  defp capture_summary(capture) do\n    capture\n    |> Map.drop([:records, :baseline, :independent_samples])\n    |> Map.merge(Capture.prefix_quality(capture, capture.records, capture.head))\n  end\n\n  defp retain_independent_samples(",
       "nodes": [
         "observation.sampler"
       ]
@@ -11363,9 +11463,9 @@
       "id": "source:lib/tax/atlas/sampler.ex:capture_summary:1",
       "path": "lib/tax/atlas/sampler.ex",
       "symbol": "capture_summary",
-      "start": 124,
-      "end": 137,
-      "sha256": "89bce54143c97852bb7ad85af37b9b2865a47eea70d5fb77933e1e73ed15451b",
+      "start": 128,
+      "end": 141,
+      "sha256": "424174f73e628ebdac7624d8c3721314e5e3751a46f0d427da56fca9ee67b4ec",
       "excerpt": "  defp capture_summary(nil), do: nil\n\n  defp capture_summary(capture) do\n    capture\n    |> Map.drop([:records, :baseline, :independent_samples])\n    |> Map.merge(Capture.prefix_quality(capture, capture.records, capture.head))\n  end\n\n  defp retain_independent_samples(\n         %{run_id: run, epoch: epoch, head: pos, status: \"recording\"},\n         %{run_id: run, epoch: epoch, head: pos, status: \"recording\"},\n         instances\n       ) do\n    Self.safe(fn -> Capture.record_samples(run, epoch, pos, instances) end)",
       "nodes": [
         "observation.sampler"
@@ -11375,9 +11475,9 @@
       "id": "source:lib/tax/atlas/sampler.ex:capture_summary:2",
       "path": "lib/tax/atlas/sampler.ex",
       "symbol": "capture_summary",
-      "start": 126,
-      "end": 139,
-      "sha256": "89bce54143c97852bb7ad85af37b9b2865a47eea70d5fb77933e1e73ed15451b",
+      "start": 130,
+      "end": 143,
+      "sha256": "424174f73e628ebdac7624d8c3721314e5e3751a46f0d427da56fca9ee67b4ec",
       "excerpt": "  defp capture_summary(capture) do\n    capture\n    |> Map.drop([:records, :baseline, :independent_samples])\n    |> Map.merge(Capture.prefix_quality(capture, capture.records, capture.head))\n  end\n\n  defp retain_independent_samples(\n         %{run_id: run, epoch: epoch, head: pos, status: \"recording\"},\n         %{run_id: run, epoch: epoch, head: pos, status: \"recording\"},\n         instances\n       ) do\n    Self.safe(fn -> Capture.record_samples(run, epoch, pos, instances) end)\n  end\n",
       "nodes": [
         "observation.sampler"
@@ -11387,9 +11487,9 @@
       "id": "source:lib/tax/atlas/sampler.ex:retain_independent_samples:1",
       "path": "lib/tax/atlas/sampler.ex",
       "symbol": "retain_independent_samples",
-      "start": 132,
-      "end": 145,
-      "sha256": "89bce54143c97852bb7ad85af37b9b2865a47eea70d5fb77933e1e73ed15451b",
+      "start": 136,
+      "end": 149,
+      "sha256": "424174f73e628ebdac7624d8c3721314e5e3751a46f0d427da56fca9ee67b4ec",
       "excerpt": "  defp retain_independent_samples(\n         %{run_id: run, epoch: epoch, head: pos, status: \"recording\"},\n         %{run_id: run, epoch: epoch, head: pos, status: \"recording\"},\n         instances\n       ) do\n    Self.safe(fn -> Capture.record_samples(run, epoch, pos, instances) end)\n  end\n\n  defp retain_independent_samples(_, _, _), do: nil\n\n  defp capture_for(run) when is_binary(run) do\n    case Self.safe(fn -> Capture.read() end) do\n      %{run_id: ^run} = capture ->\n        capture",
       "nodes": [
         "observation.sampler"
@@ -11399,9 +11499,9 @@
       "id": "source:lib/tax/atlas/sampler.ex:retain_independent_samples:2",
       "path": "lib/tax/atlas/sampler.ex",
       "symbol": "retain_independent_samples",
-      "start": 140,
-      "end": 153,
-      "sha256": "89bce54143c97852bb7ad85af37b9b2865a47eea70d5fb77933e1e73ed15451b",
+      "start": 144,
+      "end": 157,
+      "sha256": "424174f73e628ebdac7624d8c3721314e5e3751a46f0d427da56fca9ee67b4ec",
       "excerpt": "  defp retain_independent_samples(_, _, _), do: nil\n\n  defp capture_for(run) when is_binary(run) do\n    case Self.safe(fn -> Capture.read() end) do\n      %{run_id: ^run} = capture ->\n        capture\n\n      %{run_id: nil} ->\n        Self.safe(fn -> Controller.recover_capture() end)\n\n        case Self.safe(fn -> Capture.read() end) do\n          %{run_id: ^run} = capture -> capture\n          _ -> nil\n        end",
       "nodes": [
         "observation.sampler"
@@ -11411,9 +11511,9 @@
       "id": "source:lib/tax/atlas/sampler.ex:capture_for:1",
       "path": "lib/tax/atlas/sampler.ex",
       "symbol": "capture_for",
-      "start": 142,
-      "end": 155,
-      "sha256": "89bce54143c97852bb7ad85af37b9b2865a47eea70d5fb77933e1e73ed15451b",
+      "start": 146,
+      "end": 159,
+      "sha256": "424174f73e628ebdac7624d8c3721314e5e3751a46f0d427da56fca9ee67b4ec",
       "excerpt": "  defp capture_for(run) when is_binary(run) do\n    case Self.safe(fn -> Capture.read() end) do\n      %{run_id: ^run} = capture ->\n        capture\n\n      %{run_id: nil} ->\n        Self.safe(fn -> Controller.recover_capture() end)\n\n        case Self.safe(fn -> Capture.read() end) do\n          %{run_id: ^run} = capture -> capture\n          _ -> nil\n        end\n\n      _ ->",
       "nodes": [
         "observation.sampler"
@@ -11423,9 +11523,9 @@
       "id": "source:lib/tax/atlas/sampler.ex:capture_for:2",
       "path": "lib/tax/atlas/sampler.ex",
       "symbol": "capture_for",
-      "start": 160,
-      "end": 173,
-      "sha256": "89bce54143c97852bb7ad85af37b9b2865a47eea70d5fb77933e1e73ed15451b",
+      "start": 164,
+      "end": 177,
+      "sha256": "424174f73e628ebdac7624d8c3721314e5e3751a46f0d427da56fca9ee67b4ec",
       "excerpt": "  defp capture_for(_), do: nil\n\n  defp scope_samples(instances, run) do\n    Map.new(instances, fn {id, sample} ->\n      if String.starts_with?(id, \"lab.\") and is_map(sample.state) and\n           Map.has_key?(sample.state, :run_id) and sample.state.run_id != run do\n        {id,\n         %{\n           sample\n           | state: nil,\n             quality: %{status: \"unavailable\", reason: \"Run changed during probe\"}\n         }}\n      else\n        {id, sample}",
       "nodes": [
         "observation.sampler"
@@ -11435,9 +11535,9 @@
       "id": "source:lib/tax/atlas/sampler.ex:scope_samples:1",
       "path": "lib/tax/atlas/sampler.ex",
       "symbol": "scope_samples",
-      "start": 162,
-      "end": 175,
-      "sha256": "89bce54143c97852bb7ad85af37b9b2865a47eea70d5fb77933e1e73ed15451b",
+      "start": 166,
+      "end": 179,
+      "sha256": "424174f73e628ebdac7624d8c3721314e5e3751a46f0d427da56fca9ee67b4ec",
       "excerpt": "  defp scope_samples(instances, run) do\n    Map.new(instances, fn {id, sample} ->\n      if String.starts_with?(id, \"lab.\") and is_map(sample.state) and\n           Map.has_key?(sample.state, :run_id) and sample.state.run_id != run do\n        {id,\n         %{\n           sample\n           | state: nil,\n             quality: %{status: \"unavailable\", reason: \"Run changed during probe\"}\n         }}\n      else\n        {id, sample}\n      end\n    end)",
       "nodes": [
         "observation.sampler"
@@ -11447,9 +11547,9 @@
       "id": "source:lib/tax/atlas/sampler.ex:physical_totals:1",
       "path": "lib/tax/atlas/sampler.ex",
       "symbol": "physical_totals",
-      "start": 178,
-      "end": 191,
-      "sha256": "89bce54143c97852bb7ad85af37b9b2865a47eea70d5fb77933e1e73ed15451b",
+      "start": 182,
+      "end": 195,
+      "sha256": "424174f73e628ebdac7624d8c3721314e5e3751a46f0d427da56fca9ee67b4ec",
       "excerpt": "  defp physical_totals(instances) do\n    owners =\n      instances\n      |> Map.values()\n      |> Enum.filter(&is_binary(&1.incarnation_id))\n      |> Enum.uniq_by(&{&1.physical_instance_id, &1.incarnation_id})\n\n    %{\n      mapped_processes: Enum.count(owners, &(&1.runtime_status in [\"running\", \"suspended\"])),\n      unavailable_roles:\n        Enum.count(instances, fn {_, i} -> i.runtime_status == \"unknown\" and is_nil(i.state) end),\n      memory_bytes:\n        case Enum.flat_map(owners, fn owner -> Map.values(Map.take(owner.metrics, [:memory])) end) do\n          [] -> nil",
       "nodes": [
         "observation.sampler"
@@ -11459,9 +11559,9 @@
       "id": "source:lib/tax/atlas/sampler.ex:group_totals:1",
       "path": "lib/tax/atlas/sampler.ex",
       "symbol": "group_totals",
-      "start": 199,
-      "end": 212,
-      "sha256": "89bce54143c97852bb7ad85af37b9b2865a47eea70d5fb77933e1e73ed15451b",
+      "start": 203,
+      "end": 216,
+      "sha256": "424174f73e628ebdac7624d8c3721314e5e3751a46f0d427da56fca9ee67b4ec",
       "excerpt": "  def group_totals(instances) do\n    nodes = Descriptor.document()[\"nodes\"]\n\n    nodes\n    |> Enum.filter(&(&1[\"parent_id\"] == \"app\"))\n    |> Map.new(fn group ->\n      ids =\n        nodes\n        |> Enum.filter(&(&1[\"subsystem_id\"] == group[\"id\"]))\n        |> Enum.map(& &1[\"physical_id\"])\n        |> Enum.reject(&is_nil/1)\n        |> Enum.uniq()\n\n      {group[\"id\"],",
       "nodes": [
         "observation.sampler"
@@ -11471,9 +11571,9 @@
       "id": "source:lib/tax/atlas/sampler.ex:update_history:1",
       "path": "lib/tax/atlas/sampler.ex",
       "symbol": "update_history",
-      "start": 217,
-      "end": 230,
-      "sha256": "89bce54143c97852bb7ad85af37b9b2865a47eea70d5fb77933e1e73ed15451b",
+      "start": 221,
+      "end": 234,
+      "sha256": "424174f73e628ebdac7624d8c3721314e5e3751a46f0d427da56fca9ee67b4ec",
       "excerpt": "  defp update_history(instances, old_history) do\n    Enum.reduce(instances, %{}, fn {id, i}, acc ->\n      rows =\n        Enum.map(i.metrics, fn {metric, value} ->\n          key = {id, metric, i.incarnation_id}\n\n          samples =\n            Enum.take(\n              Map.get(old_history, key, []) ++\n                [\n                  %{\n                    timestamp_ms: i.sample_at_ms,\n                    value: value,\n                    quality: \"observed\",",
       "nodes": [
         "observation.sampler"
@@ -11483,10 +11583,10 @@
       "id": "source:lib/tax/atlas/sampler.ex:metric_samples:1",
       "path": "lib/tax/atlas/sampler.ex",
       "symbol": "metric_samples",
-      "start": 244,
-      "end": 257,
-      "sha256": "89bce54143c97852bb7ad85af37b9b2865a47eea70d5fb77933e1e73ed15451b",
-      "excerpt": "  defp metric_samples(history) do\n    Enum.map(history, fn {{id, metric, inc}, values} ->\n      %{\n        physical_instance_id: id,\n        incarnation_id: inc,\n        metric_id: metric,\n        unit: metric_unit(metric),\n        kind: if(metric == :reductions, do: \"counter\", else: \"gauge\"),\n        samples: values\n      }\n    end)\n  end\n  def metric_unit(:memory), do: \"bytes\"\n  def metric_unit(:message_queue_len), do: \"messages\"",
+      "start": 248,
+      "end": 261,
+      "sha256": "424174f73e628ebdac7624d8c3721314e5e3751a46f0d427da56fca9ee67b4ec",
+      "excerpt": "  defp metric_samples(history) do\n    Enum.map(history, fn {{id, metric, inc}, values} ->\n      %{\n        physical_instance_id: id,\n        incarnation_id: inc,\n        metric_id: metric,\n        unit: metric_unit(metric),\n        kind: if(metric == :reductions, do: \"counter\", else: \"gauge\"),\n        samples: values\n      }\n    end)\n  end\n\n  def metric_unit(:memory), do: \"bytes\"",
       "nodes": [
         "observation.sampler"
       ]
@@ -11495,9 +11595,9 @@
       "id": "source:lib/tax/atlas/sampler.ex:metric_unit:1",
       "path": "lib/tax/atlas/sampler.ex",
       "symbol": "metric_unit",
-      "start": 256,
-      "end": 259,
-      "sha256": "89bce54143c97852bb7ad85af37b9b2865a47eea70d5fb77933e1e73ed15451b",
+      "start": 261,
+      "end": 264,
+      "sha256": "424174f73e628ebdac7624d8c3721314e5e3751a46f0d427da56fca9ee67b4ec",
       "excerpt": "  def metric_unit(:memory), do: \"bytes\"\n  def metric_unit(:message_queue_len), do: \"messages\"\n  def metric_unit(:reductions), do: \"reductions\"\nend",
       "nodes": [
         "observation.sampler"
@@ -11507,9 +11607,9 @@
       "id": "source:lib/tax/atlas/sampler.ex:metric_unit:2",
       "path": "lib/tax/atlas/sampler.ex",
       "symbol": "metric_unit",
-      "start": 257,
-      "end": 259,
-      "sha256": "89bce54143c97852bb7ad85af37b9b2865a47eea70d5fb77933e1e73ed15451b",
+      "start": 262,
+      "end": 264,
+      "sha256": "424174f73e628ebdac7624d8c3721314e5e3751a46f0d427da56fca9ee67b4ec",
       "excerpt": "  def metric_unit(:message_queue_len), do: \"messages\"\n  def metric_unit(:reductions), do: \"reductions\"\nend",
       "nodes": [
         "observation.sampler"
@@ -11519,9 +11619,9 @@
       "id": "source:lib/tax/atlas/sampler.ex:metric_unit:3",
       "path": "lib/tax/atlas/sampler.ex",
       "symbol": "metric_unit",
-      "start": 258,
-      "end": 259,
-      "sha256": "89bce54143c97852bb7ad85af37b9b2865a47eea70d5fb77933e1e73ed15451b",
+      "start": 263,
+      "end": 264,
+      "sha256": "424174f73e628ebdac7624d8c3721314e5e3751a46f0d427da56fca9ee67b4ec",
       "excerpt": "  def metric_unit(:reductions), do: \"reductions\"\nend",
       "nodes": [
         "observation.sampler"
@@ -19261,7 +19361,7 @@
       "symbol": "file",
       "start": 1,
       "end": 14,
-      "sha256": "87a966f8a302b83fec056b2b4c7c498ad1176ef24ab079bbcd9e7b13a51162b2",
+      "sha256": "5397ff7242f4271081d4c17e18dc1e734c3eacfcbbb10ec9a21d00d39bc5544d",
       "excerpt": "defmodule TaxWeb.AtlasLive do\n  @moduledoc \"Read-only atlas navigation and explicitly scoped laboratory commands.\"\n  use Phoenix.LiveView, layout: false\n  alias Tax.Atlas.{Capture, Descriptor, Evidence, Sampler, Self, Transport}\n  alias Tax.Knowledge.Catalog\n  alias Tax.Lab.Controller\n  alias Tax.Runtime.Observe\n\n  @lenses ~w(architecture supervision communication resources authority source failure)\n  @modes ~w(live replay fixture)\n\n  @impl true\n  def mount(_params, _session, socket) do\n    if connected?(socket) do",
       "nodes": [
         "web.session"
@@ -19273,7 +19373,7 @@
       "symbol": "TaxWeb.AtlasLive",
       "start": 1,
       "end": 14,
-      "sha256": "87a966f8a302b83fec056b2b4c7c498ad1176ef24ab079bbcd9e7b13a51162b2",
+      "sha256": "5397ff7242f4271081d4c17e18dc1e734c3eacfcbbb10ec9a21d00d39bc5544d",
       "excerpt": "defmodule TaxWeb.AtlasLive do\n  @moduledoc \"Read-only atlas navigation and explicitly scoped laboratory commands.\"\n  use Phoenix.LiveView, layout: false\n  alias Tax.Atlas.{Capture, Descriptor, Evidence, Sampler, Self, Transport}\n  alias Tax.Knowledge.Catalog\n  alias Tax.Lab.Controller\n  alias Tax.Runtime.Observe\n\n  @lenses ~w(architecture supervision communication resources authority source failure)\n  @modes ~w(live replay fixture)\n\n  @impl true\n  def mount(_params, _session, socket) do\n    if connected?(socket) do",
       "nodes": [
         "web.session"
@@ -19285,7 +19385,7 @@
       "symbol": "mount",
       "start": 13,
       "end": 26,
-      "sha256": "87a966f8a302b83fec056b2b4c7c498ad1176ef24ab079bbcd9e7b13a51162b2",
+      "sha256": "5397ff7242f4271081d4c17e18dc1e734c3eacfcbbb10ec9a21d00d39bc5544d",
       "excerpt": "  def mount(_params, _session, socket) do\n    if connected?(socket) do\n      Registry.register(Tax.Registry, {:atlas_session, Observe.run_id()}, nil)\n    end\n\n    {:ok,\n     assign(socket,\n       context: %{mode: \"live\", route: \"app\", lens: \"architecture\"},\n       latest: latest(),\n       initial_payload: nil,\n       delivery_credit: nil,\n       view_seq: 0\n     )}\n  end",
       "nodes": [
         "web.session"
@@ -19297,7 +19397,7 @@
       "symbol": "handle_params",
       "start": 29,
       "end": 42,
-      "sha256": "87a966f8a302b83fec056b2b4c7c498ad1176ef24ab079bbcd9e7b13a51162b2",
+      "sha256": "5397ff7242f4271081d4c17e18dc1e734c3eacfcbbb10ec9a21d00d39bc5544d",
       "excerpt": "  def handle_params(params, _uri, socket) do\n    mode = params[\"mode\"] || \"live\"\n    lens = params[\"lens\"] || \"architecture\"\n    route = route(socket.assigns.live_action, params)\n\n    ctx = %{\n      mode: if(mode in @modes, do: mode, else: \"invalid\"),\n      route: route,\n      lens: if(lens in @lenses, do: lens, else: \"architecture\"),\n      run: bounded(params[\"run\"]),\n      epoch: bounded(params[\"epoch\"]),\n      pos: position(params[\"pos\"]),\n      focus: bounded(params[\"focus\"], 512)\n    }",
       "nodes": [
         "web.session"
@@ -19309,7 +19409,7 @@
       "symbol": "route",
       "start": 60,
       "end": 73,
-      "sha256": "87a966f8a302b83fec056b2b4c7c498ad1176ef24ab079bbcd9e7b13a51162b2",
+      "sha256": "5397ff7242f4271081d4c17e18dc1e734c3eacfcbbb10ec9a21d00d39bc5544d",
       "excerpt": "  defp route(:overview, _), do: \"app\"\n\n  defp route(:sources, %{\"id\" => id}),\n    do: if(Descriptor.source(id), do: \"source:\" <> id, else: \"not-found\")\n\n  defp route(:sources, _), do: \"sources\"\n\n  defp route(:source, %{\"source_id\" => id}),\n    do: if(Descriptor.source(id), do: \"source:\" <> id, else: \"not-found\")\n\n  defp route(:templates, _), do: \"templates\"\n  defp route(:coverage, _), do: \"coverage\"\n\n  defp route(:circuit, %{\"subsystem\" => id}),",
       "nodes": [
         "web.session"
@@ -19321,7 +19421,7 @@
       "symbol": "route",
       "start": 62,
       "end": 75,
-      "sha256": "87a966f8a302b83fec056b2b4c7c498ad1176ef24ab079bbcd9e7b13a51162b2",
+      "sha256": "5397ff7242f4271081d4c17e18dc1e734c3eacfcbbb10ec9a21d00d39bc5544d",
       "excerpt": "  defp route(:sources, %{\"id\" => id}),\n    do: if(Descriptor.source(id), do: \"source:\" <> id, else: \"not-found\")\n\n  defp route(:sources, _), do: \"sources\"\n\n  defp route(:source, %{\"source_id\" => id}),\n    do: if(Descriptor.source(id), do: \"source:\" <> id, else: \"not-found\")\n\n  defp route(:templates, _), do: \"templates\"\n  defp route(:coverage, _), do: \"coverage\"\n\n  defp route(:circuit, %{\"subsystem\" => id}),\n    do: if(match?(%{\"parent_id\" => \"app\"}, Descriptor.node(id)), do: id, else: \"not-found\")\n",
       "nodes": [
         "web.session"
@@ -19333,7 +19433,7 @@
       "symbol": "route",
       "start": 65,
       "end": 78,
-      "sha256": "87a966f8a302b83fec056b2b4c7c498ad1176ef24ab079bbcd9e7b13a51162b2",
+      "sha256": "5397ff7242f4271081d4c17e18dc1e734c3eacfcbbb10ec9a21d00d39bc5544d",
       "excerpt": "  defp route(:sources, _), do: \"sources\"\n\n  defp route(:source, %{\"source_id\" => id}),\n    do: if(Descriptor.source(id), do: \"source:\" <> id, else: \"not-found\")\n\n  defp route(:templates, _), do: \"templates\"\n  defp route(:coverage, _), do: \"coverage\"\n\n  defp route(:circuit, %{\"subsystem\" => id}),\n    do: if(match?(%{\"parent_id\" => \"app\"}, Descriptor.node(id)), do: id, else: \"not-found\")\n\n  defp route(:interior, %{\"subsystem\" => sub, \"node\" => id}) do\n    case Descriptor.node(id) do\n      %{\"subsystem_id\" => ^sub, \"parent_id\" => ^sub} -> id",
       "nodes": [
         "web.session"
@@ -19345,7 +19445,7 @@
       "symbol": "route",
       "start": 67,
       "end": 80,
-      "sha256": "87a966f8a302b83fec056b2b4c7c498ad1176ef24ab079bbcd9e7b13a51162b2",
+      "sha256": "5397ff7242f4271081d4c17e18dc1e734c3eacfcbbb10ec9a21d00d39bc5544d",
       "excerpt": "  defp route(:source, %{\"source_id\" => id}),\n    do: if(Descriptor.source(id), do: \"source:\" <> id, else: \"not-found\")\n\n  defp route(:templates, _), do: \"templates\"\n  defp route(:coverage, _), do: \"coverage\"\n\n  defp route(:circuit, %{\"subsystem\" => id}),\n    do: if(match?(%{\"parent_id\" => \"app\"}, Descriptor.node(id)), do: id, else: \"not-found\")\n\n  defp route(:interior, %{\"subsystem\" => sub, \"node\" => id}) do\n    case Descriptor.node(id) do\n      %{\"subsystem_id\" => ^sub, \"parent_id\" => ^sub} -> id\n      _ -> \"not-found\"\n    end",
       "nodes": [
         "web.session"
@@ -19357,7 +19457,7 @@
       "symbol": "route",
       "start": 70,
       "end": 83,
-      "sha256": "87a966f8a302b83fec056b2b4c7c498ad1176ef24ab079bbcd9e7b13a51162b2",
+      "sha256": "5397ff7242f4271081d4c17e18dc1e734c3eacfcbbb10ec9a21d00d39bc5544d",
       "excerpt": "  defp route(:templates, _), do: \"templates\"\n  defp route(:coverage, _), do: \"coverage\"\n\n  defp route(:circuit, %{\"subsystem\" => id}),\n    do: if(match?(%{\"parent_id\" => \"app\"}, Descriptor.node(id)), do: id, else: \"not-found\")\n\n  defp route(:interior, %{\"subsystem\" => sub, \"node\" => id}) do\n    case Descriptor.node(id) do\n      %{\"subsystem_id\" => ^sub, \"parent_id\" => ^sub} -> id\n      _ -> \"not-found\"\n    end\n  end\n\n  defp route(_, _), do: \"not-found\"",
       "nodes": [
         "web.session"
@@ -19369,7 +19469,7 @@
       "symbol": "route",
       "start": 71,
       "end": 84,
-      "sha256": "87a966f8a302b83fec056b2b4c7c498ad1176ef24ab079bbcd9e7b13a51162b2",
+      "sha256": "5397ff7242f4271081d4c17e18dc1e734c3eacfcbbb10ec9a21d00d39bc5544d",
       "excerpt": "  defp route(:coverage, _), do: \"coverage\"\n\n  defp route(:circuit, %{\"subsystem\" => id}),\n    do: if(match?(%{\"parent_id\" => \"app\"}, Descriptor.node(id)), do: id, else: \"not-found\")\n\n  defp route(:interior, %{\"subsystem\" => sub, \"node\" => id}) do\n    case Descriptor.node(id) do\n      %{\"subsystem_id\" => ^sub, \"parent_id\" => ^sub} -> id\n      _ -> \"not-found\"\n    end\n  end\n\n  defp route(_, _), do: \"not-found\"\n",
       "nodes": [
         "web.session"
@@ -19381,7 +19481,7 @@
       "symbol": "route",
       "start": 73,
       "end": 86,
-      "sha256": "87a966f8a302b83fec056b2b4c7c498ad1176ef24ab079bbcd9e7b13a51162b2",
+      "sha256": "5397ff7242f4271081d4c17e18dc1e734c3eacfcbbb10ec9a21d00d39bc5544d",
       "excerpt": "  defp route(:circuit, %{\"subsystem\" => id}),\n    do: if(match?(%{\"parent_id\" => \"app\"}, Descriptor.node(id)), do: id, else: \"not-found\")\n\n  defp route(:interior, %{\"subsystem\" => sub, \"node\" => id}) do\n    case Descriptor.node(id) do\n      %{\"subsystem_id\" => ^sub, \"parent_id\" => ^sub} -> id\n      _ -> \"not-found\"\n    end\n  end\n\n  defp route(_, _), do: \"not-found\"\n\n  defp bounded(value, max \\\\ 128)\n  defp bounded(value, max) when is_binary(value) and byte_size(value) <= max, do: value",
       "nodes": [
         "web.session"
@@ -19393,7 +19493,7 @@
       "symbol": "route",
       "start": 76,
       "end": 89,
-      "sha256": "87a966f8a302b83fec056b2b4c7c498ad1176ef24ab079bbcd9e7b13a51162b2",
+      "sha256": "5397ff7242f4271081d4c17e18dc1e734c3eacfcbbb10ec9a21d00d39bc5544d",
       "excerpt": "  defp route(:interior, %{\"subsystem\" => sub, \"node\" => id}) do\n    case Descriptor.node(id) do\n      %{\"subsystem_id\" => ^sub, \"parent_id\" => ^sub} -> id\n      _ -> \"not-found\"\n    end\n  end\n\n  defp route(_, _), do: \"not-found\"\n\n  defp bounded(value, max \\\\ 128)\n  defp bounded(value, max) when is_binary(value) and byte_size(value) <= max, do: value\n  defp bounded(_, _), do: nil\n\n  defp position(value) when is_binary(value) and byte_size(value) <= 4 do",
       "nodes": [
         "web.session"
@@ -19405,7 +19505,7 @@
       "symbol": "route",
       "start": 83,
       "end": 96,
-      "sha256": "87a966f8a302b83fec056b2b4c7c498ad1176ef24ab079bbcd9e7b13a51162b2",
+      "sha256": "5397ff7242f4271081d4c17e18dc1e734c3eacfcbbb10ec9a21d00d39bc5544d",
       "excerpt": "  defp route(_, _), do: \"not-found\"\n\n  defp bounded(value, max \\\\ 128)\n  defp bounded(value, max) when is_binary(value) and byte_size(value) <= max, do: value\n  defp bounded(_, _), do: nil\n\n  defp position(value) when is_binary(value) and byte_size(value) <= 4 do\n    case Integer.parse(value) do\n      {n, \"\"} when n in 0..512 -> n\n      _ -> nil\n    end\n  end\n\n  defp position(_), do: nil",
       "nodes": [
         "web.session"
@@ -19417,7 +19517,7 @@
       "symbol": "bounded",
       "start": 85,
       "end": 98,
-      "sha256": "87a966f8a302b83fec056b2b4c7c498ad1176ef24ab079bbcd9e7b13a51162b2",
+      "sha256": "5397ff7242f4271081d4c17e18dc1e734c3eacfcbbb10ec9a21d00d39bc5544d",
       "excerpt": "  defp bounded(value, max \\\\ 128)\n  defp bounded(value, max) when is_binary(value) and byte_size(value) <= max, do: value\n  defp bounded(_, _), do: nil\n\n  defp position(value) when is_binary(value) and byte_size(value) <= 4 do\n    case Integer.parse(value) do\n      {n, \"\"} when n in 0..512 -> n\n      _ -> nil\n    end\n  end\n\n  defp position(_), do: nil\n\n  @impl true",
       "nodes": [
         "web.session"
@@ -19429,7 +19529,7 @@
       "symbol": "bounded",
       "start": 86,
       "end": 99,
-      "sha256": "87a966f8a302b83fec056b2b4c7c498ad1176ef24ab079bbcd9e7b13a51162b2",
+      "sha256": "5397ff7242f4271081d4c17e18dc1e734c3eacfcbbb10ec9a21d00d39bc5544d",
       "excerpt": "  defp bounded(value, max) when is_binary(value) and byte_size(value) <= max, do: value\n  defp bounded(_, _), do: nil\n\n  defp position(value) when is_binary(value) and byte_size(value) <= 4 do\n    case Integer.parse(value) do\n      {n, \"\"} when n in 0..512 -> n\n      _ -> nil\n    end\n  end\n\n  defp position(_), do: nil\n\n  @impl true\n  def render(assigns) do",
       "nodes": [
         "web.session"
@@ -19441,7 +19541,7 @@
       "symbol": "bounded",
       "start": 87,
       "end": 100,
-      "sha256": "87a966f8a302b83fec056b2b4c7c498ad1176ef24ab079bbcd9e7b13a51162b2",
+      "sha256": "5397ff7242f4271081d4c17e18dc1e734c3eacfcbbb10ec9a21d00d39bc5544d",
       "excerpt": "  defp bounded(_, _), do: nil\n\n  defp position(value) when is_binary(value) and byte_size(value) <= 4 do\n    case Integer.parse(value) do\n      {n, \"\"} when n in 0..512 -> n\n      _ -> nil\n    end\n  end\n\n  defp position(_), do: nil\n\n  @impl true\n  def render(assigns) do\n    ~H\"\"\"",
       "nodes": [
         "web.session"
@@ -19453,7 +19553,7 @@
       "symbol": "position",
       "start": 89,
       "end": 102,
-      "sha256": "87a966f8a302b83fec056b2b4c7c498ad1176ef24ab079bbcd9e7b13a51162b2",
+      "sha256": "5397ff7242f4271081d4c17e18dc1e734c3eacfcbbb10ec9a21d00d39bc5544d",
       "excerpt": "  defp position(value) when is_binary(value) and byte_size(value) <= 4 do\n    case Integer.parse(value) do\n      {n, \"\"} when n in 0..512 -> n\n      _ -> nil\n    end\n  end\n\n  defp position(_), do: nil\n\n  @impl true\n  def render(assigns) do\n    ~H\"\"\"\n    <div id=\"tax-atlas\" phx-hook=\"TaxAtlas\" phx-update=\"ignore\" data-state={@initial_payload}>\n      <h1>Tax / Living codebase atlas</h1>",
       "nodes": [
         "web.session"
@@ -19465,7 +19565,7 @@
       "symbol": "position",
       "start": 96,
       "end": 109,
-      "sha256": "87a966f8a302b83fec056b2b4c7c498ad1176ef24ab079bbcd9e7b13a51162b2",
+      "sha256": "5397ff7242f4271081d4c17e18dc1e734c3eacfcbbb10ec9a21d00d39bc5544d",
       "excerpt": "  defp position(_), do: nil\n\n  @impl true\n  def render(assigns) do\n    ~H\"\"\"\n    <div id=\"tax-atlas\" phx-hook=\"TaxAtlas\" phx-update=\"ignore\" data-state={@initial_payload}>\n      <h1>Tax / Living codebase atlas</h1>\n      <p>Connecting to the local application. Runtime values require a live connection.</p>\n      <a href=\"/mechanisms/admission\">Open original workbench</a>\n    </div>\n    \"\"\"\n  end\n\n  @impl true",
       "nodes": [
         "web.session"
@@ -19477,7 +19577,7 @@
       "symbol": "render",
       "start": 99,
       "end": 112,
-      "sha256": "87a966f8a302b83fec056b2b4c7c498ad1176ef24ab079bbcd9e7b13a51162b2",
+      "sha256": "5397ff7242f4271081d4c17e18dc1e734c3eacfcbbb10ec9a21d00d39bc5544d",
       "excerpt": "  def render(assigns) do\n    ~H\"\"\"\n    <div id=\"tax-atlas\" phx-hook=\"TaxAtlas\" phx-update=\"ignore\" data-state={@initial_payload}>\n      <h1>Tax / Living codebase atlas</h1>\n      <p>Connecting to the local application. Runtime values require a live connection.</p>\n      <a href=\"/mechanisms/admission\">Open original workbench</a>\n    </div>\n    \"\"\"\n  end\n\n  @impl true\n  def handle_info({:atlas_sample, ticket}, %{assigns: %{delivery_credit: ticket}} = socket)\n      when is_reference(ticket) do\n    {:noreply, socket |> assign(latest: latest(), delivery_credit: nil) |> publish()}",
       "nodes": [
         "web.session"
@@ -19489,7 +19589,7 @@
       "symbol": "handle_info",
       "start": 110,
       "end": 123,
-      "sha256": "87a966f8a302b83fec056b2b4c7c498ad1176ef24ab079bbcd9e7b13a51162b2",
+      "sha256": "5397ff7242f4271081d4c17e18dc1e734c3eacfcbbb10ec9a21d00d39bc5544d",
       "excerpt": "  def handle_info({:atlas_sample, ticket}, %{assigns: %{delivery_credit: ticket}} = socket)\n      when is_reference(ticket) do\n    {:noreply, socket |> assign(latest: latest(), delivery_credit: nil) |> publish()}\n  end\n\n  def handle_info(_, socket), do: {:noreply, socket}\n\n  @impl true\n  def handle_event(\"atlas\", %{\"action\" => \"watch\"}, socket) do\n    ticket = make_ref()\n\n    if connected?(socket) and Self.safe(fn -> Sampler.arm(ticket) end) == :ok do\n      {:reply, %{ok: true}, assign(socket, delivery_credit: ticket)}\n    else",
       "nodes": [
         "web.session"
@@ -19501,7 +19601,7 @@
       "symbol": "handle_info",
       "start": 115,
       "end": 128,
-      "sha256": "87a966f8a302b83fec056b2b4c7c498ad1176ef24ab079bbcd9e7b13a51162b2",
+      "sha256": "5397ff7242f4271081d4c17e18dc1e734c3eacfcbbb10ec9a21d00d39bc5544d",
       "excerpt": "  def handle_info(_, socket), do: {:noreply, socket}\n\n  @impl true\n  def handle_event(\"atlas\", %{\"action\" => \"watch\"}, socket) do\n    ticket = make_ref()\n\n    if connected?(socket) and Self.safe(fn -> Sampler.arm(ticket) end) == :ok do\n      {:reply, %{ok: true}, assign(socket, delivery_credit: ticket)}\n    else\n      {:reply, %{ok: false}, socket}\n    end\n  end\n\n  def handle_event(\"atlas\", %{\"action\" => \"refresh\"}, socket) do",
       "nodes": [
         "web.session"
@@ -19513,7 +19613,7 @@
       "symbol": "handle_event",
       "start": 118,
       "end": 131,
-      "sha256": "87a966f8a302b83fec056b2b4c7c498ad1176ef24ab079bbcd9e7b13a51162b2",
+      "sha256": "5397ff7242f4271081d4c17e18dc1e734c3eacfcbbb10ec9a21d00d39bc5544d",
       "excerpt": "  def handle_event(\"atlas\", %{\"action\" => \"watch\"}, socket) do\n    ticket = make_ref()\n\n    if connected?(socket) and Self.safe(fn -> Sampler.arm(ticket) end) == :ok do\n      {:reply, %{ok: true}, assign(socket, delivery_credit: ticket)}\n    else\n      {:reply, %{ok: false}, socket}\n    end\n  end\n\n  def handle_event(\"atlas\", %{\"action\" => \"refresh\"}, socket) do\n    socket = assign(socket, latest: latest(), delivery_credit: nil)\n    {:reply, payload(socket.assigns, true), socket}\n  end",
       "nodes": [
         "web.session"
@@ -19525,7 +19625,7 @@
       "symbol": "handle_event",
       "start": 128,
       "end": 141,
-      "sha256": "87a966f8a302b83fec056b2b4c7c498ad1176ef24ab079bbcd9e7b13a51162b2",
+      "sha256": "5397ff7242f4271081d4c17e18dc1e734c3eacfcbbb10ec9a21d00d39bc5544d",
       "excerpt": "  def handle_event(\"atlas\", %{\"action\" => \"refresh\"}, socket) do\n    socket = assign(socket, latest: latest(), delivery_credit: nil)\n    {:reply, payload(socket.assigns, true), socket}\n  end\n\n  def handle_event(\"atlas\", %{\"action\" => \"atlas_command\", \"request\" => request}, socket) do\n    if connected?(socket) and socket.assigns.context.mode == \"live\" and\n         socket.assigns.context.route != \"not-found\" do\n      {result, command_context} =\n        try do\n          Controller.command_with_context(request)\n        catch\n          :exit, _ -> {{:error, :lab_unavailable_or_outcome_unknown}, nil}\n        end",
       "nodes": [
         "web.session"
@@ -19537,7 +19637,7 @@
       "symbol": "handle_event",
       "start": 133,
       "end": 146,
-      "sha256": "87a966f8a302b83fec056b2b4c7c498ad1176ef24ab079bbcd9e7b13a51162b2",
+      "sha256": "5397ff7242f4271081d4c17e18dc1e734c3eacfcbbb10ec9a21d00d39bc5544d",
       "excerpt": "  def handle_event(\"atlas\", %{\"action\" => \"atlas_command\", \"request\" => request}, socket) do\n    if connected?(socket) and socket.assigns.context.mode == \"live\" and\n         socket.assigns.context.route != \"not-found\" do\n      {result, command_context} =\n        try do\n          Controller.command_with_context(request)\n        catch\n          :exit, _ -> {{:error, :lab_unavailable_or_outcome_unknown}, nil}\n        end\n\n      response =\n        case result do\n          :ok -> %{ok: true, message: \"Operation acknowledged; inspect live owner evidence.\"}\n          {:error, reason} -> %{ok: false, message: to_string(reason)}",
       "nodes": [
         "web.session"
@@ -19549,7 +19649,7 @@
       "symbol": "handle_event",
       "start": 157,
       "end": 170,
-      "sha256": "87a966f8a302b83fec056b2b4c7c498ad1176ef24ab079bbcd9e7b13a51162b2",
+      "sha256": "5397ff7242f4271081d4c17e18dc1e734c3eacfcbbb10ec9a21d00d39bc5544d",
       "excerpt": "  def handle_event(\n        \"atlas\",\n        %{\"action\" => \"export_capture\", \"run\" => run, \"epoch\" => epoch},\n        socket\n      ) do\n    capture = Self.safe(fn -> Capture.read() end)\n    active_run = Self.safe(fn -> Controller.snapshot().run_id end)\n\n    if connected?(socket) and socket.assigns.context.mode in [\"live\", \"replay\"] and\n         active_run == run and is_map(capture) and capture.run_id == run and\n         capture.epoch == epoch and is_binary(run) do\n      export = %{\n        schema_version: \"1.0.0\",\n        descriptor_revision: Descriptor.revision(),",
       "nodes": [
         "web.session"
@@ -19561,7 +19661,7 @@
       "symbol": "handle_event",
       "start": 183,
       "end": 196,
-      "sha256": "87a966f8a302b83fec056b2b4c7c498ad1176ef24ab079bbcd9e7b13a51162b2",
+      "sha256": "5397ff7242f4271081d4c17e18dc1e734c3eacfcbbb10ec9a21d00d39bc5544d",
       "excerpt": "  def handle_event(\n        \"atlas\",\n        %{\n          \"action\" => \"event_page\",\n          \"run\" => run,\n          \"epoch\" => epoch,\n          \"position\" => pos,\n          \"ending\" => ending\n        },\n        socket\n      ) do\n    ctx = socket.assigns.context\n    capture = Self.safe(fn -> Capture.read() end)\n    active_run = Self.safe(fn -> Controller.snapshot().run_id end)",
       "nodes": [
         "web.session"
@@ -19573,7 +19673,7 @@
       "symbol": "handle_event",
       "start": 211,
       "end": 224,
-      "sha256": "87a966f8a302b83fec056b2b4c7c498ad1176ef24ab079bbcd9e7b13a51162b2",
+      "sha256": "5397ff7242f4271081d4c17e18dc1e734c3eacfcbbb10ec9a21d00d39bc5544d",
       "excerpt": "  def handle_event(_, _, socket), do: {:noreply, socket}\n\n  defp latest,\n    do:\n      Self.safe(fn -> Sampler.latest() end) ||\n        %{frame: nil, source: %{repository: nil, revision: nil, files: %{}}}\n\n  defp publish(socket) do\n    if connected?(socket),\n      do: push_event(socket, \"atlas:state\", payload(socket.assigns, false)),\n      else: socket\n  end\n\n  defp payload(a, descriptor?) do",
       "nodes": [
         "web.session"
@@ -19585,7 +19685,7 @@
       "symbol": "latest",
       "start": 213,
       "end": 226,
-      "sha256": "87a966f8a302b83fec056b2b4c7c498ad1176ef24ab079bbcd9e7b13a51162b2",
+      "sha256": "5397ff7242f4271081d4c17e18dc1e734c3eacfcbbb10ec9a21d00d39bc5544d",
       "excerpt": "  defp latest,\n    do:\n      Self.safe(fn -> Sampler.latest() end) ||\n        %{frame: nil, source: %{repository: nil, revision: nil, files: %{}}}\n\n  defp publish(socket) do\n    if connected?(socket),\n      do: push_event(socket, \"atlas:state\", payload(socket.assigns, false)),\n      else: socket\n  end\n\n  defp payload(a, descriptor?) do\n    ctx = a.context\n    live = a.latest.frame",
       "nodes": [
         "web.session"
@@ -19597,7 +19697,7 @@
       "symbol": "publish",
       "start": 218,
       "end": 231,
-      "sha256": "87a966f8a302b83fec056b2b4c7c498ad1176ef24ab079bbcd9e7b13a51162b2",
+      "sha256": "5397ff7242f4271081d4c17e18dc1e734c3eacfcbbb10ec9a21d00d39bc5544d",
       "excerpt": "  defp publish(socket) do\n    if connected?(socket),\n      do: push_event(socket, \"atlas:state\", payload(socket.assigns, false)),\n      else: socket\n  end\n\n  defp payload(a, descriptor?) do\n    ctx = a.context\n    live = a.latest.frame\n\n    frame =\n      case ctx.mode do\n        \"live\" ->\n          live",
       "nodes": [
         "web.session"
@@ -19609,8 +19709,8 @@
       "symbol": "payload",
       "start": 224,
       "end": 237,
-      "sha256": "87a966f8a302b83fec056b2b4c7c498ad1176ef24ab079bbcd9e7b13a51162b2",
-      "excerpt": "  defp payload(a, descriptor?) do\n    ctx = a.context\n    live = a.latest.frame\n\n    frame =\n      case ctx.mode do\n        \"live\" ->\n          live\n\n        \"replay\" ->\n          replay(ctx, live)\n\n        _ ->\n          %{",
+      "sha256": "5397ff7242f4271081d4c17e18dc1e734c3eacfcbbb10ec9a21d00d39bc5544d",
+      "excerpt": "  defp payload(a, descriptor?) do\n    ctx = a.context\n    live = a.latest.frame\n\n    frame =\n      case ctx.mode do\n        \"live\" ->\n          live\n\n        \"replay\" ->\n          ctx |> replay(live) |> Transport.frame()\n\n        _ ->\n          %{",
       "nodes": [
         "web.session"
       ]
@@ -19621,8 +19721,20 @@
       "symbol": "replay",
       "start": 257,
       "end": 270,
-      "sha256": "87a966f8a302b83fec056b2b4c7c498ad1176ef24ab079bbcd9e7b13a51162b2",
-      "excerpt": "  defp replay(ctx, live) do\n    capture = Self.safe(fn -> Capture.read() end)\n    active_run = Self.safe(fn -> Controller.snapshot().run_id end)\n    capture = if is_binary(active_run) and active_run == ctx.run, do: capture, else: nil\n\n    case Capture.frame_at(capture, ctx.run, ctx.epoch, ctx.pos) do\n      {:ok, historical} ->\n        instances =\n          Map.new(historical.states, fn {id, sample} ->\n            independent = historical.independent_samples[id]\n            matched = independent && independent.incarnation_id == sample.incarnation_id\n\n            {id,\n             %{",
+      "sha256": "5397ff7242f4271081d4c17e18dc1e734c3eacfcbbb10ec9a21d00d39bc5544d",
+      "excerpt": "  defp replay(ctx, live) do\n    capture = Self.safe(fn -> Capture.read() end)\n    active_run = Self.safe(fn -> Controller.snapshot().run_id end)\n    capture = if is_binary(active_run) and active_run == ctx.run, do: capture, else: nil\n\n    case Capture.frame_at(capture, ctx.run, ctx.epoch, ctx.pos) do\n      {:ok, historical} ->\n        instances =\n          Map.new(historical.states, &replay_instance(&1, historical.independent_samples))\n\n        page = Capture.page(capture, ctx.pos, ctx.pos)\n        evidence = Evidence.project(capture, %{}, ctx.pos)\n        quality = Capture.prefix_quality(capture, historical.events, ctx.pos)\n",
+      "nodes": [
+        "web.session"
+      ]
+    },
+    {
+      "id": "source:lib/tax_web/live/atlas_live.ex:replay_instance:1",
+      "path": "lib/tax_web/live/atlas_live.ex",
+      "symbol": "replay_instance",
+      "start": 334,
+      "end": 347,
+      "sha256": "5397ff7242f4271081d4c17e18dc1e734c3eacfcbbb10ec9a21d00d39bc5544d",
+      "excerpt": "  defp replay_instance({id, sample}, independent_samples) do\n    independent = independent_samples[id]\n    matched = independent && independent.incarnation_id == sample.incarnation_id\n\n    {id,\n     %{\n       physical_id: id,\n       physical_instance_id: id,\n       incarnation_id: sample.incarnation_id,\n       runtime_status: Map.get(sample, :runtime_status, \"unknown\"),\n       state_origin:\n         if(Map.has_key?(sample, :event_id), do: \"retained_owner_record\", else: \"reset_baseline\"),\n       state: sample.state,\n       event_refs: Enum.filter([Map.get(sample, :event_id)], &is_binary/1),",
       "nodes": [
         "web.session"
       ]
@@ -19631,9 +19743,9 @@
       "id": "source:lib/tax_web/live/atlas_live.ex:prior_reports:1",
       "path": "lib/tax_web/live/atlas_live.ex",
       "symbol": "prior_reports",
-      "start": 355,
-      "end": 361,
-      "sha256": "87a966f8a302b83fec056b2b4c7c498ad1176ef24ab079bbcd9e7b13a51162b2",
+      "start": 354,
+      "end": 360,
+      "sha256": "5397ff7242f4271081d4c17e18dc1e734c3eacfcbbb10ec9a21d00d39bc5544d",
       "excerpt": "  defp prior_reports(capture, ctx) do\n    case Capture.frame_at(capture, ctx.run, ctx.epoch, ctx.pos - 1) do\n      {:ok, prefix} -> prefix.states\n      _ -> %{}\n    end\n  end\nend",
       "nodes": [
         "web.session"
@@ -20415,8 +20527,8 @@
       "symbol": "file",
       "start": 1,
       "end": 14,
-      "sha256": "7cbf7d746cd24b0aebd67acf56ecbb856f714b2f9ba82ca8bed109565f7d063b",
-      "excerpt": "# Isolated host QC only. Fixed stdin commands; never exposed through a route.\nalias Tax.Atlas.{Capture, Descriptor, Self}\nalias Tax.Lab.{Channel, Controller, Pool, Store}\nalias Tax.Runtime.Observe\n\nApplication.put_env(:tax, :lab_enabled, true)\nApplication.put_env(:tax, :lab_storage_root, System.fetch_env!(\"TAX_ATLAS_QC_STORAGE\"))\nendpoint = Application.fetch_env!(:tax, TaxWeb.Endpoint)\nApplication.put_env(:tax, TaxWeb.Endpoint, Keyword.put(endpoint, :server, true))\n{:ok, _} = Application.ensure_all_started(:tax)\nIO.puts(\"TAX_FIXTURE_READY\")\n\nStream.repeatedly(fn -> IO.gets(\"\") end)\n|> Enum.reduce_while(nil, fn line, saved ->",
+      "sha256": "29f7f47ab89c53b08e469b1a35b6fa589b4a3f38b975c1f0414eed6422e3c823",
+      "excerpt": "# Isolated host QC only. Fixed stdin commands; never exposed through a route.\nalias Tax.Atlas.{Capture, Descriptor, Sampler, Self}\nalias Tax.Lab.{Channel, Controller, Pool, Store}\nalias Tax.Runtime.{Journal, Observe}\n\nApplication.put_env(:tax, :lab_enabled, true)\nApplication.put_env(:tax, :demo_tick, false)\nApplication.put_env(:tax, :lab_storage_root, System.fetch_env!(\"TAX_ATLAS_QC_STORAGE\"))\nendpoint = Application.fetch_env!(:tax, TaxWeb.Endpoint)\nApplication.put_env(:tax, TaxWeb.Endpoint, Keyword.put(endpoint, :server, true))\n{:ok, _} = Application.ensure_all_started(:tax)\nIO.puts(\"TAX_FIXTURE_READY\")\n\nStream.repeatedly(fn -> IO.gets(\"\") end)",
       "nodes": [
         "tooling.scripts"
       ]
@@ -20691,7 +20803,7 @@
       "symbol": "file",
       "start": 1,
       "end": 14,
-      "sha256": "75e3825f0d2300202e6162d94ddb1ba8d1d90da48ee63a497492f55575289732",
+      "sha256": "88a231e101da3b027a93da74f533e2f850ca493f0a7faba041564a89df6c0625",
       "excerpt": "#!/usr/bin/env python3\n\"\"\"Host-owned fixture: actual same-VM probes, stale command, capture restart.\"\"\"\nimport json\nimport os\nfrom pathlib import Path\nimport subprocess\nimport tempfile\nimport time\nfrom playwright.sync_api import expect, sync_playwright\nfrom check_live_lifecycle import Fixture\nfrom check_atlas_live import controller, reset, scenario, export, URL\n\nROOT = Path(__file__).resolve().parents[1]\n",
       "nodes": [
         "tooling.scripts"
@@ -20703,7 +20815,7 @@
       "symbol": "AtlasFixture",
       "start": 16,
       "end": 29,
-      "sha256": "75e3825f0d2300202e6162d94ddb1ba8d1d90da48ee63a497492f55575289732",
+      "sha256": "88a231e101da3b027a93da74f533e2f850ca493f0a7faba041564a89df6c0625",
       "excerpt": "class AtlasFixture(Fixture):\n    def __init__(self, log, storage):\n        self.log, self.offset = log, 0\n        self.proc = subprocess.Popen(\n            ['mix', 'run', '--no-start', '--no-halt', 'scripts/atlas_live_fixture.exs'],\n            cwd=ROOT, env={**os.environ, 'MIX_ENV': 'dev', 'TAX_LAB': '1', 'TAX_ATLAS_QC_STORAGE': storage},\n            stdin=subprocess.PIPE, stdout=log, stderr=log, text=True)\n\n    def status(self):\n        return json.loads(self.control('STATUS', 'TAX_STATUS ').split(' ', 1)[1])\n\n    def until(self, predicate, timeout=15):\n        deadline = time.monotonic() + timeout\n        while time.monotonic() < deadline:",
       "nodes": [
         "tooling.scripts"
@@ -20715,7 +20827,7 @@
       "symbol": "__init__",
       "start": 17,
       "end": 30,
-      "sha256": "75e3825f0d2300202e6162d94ddb1ba8d1d90da48ee63a497492f55575289732",
+      "sha256": "88a231e101da3b027a93da74f533e2f850ca493f0a7faba041564a89df6c0625",
       "excerpt": "    def __init__(self, log, storage):\n        self.log, self.offset = log, 0\n        self.proc = subprocess.Popen(\n            ['mix', 'run', '--no-start', '--no-halt', 'scripts/atlas_live_fixture.exs'],\n            cwd=ROOT, env={**os.environ, 'MIX_ENV': 'dev', 'TAX_LAB': '1', 'TAX_ATLAS_QC_STORAGE': storage},\n            stdin=subprocess.PIPE, stdout=log, stderr=log, text=True)\n\n    def status(self):\n        return json.loads(self.control('STATUS', 'TAX_STATUS ').split(' ', 1)[1])\n\n    def until(self, predicate, timeout=15):\n        deadline = time.monotonic() + timeout\n        while time.monotonic() < deadline:\n            value = self.status()",
       "nodes": [
         "tooling.scripts"
@@ -20727,8 +20839,8 @@
       "symbol": "status",
       "start": 24,
       "end": 37,
-      "sha256": "75e3825f0d2300202e6162d94ddb1ba8d1d90da48ee63a497492f55575289732",
-      "excerpt": "    def status(self):\n        return json.loads(self.control('STATUS', 'TAX_STATUS ').split(' ', 1)[1])\n\n    def until(self, predicate, timeout=15):\n        deadline = time.monotonic() + timeout\n        while time.monotonic() < deadline:\n            value = self.status()\n            if predicate(value):\n                return value\n            time.sleep(.1)\n        raise AssertionError(f'Independent probe did not converge: {value}')\n\n\ndef exercise(fixture, browser):",
+      "sha256": "88a231e101da3b027a93da74f533e2f850ca493f0a7faba041564a89df6c0625",
+      "excerpt": "    def status(self):\n        return json.loads(self.control('STATUS', 'TAX_STATUS ').split(' ', 1)[1])\n\n    def until(self, predicate, timeout=15):\n        deadline = time.monotonic() + timeout\n        while time.monotonic() < deadline:\n            value = self.status()\n            if predicate(value):\n                return value\n            time.sleep(.1)\n        raise AssertionError(f'Independent probe did not converge: {value}')\n\n\nclass SampleTraffic:",
       "nodes": [
         "tooling.scripts"
       ]
@@ -20739,8 +20851,104 @@
       "symbol": "until",
       "start": 27,
       "end": 40,
-      "sha256": "75e3825f0d2300202e6162d94ddb1ba8d1d90da48ee63a497492f55575289732",
-      "excerpt": "    def until(self, predicate, timeout=15):\n        deadline = time.monotonic() + timeout\n        while time.monotonic() < deadline:\n            value = self.status()\n            if predicate(value):\n                return value\n            time.sleep(.1)\n        raise AssertionError(f'Independent probe did not converge: {value}')\n\n\ndef exercise(fixture, browser):\n    c1, c2 = browser.new_context(accept_downloads=True), browser.new_context(accept_downloads=True)\n    first, second = controller(c1.new_page()), controller(c2.new_page())\n    reset(first)",
+      "sha256": "88a231e101da3b027a93da74f533e2f850ca493f0a7faba041564a89df6c0625",
+      "excerpt": "    def until(self, predicate, timeout=15):\n        deadline = time.monotonic() + timeout\n        while time.monotonic() < deadline:\n            value = self.status()\n            if predicate(value):\n                return value\n            time.sleep(.1)\n        raise AssertionError(f'Independent probe did not converge: {value}')\n\n\nclass SampleTraffic:\n    \"\"\"Relay the actual server socket, optionally delaying one view's sample pushes.\"\"\"\n\n    def __init__(self, page):",
+      "nodes": [
+        "tooling.scripts"
+      ]
+    },
+    {
+      "id": "source:scripts/check_atlas_lifecycle.py:SampleTraffic:1",
+      "path": "scripts/check_atlas_lifecycle.py",
+      "symbol": "SampleTraffic",
+      "start": 37,
+      "end": 50,
+      "sha256": "88a231e101da3b027a93da74f533e2f850ca493f0a7faba041564a89df6c0625",
+      "excerpt": "class SampleTraffic:\n    \"\"\"Relay the actual server socket, optionally delaying one view's sample pushes.\"\"\"\n\n    def __init__(self, page):\n        self.frames = []\n        self.delayed = []\n        self.exports = []\n        self.commands = 0\n        self.hold = False\n        page.route_web_socket('**/live/websocket*', self.connect)\n\n    def connect(self, client):\n        server = client.connect_to_server()\n",
+      "nodes": [
+        "tooling.scripts"
+      ]
+    },
+    {
+      "id": "source:scripts/check_atlas_lifecycle.py:__init__:2",
+      "path": "scripts/check_atlas_lifecycle.py",
+      "symbol": "__init__",
+      "start": 40,
+      "end": 53,
+      "sha256": "88a231e101da3b027a93da74f533e2f850ca493f0a7faba041564a89df6c0625",
+      "excerpt": "    def __init__(self, page):\n        self.frames = []\n        self.delayed = []\n        self.exports = []\n        self.commands = 0\n        self.hold = False\n        page.route_web_socket('**/live/websocket*', self.connect)\n\n    def connect(self, client):\n        server = client.connect_to_server()\n\n        def outgoing(raw):\n            message = json.loads(raw) if isinstance(raw, str) else []\n            if len(message) == 5 and message[3] == 'event':",
+      "nodes": [
+        "tooling.scripts"
+      ]
+    },
+    {
+      "id": "source:scripts/check_atlas_lifecycle.py:connect:1",
+      "path": "scripts/check_atlas_lifecycle.py",
+      "symbol": "connect",
+      "start": 48,
+      "end": 61,
+      "sha256": "88a231e101da3b027a93da74f533e2f850ca493f0a7faba041564a89df6c0625",
+      "excerpt": "    def connect(self, client):\n        server = client.connect_to_server()\n\n        def outgoing(raw):\n            message = json.loads(raw) if isinstance(raw, str) else []\n            if len(message) == 5 and message[3] == 'event':\n                event = message[4]\n                if event.get('event') == 'atlas' and event.get('value', {}).get('action') == 'atlas_command':\n                    self.commands += 1\n            server.send(raw)\n\n        def incoming(raw):\n            message = json.loads(raw) if isinstance(raw, str) else []\n            if len(message) == 5:",
+      "nodes": [
+        "tooling.scripts"
+      ]
+    },
+    {
+      "id": "source:scripts/check_atlas_lifecycle.py:outgoing:1",
+      "path": "scripts/check_atlas_lifecycle.py",
+      "symbol": "outgoing",
+      "start": 51,
+      "end": 64,
+      "sha256": "88a231e101da3b027a93da74f533e2f850ca493f0a7faba041564a89df6c0625",
+      "excerpt": "        def outgoing(raw):\n            message = json.loads(raw) if isinstance(raw, str) else []\n            if len(message) == 5 and message[3] == 'event':\n                event = message[4]\n                if event.get('event') == 'atlas' and event.get('value', {}).get('action') == 'atlas_command':\n                    self.commands += 1\n            server.send(raw)\n\n        def incoming(raw):\n            message = json.loads(raw) if isinstance(raw, str) else []\n            if len(message) == 5:\n                payload = message[4]\n                size = len(raw.encode())\n                response = payload.get('response', {}).get('diff', {}).get('r', {})",
+      "nodes": [
+        "tooling.scripts"
+      ]
+    },
+    {
+      "id": "source:scripts/check_atlas_lifecycle.py:incoming:1",
+      "path": "scripts/check_atlas_lifecycle.py",
+      "symbol": "incoming",
+      "start": 59,
+      "end": 72,
+      "sha256": "88a231e101da3b027a93da74f533e2f850ca493f0a7faba041564a89df6c0625",
+      "excerpt": "        def incoming(raw):\n            message = json.loads(raw) if isinstance(raw, str) else []\n            if len(message) == 5:\n                payload = message[4]\n                size = len(raw.encode())\n                response = payload.get('response', {}).get('diff', {}).get('r', {})\n                if isinstance(response, dict) and response.get('capture', {}).get('capture'):\n                    self.exports.append(size)\n                for event, data in payload.get('e', []):\n                    if event == 'atlas:state' and data.get('frame'):\n                        self.frames.append((data['frame'], size))\n                        if self.hold:\n                            self.delayed.append((client, raw))\n                            return",
+      "nodes": [
+        "tooling.scripts"
+      ]
+    },
+    {
+      "id": "source:scripts/check_atlas_lifecycle.py:resume:1",
+      "path": "scripts/check_atlas_lifecycle.py",
+      "symbol": "resume",
+      "start": 78,
+      "end": 91,
+      "sha256": "88a231e101da3b027a93da74f533e2f850ca493f0a7faba041564a89df6c0625",
+      "excerpt": "    def resume(self):\n        self.hold = False\n        for client, message in self.delayed:\n            client.send(message)\n        self.delayed.clear()\n\n\ndef await_browser(page, predicate, timeout=15):\n    deadline = time.monotonic() + timeout\n    while time.monotonic() < deadline:\n        if predicate():\n            return\n        # Pump browser events while waiting for real socket traffic.\n        page.wait_for_timeout(50)",
+      "nodes": [
+        "tooling.scripts"
+      ]
+    },
+    {
+      "id": "source:scripts/check_atlas_lifecycle.py:await_browser:1",
+      "path": "scripts/check_atlas_lifecycle.py",
+      "symbol": "await_browser",
+      "start": 85,
+      "end": 98,
+      "sha256": "88a231e101da3b027a93da74f533e2f850ca493f0a7faba041564a89df6c0625",
+      "excerpt": "def await_browser(page, predicate, timeout=15):\n    deadline = time.monotonic() + timeout\n    while time.monotonic() < deadline:\n        if predicate():\n            return\n        # Pump browser events while waiting for real socket traffic.\n        page.wait_for_timeout(50)\n    raise AssertionError('Expected live traffic did not arrive')\n\n\ndef exercise_sample_delivery(fixture, first, fast, slow):\n    before = fixture.status()\n    slow.hold = True\n    await_browser(first, lambda: slow.delayed)",
+      "nodes": [
+        "tooling.scripts"
+      ]
+    },
+    {
+      "id": "source:scripts/check_atlas_lifecycle.py:exercise_sample_delivery:1",
+      "path": "scripts/check_atlas_lifecycle.py",
+      "symbol": "exercise_sample_delivery",
+      "start": 95,
+      "end": 108,
+      "sha256": "88a231e101da3b027a93da74f533e2f850ca493f0a7faba041564a89df6c0625",
+      "excerpt": "def exercise_sample_delivery(fixture, first, fast, slow):\n    before = fixture.status()\n    slow.hold = True\n    await_browser(first, lambda: slow.delayed)\n    fast_start = len(fast.frames)\n    await_browser(first, lambda: len(fast.frames) >= fast_start + 2, timeout=5)\n    assert len(slow.delayed) == 1, 'Slow view received a second push without rearming'\n    slow_start = len(slow.frames)\n    slow.resume()\n    await_browser(first, lambda: len(slow.frames) > slow_start)\n\n    old_stream = fast.frames[-1][0]['context']['stream_id']\n    command_count = fast.commands + slow.commands\n    assert command_count >= 2, 'Command traffic was not observed'",
       "nodes": [
         "tooling.scripts"
       ]
@@ -20749,10 +20957,10 @@
       "id": "source:scripts/check_atlas_lifecycle.py:exercise:1",
       "path": "scripts/check_atlas_lifecycle.py",
       "symbol": "exercise",
-      "start": 37,
-      "end": 50,
-      "sha256": "75e3825f0d2300202e6162d94ddb1ba8d1d90da48ee63a497492f55575289732",
-      "excerpt": "def exercise(fixture, browser):\n    c1, c2 = browser.new_context(accept_downloads=True), browser.new_context(accept_downloads=True)\n    first, second = controller(c1.new_page()), controller(c2.new_page())\n    reset(first)\n    scenario(first, 'S01')\n    before = fixture.until(lambda s: s['store'] and s['store']['commit_count'] == 1 and s['pool']['held_count'] == 0)\n    assert before['runs']['active'] == 1\n    fixture.control('SAVE', 'TAX_SAVED')\n    # Client lifetime is not run lifetime.\n    c1.close(); c2.close()\n    after = fixture.status()\n    assert after['controller']['run_id'] == before['controller']['run_id']\n    assert after['store'] == before['store'] and after['pool'] == before['pool']\n    c3 = browser.new_context(accept_downloads=True)",
+      "start": 129,
+      "end": 142,
+      "sha256": "88a231e101da3b027a93da74f533e2f850ca493f0a7faba041564a89df6c0625",
+      "excerpt": "def exercise(fixture, browser):\n    c1, c2 = browser.new_context(accept_downloads=True), browser.new_context(accept_downloads=True)\n    first, second = c1.new_page(), c2.new_page()\n    fast, slow = SampleTraffic(first), SampleTraffic(second)\n    controller(first)\n    controller(second)\n    reset(first)\n    scenario(first, 'S01')\n    before = fixture.until(lambda s: s['store'] and s['store']['commit_count'] == 1 and s['pool']['held_count'] == 0)\n    assert before['runs']['active'] == 1\n    exercise_sample_delivery(fixture, first, fast, slow)\n    export(second)\n    assert slow.exports\n    print(f'Capture export WebSocket message bytes: {slow.exports[-1]}')",
       "nodes": [
         "tooling.scripts"
       ]
@@ -20763,7 +20971,7 @@
       "symbol": "file",
       "start": 1,
       "end": 14,
-      "sha256": "6e82d7373f23c5a76b308c0f2a51a99c5369777460dafdaf7c64f460f6b76a21",
+      "sha256": "77403dc231ce5d0ee64fc534e41985c2499091a49348677754536393c4f230f4",
       "excerpt": "#!/usr/bin/env python3\n\"\"\"Real two-client atlas gate against a running, opted-in loopback endpoint.\"\"\"\nimport json\nimport os\nimport re\nfrom pathlib import Path\nfrom playwright.sync_api import expect, sync_playwright\n\nURL = 'http://127.0.0.1:4000/atlas/lab/lab.controller'\n\n\ndef controller(page):\n    page.goto(URL)\n    expect(page.locator('#atlas-command-form')).to_be_visible(timeout=15000)",
       "nodes": [
         "tooling.scripts"
@@ -20775,7 +20983,7 @@
       "symbol": "controller",
       "start": 12,
       "end": 25,
-      "sha256": "6e82d7373f23c5a76b308c0f2a51a99c5369777460dafdaf7c64f460f6b76a21",
+      "sha256": "77403dc231ce5d0ee64fc534e41985c2499091a49348677754536393c4f230f4",
       "excerpt": "def controller(page):\n    page.goto(URL)\n    expect(page.locator('#atlas-command-form')).to_be_visible(timeout=15000)\n    expect(page.locator('#atlas-command-name')).to_be_enabled(timeout=15000)\n    return page\n\n\ndef command(page, name, **args):\n    form = page.locator('#atlas-command-form')\n    form.locator('#atlas-command-name').select_option(name)\n    for key, value in args.items():\n        field = form.locator(f'[name=\"{key}\"]')\n        if field.evaluate('(e) => e.tagName') == 'SELECT':\n            field.select_option(str(value))",
       "nodes": [
         "tooling.scripts"
@@ -20787,7 +20995,7 @@
       "symbol": "command",
       "start": 19,
       "end": 32,
-      "sha256": "6e82d7373f23c5a76b308c0f2a51a99c5369777460dafdaf7c64f460f6b76a21",
+      "sha256": "77403dc231ce5d0ee64fc534e41985c2499091a49348677754536393c4f230f4",
       "excerpt": "def command(page, name, **args):\n    form = page.locator('#atlas-command-form')\n    form.locator('#atlas-command-name').select_option(name)\n    for key, value in args.items():\n        field = form.locator(f'[name=\"{key}\"]')\n        if field.evaluate('(e) => e.tagName') == 'SELECT':\n            field.select_option(str(value))\n        else:\n            field.fill(str(value))\n    if form.locator('[name=confirmed]').count():\n        form.locator('[name=confirmed]').check()\n    form.locator('[type=submit]').click()\n    expect(page.locator('#atlas-controls [role=status]')).to_contain_text('acknowledged', timeout=15000)\n",
       "nodes": [
         "tooling.scripts"
@@ -20799,7 +21007,7 @@
       "symbol": "reset",
       "start": 34,
       "end": 47,
-      "sha256": "6e82d7373f23c5a76b308c0f2a51a99c5369777460dafdaf7c64f460f6b76a21",
+      "sha256": "77403dc231ce5d0ee64fc534e41985c2499091a49348677754536393c4f230f4",
       "excerpt": "def reset(page, profile='volatile'):\n    run = page.get_by_text('run id', exact=True).and_(page.locator('#atlas-state dt'))\n    run = run.locator('xpath=following-sibling::dd[1]')\n    previous = run.text_content(timeout=15000)\n    command(page, 'reset_lab', profile=profile)\n    # A reset acknowledgement can arrive before the shared sampler sees the new run.\n    new_run = re.compile(rf\"^(?!{re.escape(previous)}$)[\\w-]+$\")\n    expect(run).to_have_text(new_run, timeout=15000)\n    expect(page.get_by_text('Ready; commands are real', exact=True)).to_be_visible(timeout=15000)\n\n\ndef scenario(page, id):\n    command(page, 'run_scenario', scenario_id=id)\n    expect(page.locator('#atlas-scenario h3')).to_have_text(f'{id} · completed', timeout=30000)",
       "nodes": [
         "tooling.scripts"
@@ -20811,7 +21019,7 @@
       "symbol": "scenario",
       "start": 45,
       "end": 58,
-      "sha256": "6e82d7373f23c5a76b308c0f2a51a99c5369777460dafdaf7c64f460f6b76a21",
+      "sha256": "77403dc231ce5d0ee64fc534e41985c2499091a49348677754536393c4f230f4",
       "excerpt": "def scenario(page, id):\n    command(page, 'run_scenario', scenario_id=id)\n    expect(page.locator('#atlas-scenario h3')).to_have_text(f'{id} · completed', timeout=30000)\n\n\ndef export(page):\n    with page.expect_download(timeout=15000) as info:\n        page.get_by_role('button', name='Export capture', exact=True).click()\n    result = json.loads(Path(info.value.path()).read_text())\n    capture = result['capture']\n    assert capture['run_id'] and capture['epoch'] and result['vm_id']\n    assert result['consistent_cut'] is False\n    assert len(capture['records']) == capture['head'] <= 512\n    assert capture['bytes'] <= 4 * 1024 * 1024",
       "nodes": [
         "tooling.scripts"
@@ -20823,7 +21031,7 @@
       "symbol": "export",
       "start": 50,
       "end": 63,
-      "sha256": "6e82d7373f23c5a76b308c0f2a51a99c5369777460dafdaf7c64f460f6b76a21",
+      "sha256": "77403dc231ce5d0ee64fc534e41985c2499091a49348677754536393c4f230f4",
       "excerpt": "def export(page):\n    with page.expect_download(timeout=15000) as info:\n        page.get_by_role('button', name='Export capture', exact=True).click()\n    result = json.loads(Path(info.value.path()).read_text())\n    capture = result['capture']\n    assert capture['run_id'] and capture['epoch'] and result['vm_id']\n    assert result['consistent_cut'] is False\n    assert len(capture['records']) == capture['head'] <= 512\n    assert capture['bytes'] <= 4 * 1024 * 1024\n    seen = set()\n    for i, e in enumerate(capture['records'], 1):\n        assert e['capture_pos'] == i and e['run_id'] == capture['run_id']\n        assert e['journal_epoch'] == capture['epoch']\n        assert set(e['causal_parents']) <= seen",
       "nodes": [
         "tooling.scripts"
@@ -20835,7 +21043,7 @@
       "symbol": "exercise",
       "start": 69,
       "end": 82,
-      "sha256": "6e82d7373f23c5a76b308c0f2a51a99c5369777460dafdaf7c64f460f6b76a21",
+      "sha256": "77403dc231ce5d0ee64fc534e41985c2499091a49348677754536393c4f230f4",
       "excerpt": "def exercise(browser):\n    first_context = browser.new_context(accept_downloads=True)\n    second_context = browser.new_context(accept_downloads=True)\n    first, second = first_context.new_page(), second_context.new_page()\n    errors = []\n    for page in (first, second):\n        page.on('pageerror', lambda e: errors.append(str(e)))\n        controller(page)\n    reset(first)\n    expect(second.get_by_text('Ready; commands are real', exact=True)).to_be_visible(timeout=15000)\n    scenario(first, 'S01')\n    expect(second.get_by_role('button', name='effect_committed', exact=True)).to_be_visible(timeout=15000)\n    old = export(second)\n    assert sum(e['kind'] == 'effect_committed' for e in old['records']) == 1",
       "nodes": [
         "tooling.scripts"
@@ -22179,7 +22387,7 @@
       "symbol": "file",
       "start": 1,
       "end": 14,
-      "sha256": "788412cf5d52c27449c75fa93b22dcfc3859175b661f54c11e811c874fd2b11f",
+      "sha256": "74ad55a55fc163de2dfa67f15c4e1b6476f7bf3e6156d1da8be88c4caf208f4f",
       "excerpt": "defmodule Tax.AtlasTest do\n  use ExUnit.Case, async: false\n  alias Tax.Atlas.{Capture, Descriptor, Evidence, Sampler, Self, SourceLinks, Transport}\n  alias Tax.Lab.{Storage, StoreLogic}\n  alias Tax.Runtime.Observe\n\n  test \"remote normalization accepts only supported GitHub forms\" do\n    for remote <- [\n          \"https://github.com/nshkrdotcom/tax.git\",\n          \"git@github.com:nshkrdotcom/tax.git\",\n          \"ssh://git@github.com/nshkrdotcom/tax.git\",\n          \"ssh://github.com:22/nshkrdotcom/tax/\",\n          \"github.com:nshkrdotcom/tax\",\n          \"git://github.com/nshkrdotcom/tax.git\"",
       "nodes": [
         "tooling.tests"
@@ -22191,7 +22399,7 @@
       "symbol": "Tax.AtlasTest",
       "start": 1,
       "end": 14,
-      "sha256": "788412cf5d52c27449c75fa93b22dcfc3859175b661f54c11e811c874fd2b11f",
+      "sha256": "74ad55a55fc163de2dfa67f15c4e1b6476f7bf3e6156d1da8be88c4caf208f4f",
       "excerpt": "defmodule Tax.AtlasTest do\n  use ExUnit.Case, async: false\n  alias Tax.Atlas.{Capture, Descriptor, Evidence, Sampler, Self, SourceLinks, Transport}\n  alias Tax.Lab.{Storage, StoreLogic}\n  alias Tax.Runtime.Observe\n\n  test \"remote normalization accepts only supported GitHub forms\" do\n    for remote <- [\n          \"https://github.com/nshkrdotcom/tax.git\",\n          \"git@github.com:nshkrdotcom/tax.git\",\n          \"ssh://git@github.com/nshkrdotcom/tax.git\",\n          \"ssh://github.com:22/nshkrdotcom/tax/\",\n          \"github.com:nshkrdotcom/tax\",\n          \"git://github.com/nshkrdotcom/tax.git\"",
       "nodes": [
         "tooling.tests"
@@ -22431,7 +22639,7 @@
       "symbol": "file",
       "start": 1,
       "end": 14,
-      "sha256": "89a7c90704d0aebda9fb263998bdbfade9b5852d34e0ff8ac5a8f3f20e6193f9",
+      "sha256": "abcaea28acb8262b3e711e6f6531d56558ea66027f9c5e91acec69d54782d377",
       "excerpt": "defmodule Tax.LabTest do\n  use ExUnit.Case, async: false\n  alias Tax.Atlas.{Capture, Descriptor, Evidence}\n  alias Tax.Lab.{Channel, Controller, Pool, Scenarios, Storage, Store, Worker}\n  alias Tax.Runtime.Observe\n\n  setup do\n    unless Process.whereis(Tax.Lab.Supervisor), do: start_supervised!(Tax.Lab.Supervisor)\n    old = Application.get_env(:tax, :lab_timeout, 5_000)\n    Application.put_env(:tax, :lab_timeout, 100)\n    old_root = Application.get_env(:tax, :lab_storage_root)\n    root = Path.join(System.tmp_dir!(), \"tax-lab-test-\" <> Observe.run_id())\n    File.mkdir_p!(root)\n    Application.put_env(:tax, :lab_storage_root, root)",
       "nodes": [
         "tooling.tests"
@@ -22443,7 +22651,7 @@
       "symbol": "Tax.LabTest",
       "start": 1,
       "end": 14,
-      "sha256": "89a7c90704d0aebda9fb263998bdbfade9b5852d34e0ff8ac5a8f3f20e6193f9",
+      "sha256": "abcaea28acb8262b3e711e6f6531d56558ea66027f9c5e91acec69d54782d377",
       "excerpt": "defmodule Tax.LabTest do\n  use ExUnit.Case, async: false\n  alias Tax.Atlas.{Capture, Descriptor, Evidence}\n  alias Tax.Lab.{Channel, Controller, Pool, Scenarios, Storage, Store, Worker}\n  alias Tax.Runtime.Observe\n\n  setup do\n    unless Process.whereis(Tax.Lab.Supervisor), do: start_supervised!(Tax.Lab.Supervisor)\n    old = Application.get_env(:tax, :lab_timeout, 5_000)\n    Application.put_env(:tax, :lab_timeout, 100)\n    old_root = Application.get_env(:tax, :lab_storage_root)\n    root = Path.join(System.tmp_dir!(), \"tax-lab-test-\" <> Observe.run_id())\n    File.mkdir_p!(root)\n    Application.put_env(:tax, :lab_storage_root, root)",
       "nodes": [
         "tooling.tests"
@@ -22455,7 +22663,7 @@
       "symbol": "request",
       "start": 31,
       "end": 44,
-      "sha256": "89a7c90704d0aebda9fb263998bdbfade9b5852d34e0ff8ac5a8f3f20e6193f9",
+      "sha256": "abcaea28acb8262b3e711e6f6531d56558ea66027f9c5e91acec69d54782d377",
       "excerpt": "  defp request(name, target, args) do\n    %{\n      \"schema_version\" => \"1.0.0\",\n      \"command_id\" => Observe.run_id(),\n      \"expected_context\" => %{\n        \"vm_id\" => Observe.vm_id(),\n        \"descriptor_revision\" => Descriptor.revision(),\n        \"run_id\" => Controller.snapshot().run_id\n      },\n      \"target\" => %{\n        \"logical_id\" => target,\n        \"expected_incarnation_id\" => Observe.incarnation(Controller.target_pid(target))\n      },\n      \"name\" => name,",
       "nodes": [
         "tooling.tests"
@@ -22467,7 +22675,7 @@
       "symbol": "command",
       "start": 54,
       "end": 67,
-      "sha256": "89a7c90704d0aebda9fb263998bdbfade9b5852d34e0ff8ac5a8f3f20e6193f9",
+      "sha256": "abcaea28acb8262b3e711e6f6531d56558ea66027f9c5e91acec69d54782d377",
       "excerpt": "  defp command(name, target, args \\\\ %{}), do: Controller.command(request(name, target, args))\n\n  defp reset(profile \\\\ \"volatile\"),\n    do: command(\"reset_lab\", \"lab.controller\", %{\"profile\" => profile})\n\n  defp eventually(fun, deadline \\\\ nil) do\n    deadline = deadline || System.monotonic_time(:millisecond) + 10_000\n\n    value =\n      try do\n        fun.()\n      catch\n        :exit, _ -> false\n      end",
       "nodes": [
         "tooling.tests"
@@ -22479,7 +22687,7 @@
       "symbol": "reset",
       "start": 56,
       "end": 69,
-      "sha256": "89a7c90704d0aebda9fb263998bdbfade9b5852d34e0ff8ac5a8f3f20e6193f9",
+      "sha256": "abcaea28acb8262b3e711e6f6531d56558ea66027f9c5e91acec69d54782d377",
       "excerpt": "  defp reset(profile \\\\ \"volatile\"),\n    do: command(\"reset_lab\", \"lab.controller\", %{\"profile\" => profile})\n\n  defp eventually(fun, deadline \\\\ nil) do\n    deadline = deadline || System.monotonic_time(:millisecond) + 10_000\n\n    value =\n      try do\n        fun.()\n      catch\n        :exit, _ -> false\n      end\n\n    cond do",
       "nodes": [
         "tooling.tests"
@@ -22491,7 +22699,7 @@
       "symbol": "eventually",
       "start": 59,
       "end": 72,
-      "sha256": "89a7c90704d0aebda9fb263998bdbfade9b5852d34e0ff8ac5a8f3f20e6193f9",
+      "sha256": "abcaea28acb8262b3e711e6f6531d56558ea66027f9c5e91acec69d54782d377",
       "excerpt": "  defp eventually(fun, deadline \\\\ nil) do\n    deadline = deadline || System.monotonic_time(:millisecond) + 10_000\n\n    value =\n      try do\n        fun.()\n      catch\n        :exit, _ -> false\n      end\n\n    cond do\n      value ->\n        value\n",
       "nodes": [
         "tooling.tests"
@@ -22503,7 +22711,7 @@
       "symbol": "script",
       "start": 82,
       "end": 95,
-      "sha256": "89a7c90704d0aebda9fb263998bdbfade9b5852d34e0ff8ac5a8f3f20e6193f9",
+      "sha256": "abcaea28acb8262b3e711e6f6531d56558ea66027f9c5e91acec69d54782d377",
       "excerpt": "  defp script(id) do\n    assert :ok = command(\"run_scenario\", \"lab.controller\", %{\"scenario_id\" => id})\n\n    result =\n      eventually(fn ->\n        case Controller.snapshot().script do\n          %{status: status} = script when status in [\"completed\", \"failed\"] -> script\n          _ -> false\n        end\n      end)\n\n    assert result.status == \"completed\", inspect(result)\n  end\n",
       "nodes": [
         "tooling.tests"
@@ -24768,6 +24976,9 @@
         "source:lib/tax/atlas/capture.ex:note_loss:1",
         "source:lib/tax/atlas/capture.ex:valid_event?:1",
         "source:lib/tax/atlas/capture.ex:valid_event?:2",
+        "source:lib/tax/atlas/capture.ex:post_run_matches?:1",
+        "source:lib/tax/atlas/capture.ex:post_run_matches?:2",
+        "source:lib/tax/atlas/capture.ex:event_correlation_matches?:1",
         "source:lib/tax/atlas/capture.ex:valid_producer?:1",
         "source:lib/tax/atlas/capture.ex:valid_context?:1",
         "source:lib/tax/atlas/capture.ex:valid_context?:2",
@@ -24783,6 +24994,8 @@
         "source:lib/tax/atlas/capture.ex:frame_at:1",
         "source:lib/tax/atlas/capture.ex:frame_at:2",
         "source:lib/tax/atlas/capture.ex:metric_history:1",
+        "source:lib/tax/atlas/capture.ex:add_metric_entry:1",
+        "source:lib/tax/atlas/capture.ex:add_metric_points:1",
         "source:lib/tax/atlas/capture.ex:samples_at:1",
         "source:lib/tax/atlas/capture.ex:accepted_prefix?:1",
         "source:lib/tax/atlas/capture.ex:prefix_quality:1",
@@ -24878,6 +25091,8 @@
         "source:lib/tax/atlas/sampler.ex:handle_info:1",
         "source:lib/tax/atlas/sampler.ex:handle_info:2",
         "source:lib/tax/atlas/sampler.ex:collect:1",
+        "source:lib/tax/atlas/sampler.ex:live_cursor:1",
+        "source:lib/tax/atlas/sampler.ex:live_cursor:2",
         "source:lib/tax/atlas/sampler.ex:capture_summary:1",
         "source:lib/tax/atlas/sampler.ex:capture_summary:2",
         "source:lib/tax/atlas/sampler.ex:retain_independent_samples:1",
@@ -25932,6 +26147,7 @@
         "source:lib/tax_web/live/atlas_live.ex:publish:1",
         "source:lib/tax_web/live/atlas_live.ex:payload:1",
         "source:lib/tax_web/live/atlas_live.ex:replay:1",
+        "source:lib/tax_web/live/atlas_live.ex:replay_instance:1",
         "source:lib/tax_web/live/atlas_live.ex:prior_reports:1"
       ],
       "coverage": "mapped file"
@@ -26215,6 +26431,14 @@
         "source:scripts/check_atlas_lifecycle.py:__init__:1",
         "source:scripts/check_atlas_lifecycle.py:status:1",
         "source:scripts/check_atlas_lifecycle.py:until:1",
+        "source:scripts/check_atlas_lifecycle.py:SampleTraffic:1",
+        "source:scripts/check_atlas_lifecycle.py:__init__:2",
+        "source:scripts/check_atlas_lifecycle.py:connect:1",
+        "source:scripts/check_atlas_lifecycle.py:outgoing:1",
+        "source:scripts/check_atlas_lifecycle.py:incoming:1",
+        "source:scripts/check_atlas_lifecycle.py:resume:1",
+        "source:scripts/check_atlas_lifecycle.py:await_browser:1",
+        "source:scripts/check_atlas_lifecycle.py:exercise_sample_delivery:1",
         "source:scripts/check_atlas_lifecycle.py:exercise:1"
       ],
       "coverage": "mapped file"
@@ -27155,6 +27379,12 @@
       "subject_kind": "node",
       "subject_id": "web.session",
       "anchor_id": "source:lib/tax_web/live/atlas_live.ex:replay:1",
+      "relation": "implements"
+    },
+    {
+      "subject_kind": "node",
+      "subject_id": "web.session",
+      "anchor_id": "source:lib/tax_web/live/atlas_live.ex:replay_instance:1",
       "relation": "implements"
     },
     {
@@ -28480,6 +28710,18 @@
     {
       "subject_kind": "node",
       "subject_id": "observation.sampler",
+      "anchor_id": "source:lib/tax/atlas/sampler.ex:live_cursor:1",
+      "relation": "implements"
+    },
+    {
+      "subject_kind": "node",
+      "subject_id": "observation.sampler",
+      "anchor_id": "source:lib/tax/atlas/sampler.ex:live_cursor:2",
+      "relation": "implements"
+    },
+    {
+      "subject_kind": "node",
+      "subject_id": "observation.sampler",
       "anchor_id": "source:lib/tax/atlas/sampler.ex:capture_summary:1",
       "relation": "implements"
     },
@@ -29266,6 +29508,24 @@
     {
       "subject_kind": "node",
       "subject_id": "observation.capture",
+      "anchor_id": "source:lib/tax/atlas/capture.ex:post_run_matches?:1",
+      "relation": "implements"
+    },
+    {
+      "subject_kind": "node",
+      "subject_id": "observation.capture",
+      "anchor_id": "source:lib/tax/atlas/capture.ex:post_run_matches?:2",
+      "relation": "implements"
+    },
+    {
+      "subject_kind": "node",
+      "subject_id": "observation.capture",
+      "anchor_id": "source:lib/tax/atlas/capture.ex:event_correlation_matches?:1",
+      "relation": "implements"
+    },
+    {
+      "subject_kind": "node",
+      "subject_id": "observation.capture",
       "anchor_id": "source:lib/tax/atlas/capture.ex:valid_producer?:1",
       "relation": "implements"
     },
@@ -29351,6 +29611,18 @@
       "subject_kind": "node",
       "subject_id": "observation.capture",
       "anchor_id": "source:lib/tax/atlas/capture.ex:metric_history:1",
+      "relation": "implements"
+    },
+    {
+      "subject_kind": "node",
+      "subject_id": "observation.capture",
+      "anchor_id": "source:lib/tax/atlas/capture.ex:add_metric_entry:1",
+      "relation": "implements"
+    },
+    {
+      "subject_kind": "node",
+      "subject_id": "observation.capture",
+      "anchor_id": "source:lib/tax/atlas/capture.ex:add_metric_points:1",
       "relation": "implements"
     },
     {
@@ -33419,6 +33691,54 @@
       "subject_kind": "node",
       "subject_id": "tooling.scripts",
       "anchor_id": "source:scripts/check_atlas_lifecycle.py:until:1",
+      "relation": "implements"
+    },
+    {
+      "subject_kind": "node",
+      "subject_id": "tooling.scripts",
+      "anchor_id": "source:scripts/check_atlas_lifecycle.py:SampleTraffic:1",
+      "relation": "implements"
+    },
+    {
+      "subject_kind": "node",
+      "subject_id": "tooling.scripts",
+      "anchor_id": "source:scripts/check_atlas_lifecycle.py:__init__:2",
+      "relation": "implements"
+    },
+    {
+      "subject_kind": "node",
+      "subject_id": "tooling.scripts",
+      "anchor_id": "source:scripts/check_atlas_lifecycle.py:connect:1",
+      "relation": "implements"
+    },
+    {
+      "subject_kind": "node",
+      "subject_id": "tooling.scripts",
+      "anchor_id": "source:scripts/check_atlas_lifecycle.py:outgoing:1",
+      "relation": "implements"
+    },
+    {
+      "subject_kind": "node",
+      "subject_id": "tooling.scripts",
+      "anchor_id": "source:scripts/check_atlas_lifecycle.py:incoming:1",
+      "relation": "implements"
+    },
+    {
+      "subject_kind": "node",
+      "subject_id": "tooling.scripts",
+      "anchor_id": "source:scripts/check_atlas_lifecycle.py:resume:1",
+      "relation": "implements"
+    },
+    {
+      "subject_kind": "node",
+      "subject_id": "tooling.scripts",
+      "anchor_id": "source:scripts/check_atlas_lifecycle.py:await_browser:1",
+      "relation": "implements"
+    },
+    {
+      "subject_kind": "node",
+      "subject_id": "tooling.scripts",
+      "anchor_id": "source:scripts/check_atlas_lifecycle.py:exercise_sample_delivery:1",
       "relation": "implements"
     },
     {
@@ -44367,6 +44687,78 @@
     },
     {
       "subject_kind": "candidate",
+      "subject_id": "f841d291a5c433186e111643",
+      "anchor_id": "source:lib/tax/atlas/capture.ex:file:1",
+      "relation": "matched AST evidence"
+    },
+    {
+      "subject_kind": "candidate",
+      "subject_id": "f841d291a5c433186e111643",
+      "anchor_id": "source:lib/tax/atlas/capture.ex:handle_call:1",
+      "relation": "matched AST evidence"
+    },
+    {
+      "subject_kind": "candidate",
+      "subject_id": "f841d291a5c433186e111643",
+      "anchor_id": "source:lib/tax/atlas/capture.ex:handle_call:2",
+      "relation": "matched AST evidence"
+    },
+    {
+      "subject_kind": "candidate",
+      "subject_id": "f841d291a5c433186e111643",
+      "anchor_id": "source:lib/tax/atlas/capture.ex:handle_call:3",
+      "relation": "matched AST evidence"
+    },
+    {
+      "subject_kind": "candidate",
+      "subject_id": "f841d291a5c433186e111643",
+      "anchor_id": "source:lib/tax/atlas/capture.ex:handle_call:4",
+      "relation": "matched AST evidence"
+    },
+    {
+      "subject_kind": "candidate",
+      "subject_id": "f841d291a5c433186e111643",
+      "anchor_id": "source:lib/tax/atlas/capture.ex:handle_call:5",
+      "relation": "matched AST evidence"
+    },
+    {
+      "subject_kind": "candidate",
+      "subject_id": "f841d291a5c433186e111643",
+      "anchor_id": "source:lib/tax/atlas/capture.ex:handle_call:6",
+      "relation": "matched AST evidence"
+    },
+    {
+      "subject_kind": "candidate",
+      "subject_id": "f841d291a5c433186e111643",
+      "anchor_id": "source:lib/tax/atlas/capture.ex:handle_call:7",
+      "relation": "matched AST evidence"
+    },
+    {
+      "subject_kind": "candidate",
+      "subject_id": "f841d291a5c433186e111643",
+      "anchor_id": "source:lib/tax/atlas/capture.ex:handle_call:8",
+      "relation": "matched AST evidence"
+    },
+    {
+      "subject_kind": "candidate",
+      "subject_id": "fce99fa4da8d14bc2e8b2307",
+      "anchor_id": "source:lib/tax/atlas/sampler.ex:file:1",
+      "relation": "matched AST evidence"
+    },
+    {
+      "subject_kind": "candidate",
+      "subject_id": "fce99fa4da8d14bc2e8b2307",
+      "anchor_id": "source:lib/tax/atlas/sampler.ex:handle_call:1",
+      "relation": "matched AST evidence"
+    },
+    {
+      "subject_kind": "candidate",
+      "subject_id": "fce99fa4da8d14bc2e8b2307",
+      "anchor_id": "source:lib/tax/atlas/sampler.ex:handle_call:2",
+      "relation": "matched AST evidence"
+    },
+    {
+      "subject_kind": "candidate",
       "subject_id": "086e58ff59180e988f44ffa8",
       "anchor_id": "source:lib/tax/atlas/self.ex:children:1",
       "relation": "matched AST evidence"
@@ -44741,6 +45133,12 @@
       "subject_kind": "candidate",
       "subject_id": "0458ebbd52299d5d747a9699",
       "anchor_id": "source:lib/tax/runtime/run_worker.ex:start:1",
+      "relation": "matched AST evidence"
+    },
+    {
+      "subject_kind": "candidate",
+      "subject_id": "0186a54b7a5b376a5bbe303e",
+      "anchor_id": "source:lib/tax_web/live/atlas_live.ex:mount:1",
       "relation": "matched AST evidence"
     },
     {
@@ -51027,7 +51425,7 @@
       "path": "lib/tax/application.ex",
       "start": 1,
       "end": 32,
-      "revision": "sha256:7f923704b2a1382c25175db24d3045b91a2727da297433c3d69aa11548763847",
+      "revision": "sha256:0a94f7af895b4c9f3f0086470ce956f828b21a78c936fd3f53875503970b453d",
       "parser": "ast-v1",
       "source_status": "matching bytes",
       "status": "candidate",
@@ -51046,17 +51444,27 @@
       "symbol": "Tax.Atlas.Capture",
       "path": "lib/tax/atlas/capture.ex",
       "start": 1,
-      "end": 609,
-      "revision": "sha256:7f923704b2a1382c25175db24d3045b91a2727da297433c3d69aa11548763847",
+      "end": 692,
+      "revision": "sha256:0a94f7af895b4c9f3f0086470ce956f828b21a78c936fd3f53875503970b453d",
       "parser": "ast-v1",
-      "source_status": "stale or missing source",
+      "source_status": "matching bytes",
       "status": "candidate",
       "score": 1.0,
       "missing": [],
       "unresolved": [
         "Macro expansion, dynamic dispatch, effective ownership and supervision are not established"
       ],
-      "source_refs": []
+      "source_refs": [
+        "source:lib/tax/atlas/capture.ex:file:1",
+        "source:lib/tax/atlas/capture.ex:handle_call:1",
+        "source:lib/tax/atlas/capture.ex:handle_call:2",
+        "source:lib/tax/atlas/capture.ex:handle_call:3",
+        "source:lib/tax/atlas/capture.ex:handle_call:4",
+        "source:lib/tax/atlas/capture.ex:handle_call:5",
+        "source:lib/tax/atlas/capture.ex:handle_call:6",
+        "source:lib/tax/atlas/capture.ex:handle_call:7",
+        "source:lib/tax/atlas/capture.ex:handle_call:8"
+      ]
     },
     {
       "id": "fce99fa4da8d14bc2e8b2307",
@@ -51064,35 +51472,21 @@
       "symbol": "Tax.Atlas.Sampler",
       "path": "lib/tax/atlas/sampler.ex",
       "start": 1,
-      "end": 227,
-      "revision": "sha256:7f923704b2a1382c25175db24d3045b91a2727da297433c3d69aa11548763847",
+      "end": 264,
+      "revision": "sha256:0a94f7af895b4c9f3f0086470ce956f828b21a78c936fd3f53875503970b453d",
       "parser": "ast-v1",
-      "source_status": "stale or missing source",
+      "source_status": "matching bytes",
       "status": "candidate",
       "score": 1.0,
       "missing": [],
       "unresolved": [
         "Macro expansion, dynamic dispatch, effective ownership and supervision are not established"
       ],
-      "source_refs": []
-    },
-    {
-      "id": "a8cff20602b613cd82728d9d",
-      "mechanism": "pubsub",
-      "symbol": "Tax.Atlas.Sampler",
-      "path": "lib/tax/atlas/sampler.ex",
-      "start": 1,
-      "end": 227,
-      "revision": "sha256:7f923704b2a1382c25175db24d3045b91a2727da297433c3d69aa11548763847",
-      "parser": "ast-v1",
-      "source_status": "stale or missing source",
-      "status": "candidate",
-      "score": 1.0,
-      "missing": [],
-      "unresolved": [
-        "Macro expansion, dynamic dispatch, effective ownership and supervision are not established"
-      ],
-      "source_refs": []
+      "source_refs": [
+        "source:lib/tax/atlas/sampler.ex:file:1",
+        "source:lib/tax/atlas/sampler.ex:handle_call:1",
+        "source:lib/tax/atlas/sampler.ex:handle_call:2"
+      ]
     },
     {
       "id": "086e58ff59180e988f44ffa8",
@@ -51101,7 +51495,7 @@
       "path": "lib/tax/atlas/self.ex",
       "start": 1,
       "end": 166,
-      "revision": "sha256:7f923704b2a1382c25175db24d3045b91a2727da297433c3d69aa11548763847",
+      "revision": "sha256:0a94f7af895b4c9f3f0086470ce956f828b21a78c936fd3f53875503970b453d",
       "parser": "ast-v1",
       "source_status": "matching bytes",
       "status": "candidate",
@@ -51123,7 +51517,7 @@
       "path": "lib/tax/lab/channel.ex",
       "start": 1,
       "end": 216,
-      "revision": "sha256:7f923704b2a1382c25175db24d3045b91a2727da297433c3d69aa11548763847",
+      "revision": "sha256:0a94f7af895b4c9f3f0086470ce956f828b21a78c936fd3f53875503970b453d",
       "parser": "ast-v1",
       "source_status": "matching bytes",
       "status": "candidate",
@@ -51154,7 +51548,7 @@
       "path": "lib/tax/lab/controller.ex",
       "start": 1,
       "end": 1082,
-      "revision": "sha256:7f923704b2a1382c25175db24d3045b91a2727da297433c3d69aa11548763847",
+      "revision": "sha256:0a94f7af895b4c9f3f0086470ce956f828b21a78c936fd3f53875503970b453d",
       "parser": "ast-v1",
       "source_status": "matching bytes",
       "status": "candidate",
@@ -51178,7 +51572,7 @@
       "path": "lib/tax/lab/pool.ex",
       "start": 1,
       "end": 124,
-      "revision": "sha256:7f923704b2a1382c25175db24d3045b91a2727da297433c3d69aa11548763847",
+      "revision": "sha256:0a94f7af895b4c9f3f0086470ce956f828b21a78c936fd3f53875503970b453d",
       "parser": "ast-v1",
       "source_status": "matching bytes",
       "status": "candidate",
@@ -51205,7 +51599,7 @@
       "path": "lib/tax/lab/store.ex",
       "start": 1,
       "end": 163,
-      "revision": "sha256:7f923704b2a1382c25175db24d3045b91a2727da297433c3d69aa11548763847",
+      "revision": "sha256:0a94f7af895b4c9f3f0086470ce956f828b21a78c936fd3f53875503970b453d",
       "parser": "ast-v1",
       "source_status": "matching bytes",
       "status": "candidate",
@@ -51232,7 +51626,7 @@
       "path": "lib/tax/lab/worker.ex",
       "start": 1,
       "end": 159,
-      "revision": "sha256:7f923704b2a1382c25175db24d3045b91a2727da297433c3d69aa11548763847",
+      "revision": "sha256:0a94f7af895b4c9f3f0086470ce956f828b21a78c936fd3f53875503970b453d",
       "parser": "ast-v1",
       "source_status": "matching bytes",
       "status": "candidate",
@@ -51262,7 +51656,7 @@
       "path": "lib/tax/runtime/delivery.ex",
       "start": 1,
       "end": 27,
-      "revision": "sha256:7f923704b2a1382c25175db24d3045b91a2727da297433c3d69aa11548763847",
+      "revision": "sha256:0a94f7af895b4c9f3f0086470ce956f828b21a78c936fd3f53875503970b453d",
       "parser": "ast-v1",
       "source_status": "matching bytes",
       "status": "candidate",
@@ -51285,7 +51679,7 @@
       "path": "lib/tax/runtime/experiments.ex",
       "start": 1,
       "end": 182,
-      "revision": "sha256:7f923704b2a1382c25175db24d3045b91a2727da297433c3d69aa11548763847",
+      "revision": "sha256:0a94f7af895b4c9f3f0086470ce956f828b21a78c936fd3f53875503970b453d",
       "parser": "ast-v1",
       "source_status": "matching bytes",
       "status": "candidate",
@@ -51305,7 +51699,7 @@
       "path": "lib/tax/runtime/experiments.ex",
       "start": 1,
       "end": 182,
-      "revision": "sha256:7f923704b2a1382c25175db24d3045b91a2727da297433c3d69aa11548763847",
+      "revision": "sha256:0a94f7af895b4c9f3f0086470ce956f828b21a78c936fd3f53875503970b453d",
       "parser": "ast-v1",
       "source_status": "matching bytes",
       "status": "candidate",
@@ -51325,7 +51719,7 @@
       "path": "lib/tax/runtime/experiments.ex",
       "start": 1,
       "end": 182,
-      "revision": "sha256:7f923704b2a1382c25175db24d3045b91a2727da297433c3d69aa11548763847",
+      "revision": "sha256:0a94f7af895b4c9f3f0086470ce956f828b21a78c936fd3f53875503970b453d",
       "parser": "ast-v1",
       "source_status": "matching bytes",
       "status": "candidate",
@@ -51346,7 +51740,7 @@
       "path": "lib/tax/runtime/experiments.ex",
       "start": 1,
       "end": 182,
-      "revision": "sha256:7f923704b2a1382c25175db24d3045b91a2727da297433c3d69aa11548763847",
+      "revision": "sha256:0a94f7af895b4c9f3f0086470ce956f828b21a78c936fd3f53875503970b453d",
       "parser": "ast-v1",
       "source_status": "matching bytes",
       "status": "candidate",
@@ -51368,7 +51762,7 @@
       "path": "lib/tax/runtime/journal.ex",
       "start": 1,
       "end": 86,
-      "revision": "sha256:7f923704b2a1382c25175db24d3045b91a2727da297433c3d69aa11548763847",
+      "revision": "sha256:0a94f7af895b4c9f3f0086470ce956f828b21a78c936fd3f53875503970b453d",
       "parser": "ast-v1",
       "source_status": "matching bytes",
       "status": "candidate",
@@ -51391,7 +51785,7 @@
       "path": "lib/tax/runtime/ledger.ex",
       "start": 1,
       "end": 80,
-      "revision": "sha256:7f923704b2a1382c25175db24d3045b91a2727da297433c3d69aa11548763847",
+      "revision": "sha256:0a94f7af895b4c9f3f0086470ce956f828b21a78c936fd3f53875503970b453d",
       "parser": "ast-v1",
       "source_status": "matching bytes",
       "status": "candidate",
@@ -51414,7 +51808,7 @@
       "path": "lib/tax/runtime/run_worker.ex",
       "start": 1,
       "end": 26,
-      "revision": "sha256:7f923704b2a1382c25175db24d3045b91a2727da297433c3d69aa11548763847",
+      "revision": "sha256:0a94f7af895b4c9f3f0086470ce956f828b21a78c936fd3f53875503970b453d",
       "parser": "ast-v1",
       "source_status": "matching bytes",
       "status": "candidate",
@@ -51435,10 +51829,10 @@
       "symbol": "TaxWeb.AtlasLive",
       "path": "lib/tax_web/live/atlas_live.ex",
       "start": 1,
-      "end": 324,
-      "revision": "sha256:7f923704b2a1382c25175db24d3045b91a2727da297433c3d69aa11548763847",
+      "end": 360,
+      "revision": "sha256:0a94f7af895b4c9f3f0086470ce956f828b21a78c936fd3f53875503970b453d",
       "parser": "ast-v1",
-      "source_status": "stale or missing source",
+      "source_status": "matching bytes",
       "status": "candidate",
       "score": 0.5,
       "missing": [
@@ -51447,7 +51841,9 @@
       "unresolved": [
         "Macro expansion, dynamic dispatch, effective ownership and supervision are not established"
       ],
-      "source_refs": []
+      "source_refs": [
+        "source:lib/tax_web/live/atlas_live.ex:mount:1"
+      ]
     },
     {
       "id": "da785921b60dd544e68df349",
@@ -51456,7 +51852,7 @@
       "path": "lib/tax_web/live/workbench_live.ex",
       "start": 1,
       "end": 394,
-      "revision": "sha256:7f923704b2a1382c25175db24d3045b91a2727da297433c3d69aa11548763847",
+      "revision": "sha256:0a94f7af895b4c9f3f0086470ce956f828b21a78c936fd3f53875503970b453d",
       "parser": "ast-v1",
       "source_status": "matching bytes",
       "status": "candidate",
@@ -51513,5 +51909,5 @@
       ]
     }
   ],
-  "descriptor_revision": "sha256:09bf26e4994d728d6c74a1e0d86447d387e08e83468600b9a68b19587182220a"
+  "descriptor_revision": "sha256:21284eae86a420fdb03abadec95d5ea7cfad1089c5f725419b475e6ba701e1f1"
 }

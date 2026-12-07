@@ -11,7 +11,7 @@ and the actual verification limitations for that delivery.
 
 - `/` and `/atlas`: system overview, drill to `/atlas/lab/lab.controller`.
 - `/mechanisms/:id`: unchanged original workbench; its catalog, discovery
-  and reducer exports were regenerated during the 00050 host QC pass.
+  and reducer exports were regenerated during the 00070 host QC pass.
 - `TAX_LAB=1 mix phx.server`: fixed local lab operations, no remote evaluator.
 - `preview/atlas.html`: shared offline renderer, declared topology; the explicit
   Lab walkthrough is illustrative and has no mutation transport.
@@ -29,7 +29,7 @@ python3 scripts/check_source.py --write
 python3 scripts/check_source.py
 ```
 
-The 00050 host QC pass regenerated the catalog, AST index and reducer exports.
+The 00070 host QC pass regenerated the catalog, AST index and reducer exports.
 Full generation requires Elixir/OTP/Mix, locked dependencies and
 `python3 scripts/regenerate.py` (then `--check`). Do not downgrade the AST index
 or fabricate reducer frames. After formatting or source fixes, regenerate.
@@ -73,7 +73,7 @@ artifact revisions. Run the chapter 12 suite and the isolated, test-only
 negative controls (`python3 scripts/check_lab_mutants.py`) on a compatible host.
 The mutation harness applies changes in private copies of the checkout.
 
-## 00060 continuation (host-limited)
+## 00060 continuation and 00070 host verification
 
 The new delivery is not a completed chapter 12 acceptance. The sampler offers
 at most one pending notification per armed view, with a 128-view credit cap.
@@ -88,12 +88,7 @@ position, separated by incarnation, and do not manufacture intermediate values.
 The renderer adds server-patched navigation, retained playback, camera history,
 selected-row workflows, time/position axes and lens/spotlight controls. Offline
 walkthroughs add stale authority, capacity and replacement uncertainty; they
-are authored illustrations with no law verdicts or runtime metrics. All live
-behavior, including actual LiveView patch ordering and slow-client recovery,
-requires the compatible host checks in the separate handoff.
-
-The catalog, AST index, reducer frames and legacy preview remain byte-identical
-to the 00050 host outputs because Mix was unavailable. The manifest explicitly
-marks the legacy revision as not matching the new implementation. Only the
-Python-derived atlas descriptor, its preview and source inventory are refreshed.
-The complete two-pass regeneration and strict BEAM checks remain mandatory.
+are authored illustrations with no law verdicts or runtime metrics. The
+separate 00070 handoff records the host suite and measured lifecycle probes. The host pass refreshed the catalog, AST index, reducer
+frames, legacy preview, and atlas artifacts. Inspect `MANIFEST.json` for the
+current revisions and regenerate after changes to the mapped inputs.

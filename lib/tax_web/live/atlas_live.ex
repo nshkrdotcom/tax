@@ -231,7 +231,7 @@ defmodule TaxWeb.AtlasLive do
           live
 
         "replay" ->
-          replay(ctx, live)
+          ctx |> replay(live) |> Transport.frame()
 
         _ ->
           %{
@@ -246,7 +246,7 @@ defmodule TaxWeb.AtlasLive do
 
     data = %{
       context: ctx,
-      frame: Transport.frame(frame),
+      frame: frame,
       source: a.latest.source,
       view_seq: a.view_seq
     }
@@ -262,28 +262,7 @@ defmodule TaxWeb.AtlasLive do
     case Capture.frame_at(capture, ctx.run, ctx.epoch, ctx.pos) do
       {:ok, historical} ->
         instances =
-          Map.new(historical.states, fn {id, sample} ->
-            independent = historical.independent_samples[id]
-            matched = independent && independent.incarnation_id == sample.incarnation_id
-
-            {id,
-             %{
-               physical_id: id,
-               physical_instance_id: id,
-               incarnation_id: sample.incarnation_id,
-               runtime_status: Map.get(sample, :runtime_status, "unknown"),
-               state_origin:
-                 if(Map.has_key?(sample, :event_id),
-                   do: "retained_owner_record",
-                   else: "reset_baseline"
-                 ),
-               state: sample.state,
-               event_refs: Enum.filter([Map.get(sample, :event_id)], &is_binary/1),
-               quality: %{status: if(is_map(sample.state), do: "historical", else: "unavailable")},
-               sample_at_ms: if(matched, do: independent.sample_at_ms),
-               metrics: if(matched, do: independent.metrics, else: %{})
-             }}
-          end)
+          Map.new(historical.states, &replay_instance(&1, historical.independent_samples))
 
         page = Capture.page(capture, ctx.pos, ctx.pos)
         evidence = Evidence.project(capture, %{}, ctx.pos)
@@ -350,6 +329,26 @@ defmodule TaxWeb.AtlasLive do
           quality: %{status: "Historical position unavailable; return to live explicitly"}
         }
     end
+  end
+
+  defp replay_instance({id, sample}, independent_samples) do
+    independent = independent_samples[id]
+    matched = independent && independent.incarnation_id == sample.incarnation_id
+
+    {id,
+     %{
+       physical_id: id,
+       physical_instance_id: id,
+       incarnation_id: sample.incarnation_id,
+       runtime_status: Map.get(sample, :runtime_status, "unknown"),
+       state_origin:
+         if(Map.has_key?(sample, :event_id), do: "retained_owner_record", else: "reset_baseline"),
+       state: sample.state,
+       event_refs: Enum.filter([Map.get(sample, :event_id)], &is_binary/1),
+       quality: %{status: if(is_map(sample.state), do: "historical", else: "unavailable")},
+       sample_at_ms: if(matched, do: independent.sample_at_ms),
+       metrics: if(matched, do: independent.metrics, else: %{})
+     }}
   end
 
   defp prior_reports(capture, ctx) do

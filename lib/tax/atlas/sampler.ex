@@ -1,7 +1,7 @@
 defmodule Tax.Atlas.Sampler do
   @moduledoc "One sampler for every atlas connection; bounded point samples and coalesced fanout."
   use GenServer
-  alias Tax.Atlas.{Capture, Descriptor, Evidence, Self, SourceLinks}
+  alias Tax.Atlas.{Capture, Descriptor, Evidence, Self, SourceLinks, Transport}
   alias Tax.Knowledge.Catalog
   alias Tax.Lab.Controller
   alias Tax.Runtime.{Journal, Observe}
@@ -69,12 +69,7 @@ defmodule Tax.Atlas.Sampler do
       provenance: "observed",
       consistent_cut: false,
       assembled_at_ms: now,
-      cursor: %{
-        pos: capture && capture.head,
-        head_pos: capture && capture.head,
-        event_id: capture && List.last(capture.records) && List.last(capture.records).event_id,
-        follow: true
-      },
+      cursor: live_cursor(capture),
       context: %{
         project_id: "tax",
         descriptor_revision: Descriptor.revision(),
@@ -114,11 +109,20 @@ defmodule Tax.Atlas.Sampler do
       }
     }
 
+    frame = Transport.frame(frame)
+
     # A slow or suspended browser gets no second unsolicited frame until it
     # explicitly grants another credit. No per-client sample queue is retained.
     Enum.each(s.waiters, fn {pid, ticket} -> send(pid, {:atlas_sample, ticket}) end)
     Process.send_after(self(), :sample, @interval)
     %{s | seq: seq, frame: frame, history: history, waiters: %{}}
+  end
+
+  defp live_cursor(nil), do: %{pos: nil, head_pos: nil, event_id: nil, follow: true}
+
+  defp live_cursor(capture) do
+    last = List.last(capture.records)
+    %{pos: capture.head, head_pos: capture.head, event_id: last && last.event_id, follow: true}
   end
 
   defp capture_summary(nil), do: nil
