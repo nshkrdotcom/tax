@@ -70,7 +70,7 @@ python3 scripts/check_preview.py
 python3 scripts/check_renderer.py
 python3 scripts/check_workbench.py
 python3 scripts/check_atlas.py
-# separately start local dev endpoint with Lab opt-in
+# separately start the loopback development endpoint
 mix phx.server
 # in another terminal while endpoint runs
 python3 scripts/check_live.py
@@ -83,7 +83,7 @@ python3 scripts/check_atlas_lifecycle.py
 git diff --check
 ```
 
-After changes run `mix format` then deterministic `python3 scripts/regenerate.py` before `--check`. Use `python3 -m pip install -r scripts/requirements-dev.txt` and `python3 -m playwright install chromium` if needed; `TAX_CHROMIUM` points to installed executable. `mix check` includes formatting, compile, ExUnit, strict Credo and Dialyzer in test env. Do not claim external CI, remote publication or unsupported FS tested without evidence. Baseline Mix absent in review environment; release requires actual host execution.
+After changes run `mix format` then deterministic `python3 scripts/regenerate.py` before `--check`. Use `python3 -m pip install -r scripts/requirements-dev.txt` and `python3 -m playwright install chromium` if needed; `--chromium /path/to/chromium` selects an installed executable. `mix check` includes formatting, compile, ExUnit, strict Credo and Dialyzer in test env. Do not claim external CI, remote publication or unsupported FS tested without evidence. Baseline Mix absent in review environment; release requires actual host execution.
 
 ## Report template
 

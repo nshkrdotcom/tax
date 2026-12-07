@@ -2,10 +2,12 @@
 """Static graph integrity and direct-file browser checks (not runtime validation)."""
 import hashlib
 import json
-import os
 import jsonschema
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
+from browser_checks import browser_options, launch_chromium
+
+options = browser_options(preview=True)
 ROOT=Path(__file__).resolve().parents[1]
 d=json.loads((ROOT/'priv/catalog/atlas.json').read_text())
 jsonschema.validate(d, json.loads((ROOT/'priv/catalog/atlas-schema.json').read_text()))
@@ -99,11 +101,11 @@ assert volatile[-1]['instances']['lab.controller']['state']['readiness'] == 'blo
 revision=d.pop('descriptor_revision');assert revision=='sha256:'+hashlib.sha256(json.dumps(d,sort_keys=True,ensure_ascii=False).encode()).hexdigest();d['descriptor_revision']=revision
 print(f'Atlas graph integrity: {len(nodes)} nodes, {len(edges)} edges, {len(sources)} exact excerpts, {len(d["coverage"])} mappings')
 with sync_playwright() as p:
-    browser=p.chromium.launch(executable_path=os.environ.get('TAX_CHROMIUM','/usr/bin/chromium'))
+    browser=launch_chromium(p, options)
     page=browser.new_page(viewport={'width':1440,'height':900},reduced_motion='reduce')
     errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
     requests=[];page.on('request',lambda r:requests.append(r.url))
-    if os.environ.get('TAX_PREVIEW_CONTENT') == '1':
+    if options.content:
         print('Content fallback; file:// navigation is not verified.')
         page.set_content((ROOT/'preview/atlas.html').read_text())
     else:

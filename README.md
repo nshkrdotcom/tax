@@ -17,22 +17,12 @@ The name is a nod to the unavoidable tax of distributed systems: coordination, u
 
 The new root view is a curated, multiscale map of the actual Tax codebase.
 It adds exact source excerpts and Git provenance, a shared read-only runtime
-sampler, a bounded retained-prefix capture and an opt-in fenced-work laboratory.
+sampler, a bounded retained-prefix capture and a local fenced-work laboratory.
 The original 14 mechanism workbenches remain under `/mechanisms/:id`.
 
-The baseline workbench had recorded local verification on Elixir 1.20.5 / OTP
-29. That result does not verify this implementation. The atlas descriptor and
-offline renderer have been checked statically and through a Chromium content
-walkthrough. The new Elixir code, live browser paths, persistence and legacy
-regeneration need host verification. See [HANDOFF.md](HANDOFF.md) for precise
-coverage, limitations and QC instructions, and [the atlas specification](docs/atlas-spec/README.md)
-for the target design. The existing AST and reducer-exported artifacts are
-retained at the baseline revision pending full BEAM regeneration.
-
-Open `preview/atlas.html` for the declared-only atlas. `preview/index.html`
-remains the original illustrative mechanism preview. Neither establishes actual
-runtime behavior. Start with `TAX_LAB=1 mix phx.server` to opt in to the lab in a
-local development VM; navigation alone never starts a run.
+Open `preview/atlas.html` or `preview/index.html` for offline views.
+See the [atlas specification](docs/atlas-spec/README.md) for the design and
+[validation](guides/11_validation.md) for the checks.
 
 ## Experience
 
@@ -54,7 +44,9 @@ mix setup
 mix phx.server
 ```
 
-Open [http://127.0.0.1:4000](http://127.0.0.1:4000) for the atlas. For the original workbench, open `/mechanisms/admission`, choose Saturation, step through the rejected third acquisition, and inspect CAP-1. Run the real command, then switch to Observe live. The shared ledger emits an acquire/release heartbeat every 2.5 seconds. Open a second browser tab to see the same retained observations. Select LiveView / self-inspection and sample the actual connected process. All commands are local fixtures; do not expose this developer workbench publicly.
+Open [the atlas](http://127.0.0.1:4000/) at port 4000. The Lab is available on the same development server. In the [Lab controller](http://127.0.0.1:4000/atlas/lab/lab.controller), choose Reset to start the first run. Startup requires no environment variables.
+
+For the original workbench, open `/mechanisms/admission`, choose Saturation, step through the rejected third acquisition, and inspect CAP-1. Run the real command, then switch to Observe live. The shared ledger emits an acquire/release heartbeat every 2.5 seconds. Open a second browser tab to see the same retained observations. Select LiveView / self-inspection and sample the actual connected process. All commands are local fixtures; do not expose this developer workbench publicly.
 
 ```sh
 mix tax.catalog
@@ -154,8 +146,9 @@ python3 scripts/check_live_restart.py
 python3 scripts/check_live_lifecycle.py
 ```
 
-Set `TAX_CHROMIUM` to an installed Chromium executable if needed. The extended
-offline check opens the generated file directly; `TAX_PREVIEW_CONTENT=1` is a
+Browser checks use Playwright Chromium. Pass `--chromium /path/to/chromium`
+if you need a different executable. The extended
+offline check opens the generated file directly; `--content` is a
 content-only fallback for hosts with a file-navigation policy. The active-run
 fixture uses a local stdin barrier at an actual accepted event; no browser
 fault endpoint exists. See [validation](guides/11_validation.md).

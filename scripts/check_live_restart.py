@@ -3,8 +3,10 @@
 import os,subprocess,tempfile,time
 from pathlib import Path
 from playwright.sync_api import expect,sync_playwright
+from browser_checks import LOOPBACK_URL, browser_options, launch_chromium
 ROOT=Path(__file__).resolve().parents[1]
-URL='http://127.0.0.1:4000/mechanisms/admission'
+URL=LOOPBACK_URL + '/mechanisms/admission'
+options = browser_options()
 with tempfile.TemporaryFile() as log:
     server=subprocess.Popen(['mix','run','--no-start','--no-halt','scripts/live_fixture.exs'],cwd=ROOT,env={**os.environ,'MIX_ENV':'dev'},stdin=subprocess.PIPE,stdout=log,stderr=log,text=True)
     def control(word):
@@ -18,7 +20,7 @@ with tempfile.TemporaryFile() as log:
             time.sleep(.2)
         else:raise RuntimeError('Fixture readiness timeout')
         with sync_playwright() as p:
-            browser=p.chromium.launch(executable_path=os.environ.get('TAX_CHROMIUM'))
+            browser=launch_chromium(p, options)
             page=browser.new_page();page.goto(URL)
             expect(page.locator('.connection')).to_have_text('LOCAL BEAM')
             page.locator('[data-action=run]').click()

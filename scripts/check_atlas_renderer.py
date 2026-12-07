@@ -1,20 +1,21 @@
 #!/usr/bin/env python3
 """Current atlas source renderer, synthetic frames only (never a live gate)."""
 import json
-import os
 import re
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
+from browser_checks import browser_options, launch_chromium
 
 ROOT = Path(__file__).resolve().parents[1]
 D = json.loads((ROOT / 'priv/catalog/atlas.json').read_text())
 
 
 def main():
+    options = browser_options()
     js = '\n'.join(re.sub(r'^import .*?;\n', '', (ROOT / 'assets/js/atlas' / f).read_text(), flags=re.M).replace('export function ', 'function ') for f in ('dom.mjs', 'entry.mjs'))
     css = (ROOT / 'assets/css/app.css').read_text()
     with sync_playwright() as p:
-        browser = p.chromium.launch(executable_path=os.environ.get('TAX_CHROMIUM', '/usr/bin/chromium'))
+        browser = launch_chromium(p, options)
         page = browser.new_page(viewport={'width': 1024, 'height': 900}, reduced_motion='reduce')
         errors = []
         page.on('pageerror', lambda e: errors.append(str(e)))

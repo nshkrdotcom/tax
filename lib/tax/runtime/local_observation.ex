@@ -3,8 +3,9 @@ defmodule Tax.Runtime.LocalObservation do
   alias Tax.Knowledge.Catalog
   alias Tax.Runtime.Journal
 
+  @doc "Read a bounded journal prefix using the caller's configured local observation token."
   def read(token, mechanism, run, limit \\ 64) do
-    secret = System.get_env("TAX_OBSERVATION_TOKEN")
+    secret = Application.get_env(:tax, :local_observation_token)
 
     with true <- authorized?(secret, token),
          true <- is_binary(mechanism) and not is_nil(Catalog.get(mechanism)),

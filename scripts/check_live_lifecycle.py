@@ -7,10 +7,11 @@ import subprocess
 import tempfile
 import time
 from playwright.sync_api import expect, sync_playwright
+from browser_checks import LOOPBACK_URL, browser_options, launch_chromium
 from evidence_store import store, get
 
 ROOT = Path(__file__).resolve().parents[1]
-URL = 'http://127.0.0.1:4000'
+URL = LOOPBACK_URL
 
 
 class Fixture:
@@ -120,12 +121,13 @@ def export(page, directory, run_id, status, gap):
 
 
 def main():
+    options = browser_options()
     with tempfile.TemporaryFile() as log, tempfile.TemporaryDirectory() as tmp:
         fixture = Fixture(log)
         try:
             fixture.wait('TAX_FIXTURE_READY', 60)
             with sync_playwright() as p:
-                browser = p.chromium.launch(executable_path=os.environ.get('TAX_CHROMIUM'))
+                browser = launch_chromium(p, options)
                 page = browser.new_page(accept_downloads=True)
                 errors = []
                 page.on('pageerror', lambda e: errors.append(str(e)))

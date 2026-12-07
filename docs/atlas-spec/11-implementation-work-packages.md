@@ -36,7 +36,7 @@ All new paths below are proposals. Keep modules small and adapt names if equival
 | `lib/tax/runtime/{journal,observe,local_observation}.ex` | preserve legacy APIs/limits, add atlas event scope, read-only metadata, loss counters, capture and PubSub notification without changing legacy export |
 | `lib/tax/runtime/{sampler,atlas_stream,atlas_capture}.ex` | add bounded shared sampler, notification coalescing, scoped capture; avoid new process for pure projection |
 | `lib/tax/lab/{supervisor,controller,run_supervisor,pool,store,store_logic,channel,worker,scenarios,instrument}.ex` | add W4 actual isolated runtime + W5 storage, barriers, reset, command guards; Authority pure facade if needed, no second mutable epoch owner |
-| `lib/tax/application.ex`, `config/{config,dev,test,runtime,prod}.exs` | explicit lab/sampler opt-in, local loopback, test temp dirs, supervision ordering; no auto-recovery or public controls |
+| `lib/tax/application.ex`, `config/{config,dev,test,runtime,prod}.exs` | development Lab by default, explicit run reset, local loopback, test temp dirs, supervision ordering; no auto-recovery or public controls |
 | `lib/tax_web/router.ex`, `lib/tax_web/live/atlas_live.ex` | root/atlas routes, shell and ViewContext, descriptor/frame/trace/source endpoints through LiveView, read-only navigation |
 | `lib/tax_web/live/workbench_live.ex` | legacy card routes preserved, source link/atlas backlinks, sanitized registration/hooks; retain same-card/no-op and disposable worker cancellation |
 | `lib/tax_web/components/layouts.ex`, `lib/tax_web/endpoint.ex` | minimal layout and safe app/connection metadata; preserve CSRF/local endpoint |

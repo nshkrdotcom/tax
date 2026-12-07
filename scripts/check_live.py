@@ -1,15 +1,12 @@
 #!/usr/bin/env python3
 """Smoke-test a running dev endpoint with Playwright and Chromium."""
 
-import os
 import json
 
 from playwright.sync_api import expect, sync_playwright
+from browser_checks import browser_options, launch_chromium
 
 ALL_IDS = ["admission", "core", "genserver", "delivery", "task", "supervisor", "registry", "pubsub", "journal", "liveview", "fence", "raft", "two-phase", "paxos"]
-
-
-BASE_URL = os.environ.get("TAX_BASE_URL", "http://127.0.0.1:4000").rstrip("/")
 
 
 def click(page, action, identifier=None):
@@ -19,10 +16,10 @@ def click(page, action, identifier=None):
     page.locator(selector).first.click()
 
 
-def select(page, identifier):
-    if page.url != f"{BASE_URL}/mechanisms/{identifier}":
+def select(page, identifier, base_url):
+    if page.url != f"{base_url}/mechanisms/{identifier}":
         page.locator(f'.nav-item[data-id="{identifier}"]').click()
-    expect(page).to_have_url(f"{BASE_URL}/mechanisms/{identifier}")
+    expect(page).to_have_url(f"{base_url}/mechanisms/{identifier}")
     expect(page.locator(f'.nav-item.current[data-id="{identifier}"]')).to_be_visible()
 
 
@@ -31,8 +28,10 @@ def expect_observation(page, text):
 
 
 def main():
+    options = browser_options(endpoint=True)
+    base_url = options.base_url.rstrip("/")
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(executable_path=os.environ.get("TAX_CHROMIUM"))
+        browser = launch_chromium(playwright, options)
         primary = browser.new_page(viewport={"width": 1536, "height": 1024}, accept_downloads=True)
         mobile = browser.new_page(
             viewport={"width": 390, "height": 844}, reduced_motion="reduce"
@@ -47,10 +46,10 @@ def main():
         primary.route_web_socket("**/live/websocket*", track_socket)
         for page in (primary, mobile):
             page.on("pageerror", lambda error: errors.append(str(error)))
-            page.goto(f"{BASE_URL}/mechanisms/admission")
+            page.goto(f"{base_url}/mechanisms/admission")
             expect(page.locator(".connection")).to_have_text("LOCAL BEAM")
             for asset in ("app.js", "app.css", "tax.svg"):
-                response = page.request.get(f"{BASE_URL}/assets/{asset}")
+                response = page.request.get(f"{base_url}/assets/{asset}")
                 assert response.ok and response.body(), asset
             assert page.locator(".brand img").evaluate("img => img.complete && img.naturalWidth > 0")
             click(page, "mode", "observe")
@@ -82,33 +81,33 @@ def main():
             "pubsub": "Local delivery observed",
         }
         for mechanism, completion in completions.items():
-            select(primary, mechanism)
+            select(primary, mechanism, base_url)
             click(primary, "run")
             expect(primary.locator(".provenance")).to_contain_text("OBSERVED")
             expect(primary.locator(".timeline-row").first).to_be_visible()
             expect(primary.locator(".step-note")).to_contain_text(completion)
 
         for mechanism, field in (("liveview", "mailbox_len"), ("journal", "evicted")):
-            select(primary, mechanism)
+            select(primary, mechanism, base_url)
             click(primary, "sample")
             expect(primary.locator(".state-content")).to_contain_text(field)
 
         # Every direct route and navigation entry must mount a real server session.
         for mechanism in ALL_IDS:
-            primary.goto(f"{BASE_URL}/mechanisms/{mechanism}")
+            primary.goto(f"{base_url}/mechanisms/{mechanism}")
             expect(primary.locator(".connection")).to_have_text("LOCAL BEAM")
             expect(primary.locator(f'.nav-item.current[data-id="{mechanism}"]')).to_be_visible()
             expect(primary.locator(".graph-node").first).to_be_visible()
             click(primary, "tab", "source")
             expect(primary.locator(".source-meta")).to_contain_text("SHA-256")
             assert "#L" in primary.locator(".source-link").get_attribute("href")
-        primary.goto(f"{BASE_URL}/mechanisms/admission")
+        primary.goto(f"{base_url}/mechanisms/admission")
         expect(primary.locator(".connection")).to_have_text("LOCAL BEAM")
         for mechanism in ALL_IDS[1:] + ["admission"]:
-            select(primary, mechanism)
+            select(primary, mechanism, base_url)
             expect(primary.locator(".graph-node").first).to_be_visible()
         for mechanism in ["core", "fence", "two-phase", "paxos", "raft", "admission"]:
-            select(primary, mechanism)
+            select(primary, mechanism, base_url)
             click(primary, "lens", "sequence")
             expect(primary.locator(".sequence-view")).to_be_visible()
             if mechanism in ["raft", "paxos"]:
@@ -121,7 +120,7 @@ def main():
                 expect(primary.locator(".quorum-context")).not_to_contain_text("Not sampled")
                 expect(primary.locator(".state-content")).to_contain_text("ballot" if mechanism == "paxos" else "term")
                 expect(primary.locator(".law-status").first).to_have_text("Holds at step")
-        select(primary, "admission")
+        select(primary, "admission", base_url)
         click(primary, "mode", "model")
         scenario = primary.locator('[data-action="scenario"][data-id="identity"]')
         scenario.focus()
@@ -178,7 +177,7 @@ def main():
         click(mobile, "mode", "model")
         expect(mobile.locator('[data-action="play"]')).to_be_disabled()
         for mechanism in ALL_IDS:
-            select(mobile, mechanism)
+            select(mobile, mechanism, base_url)
             assert mobile.evaluate("document.documentElement.scrollWidth <= innerWidth+1"), mechanism
             graph = mobile.locator(".graph-node").last
             graph.focus()
@@ -187,7 +186,7 @@ def main():
             expect(graph).to_have_attribute("aria-pressed", "true")
             click(mobile, "lens", "sequence")
             assert mobile.evaluate("document.documentElement.scrollWidth <= innerWidth+1"), mechanism
-        select(mobile, "admission")
+        select(mobile, "admission", base_url)
         click(mobile, "mode", "observe")
         expect_observation(mobile, "Shared ledger heartbeat")
         click(mobile, "tab", "source")
@@ -206,7 +205,7 @@ def main():
         nav = primary.locator('.nav-item[data-id="raft"]')
         nav.focus()
         nav.press("Enter")
-        expect(primary).to_have_url(f"{BASE_URL}/mechanisms/raft")
+        expect(primary).to_have_url(f"{base_url}/mechanisms/raft")
         expect(nav).to_be_focused()
         node = primary.locator(".graph-node").last
         node.focus()

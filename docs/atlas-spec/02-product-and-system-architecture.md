@@ -38,7 +38,7 @@ Tax.Supervisor :one_for_one                   VM process count (measured)
     Controller / Runs / run tree / workers / Store / Channel / Pool
 ```
 
-The diagram is logical; order and actual child IDs come from inspected current supervisor. New lab and observation services are opt-in in local dev/test, explicit availability in UI. If disabled, graph remains browsable and controls explain why. No public deployment of fault controls.
+The diagram is logical; order and actual child IDs come from inspected current supervisor. The Lab is available by default on the loopback development server. The user starts a run explicitly. Tests start it when needed. If unavailable, the graph remains browsable and controls explain why. Fault controls are local only.
 
 ## Subsystems and responsibilities
 

@@ -1,23 +1,18 @@
 #!/usr/bin/env python3
 """Offline interaction regression; synthetic evidence is explicitly not a live test."""
-import os
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
+from browser_checks import browser_options, launch_chromium
 ROOT=Path(__file__).resolve().parents[1]
 
+options = browser_options(preview=True)
 with sync_playwright() as p:
-    browser=p.chromium.launch(executable_path=os.environ.get('TAX_CHROMIUM'))
+    browser=launch_chromium(p, options)
     page=browser.new_page(viewport={'width':390,'height':844},reduced_motion='reduce')
     errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-    if os.environ.get('TAX_PREVIEW_CONTENT') == '1':
+    if options.content:
         print('Content fallback only; file navigation is not verified.')
         html=(ROOT/'preview/index.html').read_text()
-        if os.environ.get('TAX_SOURCE_RENDERER') == '1':
-            print('Synthetic renderer-only test using existing preview fixture boot; not model parity.')
-            start=html.index('<script>')+len('<script>')
-            end=html.index('\nconst cards = ',start)
-            renderer=(ROOT/'assets/js/workbench.mjs').read_text().replace('export function mountWorkbench','function mountWorkbench')
-            html=html[:start]+renderer+html[end:]
         page.set_content(html)
     else:
         page.goto((ROOT/'preview/index.html').as_uri())

@@ -4,10 +4,8 @@
 Uses only actual UI controls and DOM observations. Does not inject events or
 modify server state. Run with the normal development Phoenix server.
 """
-import os
 from playwright.sync_api import expect, sync_playwright
-
-URL = os.environ.get('TAX_BASE_URL', 'http://127.0.0.1:4000').rstrip('/')
+from browser_checks import browser_options, launch_chromium
 
 
 def action(page, name, identifier=None):
@@ -25,12 +23,14 @@ def heartbeat(page):
 
 
 def main():
+    options = browser_options(endpoint=True)
+    base_url = options.base_url.rstrip("/")
     with sync_playwright() as p:
-        browser = p.chromium.launch(executable_path=os.environ.get('TAX_CHROMIUM'))
+        browser = launch_chromium(p, options)
         page = browser.new_page(viewport={'width': 1536, 'height': 1024})
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))
-        page.goto(URL + '/mechanisms/admission')
+        page.goto(base_url + '/mechanisms/admission')
         expect(page.locator('.connection')).to_have_text('LOCAL BEAM')
         action(page, 'mode', 'observe')
         expect(page.locator('.timeline-row').first).to_contain_text('Shared ledger heartbeat', timeout=12000)
@@ -92,7 +92,7 @@ def main():
         expect(page.locator('.counter')).to_have_text('2 / 2')
         expect(page.locator('.manifest-body > p > code').first).to_have_text(run)
         action(page, 'select', 'raft')
-        expect(page).to_have_url(URL + '/mechanisms/raft')
+        expect(page).to_have_url(base_url + '/mechanisms/raft')
         expect(page.locator('.manifest')).to_have_count(0)
         assert not errors, errors
         browser.close()

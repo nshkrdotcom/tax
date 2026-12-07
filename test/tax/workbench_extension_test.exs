@@ -99,19 +99,19 @@ defmodule Tax.WorkbenchExtensionTest do
   end
 
   test "observation read is opt-in, scoped and capped" do
-    old = System.get_env("TAX_OBSERVATION_TOKEN")
+    old = Application.get_env(:tax, :local_observation_token)
 
     on_exit(fn ->
       if old,
-        do: System.put_env("TAX_OBSERVATION_TOKEN", old),
-        else: System.delete_env("TAX_OBSERVATION_TOKEN")
+        do: Application.put_env(:tax, :local_observation_token, old),
+        else: Application.delete_env(:tax, :local_observation_token)
     end)
 
-    System.delete_env("TAX_OBSERVATION_TOKEN")
+    Application.delete_env(:tax, :local_observation_token)
     token = Observe.run_id()
     run = Observe.run_id()
     assert {:error, _} = LocalObservation.read(token, "journal", run)
-    System.put_env("TAX_OBSERVATION_TOKEN", token)
+    Application.put_env(:tax, :local_observation_token, token)
     assert {:error, _} = LocalObservation.read("not-authorized", "journal", run)
     assert {:error, _} = LocalObservation.read(token, "journal", run, 65)
     for _ <- 1..3, do: Observe.emit("journal", run, "ingest", "Scoped event")

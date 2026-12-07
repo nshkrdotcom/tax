@@ -10,7 +10,7 @@ latest BEAM host verification and any remaining work.
 - `/` and `/atlas`: system overview, drill to `/atlas/lab/lab.controller`.
 - `/mechanisms/:id`: unchanged original workbench; its catalog, discovery
   and reducer exports were regenerated during the 00130 host QC pass.
-- `TAX_LAB=1 mix phx.server`: fixed local lab operations, no remote evaluator.
+- `mix phx.server`: fixed local lab operations, no remote evaluator.
 - `preview/atlas.html`: shared offline renderer, declared topology; the explicit
   Lab walkthrough is illustrative and has no mutation transport.
 - `Capture.emit/6`, `Capture.read/0`, `Capture.page/3`, `Capture.frame_at/4`:
@@ -39,12 +39,12 @@ python3 scripts/check_atlas.py
 python3 scripts/check_atlas_renderer.py
 ```
 
-`TAX_PREVIEW_CONTENT=1` is a weaker content-only fallback when direct-file
+`--content` is a weaker content-only fallback when direct-file
 navigation is unavailable. The source-renderer test uses synthetic frames and
 an explicit synthetic command ID in an insecure content-only context. Neither
 is a real owner/LiveView acceptance test.
 
-Run `scripts/check_atlas_live.py` while the opted-in local endpoint is running;
+Run `scripts/check_atlas_live.py` while the local endpoint is running;
 stop it before `scripts/check_atlas_lifecycle.py`, which owns port 4000 and a
 private temporary storage directory. The latter uses a fixed stdin-only host
 fixture for independent actual-owner assertions and stale/capture-restart

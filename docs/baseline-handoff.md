@@ -63,7 +63,7 @@ and live Phoenix/Chromium Playwright suites.
 ## 3. Repeatable local verification sequence
 
 From the repository root on Elixir 1.20.5 / OTP 29 (with Playwright Chromium
-installed or `TAX_CHROMIUM` pointing to a local Chromium binary):
+installed, or pass `--chromium /path/to/chromium`):
 
 ```sh
 mix format --check-formatted

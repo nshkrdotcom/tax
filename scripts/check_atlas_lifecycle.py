@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 import time
 from playwright.sync_api import expect, sync_playwright
+from browser_checks import browser_options, launch_chromium
 from check_live_lifecycle import Fixture
 from check_atlas_live import controller, reset, scenario, export, URL
 
@@ -17,8 +18,8 @@ class AtlasFixture(Fixture):
     def __init__(self, log, storage):
         self.log, self.offset = log, 0
         self.proc = subprocess.Popen(
-            ['mix', 'run', '--no-start', '--no-halt', 'scripts/atlas_live_fixture.exs'],
-            cwd=ROOT, env={**os.environ, 'MIX_ENV': 'dev', 'TAX_LAB': '1', 'TAX_ATLAS_QC_STORAGE': storage},
+            ['mix', 'run', '--no-start', '--no-halt', 'scripts/atlas_live_fixture.exs', storage],
+            cwd=ROOT, env={**os.environ, 'MIX_ENV': 'dev'},
             stdin=subprocess.PIPE, stdout=log, stderr=log, text=True)
 
     def status(self):
@@ -170,12 +171,13 @@ def exercise(fixture, browser):
 
 
 if __name__ == '__main__':
+    options = browser_options()
     with tempfile.TemporaryDirectory(prefix='tax-atlas-qc-') as storage, tempfile.TemporaryFile(mode='w+b') as log:
         fixture = AtlasFixture(log, storage)
         try:
             fixture.wait('TAX_FIXTURE_READY', 30)
             with sync_playwright() as p:
-                browser = p.chromium.launch(executable_path=os.environ.get('TAX_CHROMIUM', '/usr/bin/chromium'))
+                browser = launch_chromium(p, options)
                 try:
                     exercise(fixture, browser)
                 finally:

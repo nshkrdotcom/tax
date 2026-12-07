@@ -3,15 +3,15 @@
   "version": "0.1.0",
   "baseline_commit": "739de443f2aa2ce7eab90eb90b7d886694a8e7bb",
   "kind": "local next-build source inventory; not runtime evidence",
-  "revision": "sha256:33b98fb536f65d87bfac228b74f003fea4b67bced5cff3716387c76ec2597b9e",
+  "revision": "sha256:fee3432967995fc0b4a7f5183c1805f97ff9ed5c5cb2c064e294a9b0f0350892",
   "derived": {
-    "implementation_revision": "sha256:33b98fb536f65d87bfac228b74f003fea4b67bced5cff3716387c76ec2597b9e",
+    "implementation_revision": "sha256:fee3432967995fc0b4a7f5183c1805f97ff9ed5c5cb2c064e294a9b0f0350892",
     "legacy_matches_implementation": true,
-    "atlas_revision": "sha256:895b55230d80b77bd13f2b0c99eb0f1fdb3ed4d918cf6e963cf78c34dcb2f08a",
-    "discovery_revision": "sha256:73f4a39f602e5b9f69106ddd44ac1ddeb61ed38766050790985a116a08302cd0",
+    "atlas_revision": "sha256:8bb5a21c56bb72ae4d8562877a87321233f8304e6c3e50e154c791d902eccf28",
+    "discovery_revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
     "discovery_parser": "ast-v1",
-    "preview_catalog_revision": "sha256:33b98fb536f65d87bfac228b74f003fea4b67bced5cff3716387c76ec2597b9e",
-    "preview_frames_revision": "sha256:33b98fb536f65d87bfac228b74f003fea4b67bced5cff3716387c76ec2597b9e",
+    "preview_catalog_revision": "sha256:fee3432967995fc0b4a7f5183c1805f97ff9ed5c5cb2c064e294a9b0f0350892",
+    "preview_frames_revision": "sha256:fee3432967995fc0b4a7f5183c1805f97ff9ed5c5cb2c064e294a9b0f0350892",
     "preview_status": "reducer-exported illustrative fixture"
   },
   "files": [
@@ -37,8 +37,8 @@
     },
     {
       "path": "HANDOFF.md",
-      "bytes": 34027,
-      "sha256": "eced35b48a2ff2a1175def8a6e46ec6554c6a4c0d56a19932e3e804811191a14"
+      "bytes": 33904,
+      "sha256": "5dc03a1120faf0ef29feb7c5d46d77b8f06985224ebd119bc9553b2f058ee5ba"
     },
     {
       "path": "LICENSE",
@@ -47,8 +47,8 @@
     },
     {
       "path": "README.md",
-      "bytes": 13965,
-      "sha256": "90fb102cf380af8a9723b9042f073db69ffd24f9f8d5f51fdb7b23534f959c39"
+      "bytes": 13464,
+      "sha256": "f805cd250790c112e68a32319a7434d775f4177dbdf0acd3a4469a6234aed5c1"
     },
     {
       "path": "assets/css/app.css",
@@ -67,8 +67,8 @@
     },
     {
       "path": "assets/js/atlas/entry.mjs",
-      "bytes": 104205,
-      "sha256": "2c3f76918118f03cf46b5bbedd95335b7c1ca3e346b415677e79bef6775470ec"
+      "bytes": 104182,
+      "sha256": "32e1b26f0d88b64515fd6a088df2ddce6e65ab01da4fd4a1a3e2af1bc90106b9"
     },
     {
       "path": "assets/js/workbench.mjs",
@@ -87,8 +87,8 @@
     },
     {
       "path": "config/dev.exs",
-      "bytes": 230,
-      "sha256": "3795c3a92ea2ecc723a8b1741508f38bc9035d6ecfc0108a0be5e502b579fa1f"
+      "bytes": 263,
+      "sha256": "75b6de594e54952d31813ac04bc3231178040a18dd09e84a1a2b7bc98a855f65"
     },
     {
       "path": "config/prod.exs",
@@ -97,8 +97,8 @@
     },
     {
       "path": "config/runtime.exs",
-      "bytes": 447,
-      "sha256": "f2e9fc861bb4a98f75c8ec4226623a8a03b8565de1c65d45d733c337ce065c2b"
+      "bytes": 273,
+      "sha256": "ccba674a56686730255fe721402b9e164c8fd494b688e9f8d77797d0e8f2ad7c"
     },
     {
       "path": "config/test.exs",
@@ -107,8 +107,8 @@
     },
     {
       "path": "docs/atlas-continuation.md",
-      "bytes": 6346,
-      "sha256": "f0de9b33010f60914f0ddccd60bd66414eddf6b8782f63cfc9f8a3b18f87aee4"
+      "bytes": 6315,
+      "sha256": "7decb4bb940d5a4c4aba52a21bbdc880e648e1cfc70ea5ae889b23d27864544c"
     },
     {
       "path": "docs/atlas-spec/01-baseline-and-gap-register.md",
@@ -117,8 +117,8 @@
     },
     {
       "path": "docs/atlas-spec/02-product-and-system-architecture.md",
-      "bytes": 6168,
-      "sha256": "b70aac0cb9246a5324e90dec1d883ec1f588bbecca20de72be891fd0125ac45d"
+      "bytes": 6204,
+      "sha256": "95cb870200dc120dee74fbd1635685be5a98163dfa37232202b0745cc1cac342"
     },
     {
       "path": "docs/atlas-spec/03-graph-and-navigation.md",
@@ -162,13 +162,13 @@
     },
     {
       "path": "docs/atlas-spec/11-implementation-work-packages.md",
-      "bytes": 9936,
-      "sha256": "cf823cef3015a74a3b4ea8deb26da17166bc0f049d9f1255dfbd251276229934"
+      "bytes": 9955,
+      "sha256": "b8dba71bf6456f788b70daa92e7fc729bb2636d03bdf80d801c8a2bcb4a14049"
     },
     {
       "path": "docs/atlas-spec/12-acceptance-and-validation.md",
-      "bytes": 12089,
-      "sha256": "f00c2f6f35a27cbba92b1385b9da89f618d7ac539e94886259a9635785ad4946"
+      "bytes": 12105,
+      "sha256": "397ba7a0c9c4e5eae561230af4ab9966b65d1b66125c894eed493fb05cd60921"
     },
     {
       "path": "docs/atlas-spec/13-codebase-coverage.md",
@@ -187,8 +187,8 @@
     },
     {
       "path": "docs/baseline-handoff.md",
-      "bytes": 16560,
-      "sha256": "254ddff6f6f30f74fe0f0a624e8cf8ff887b1412c58b19ef13812933009a4487"
+      "bytes": 16546,
+      "sha256": "b9b1dc4103ddf80e03b87d6f611bd6f4cca579da5bf20347f0ed597ecb717f53"
     },
     {
       "path": "docs/design/01_requirements.md",
@@ -337,8 +337,8 @@
     },
     {
       "path": "guides/11_validation.md",
-      "bytes": 5410,
-      "sha256": "fe6ecae74f3a14933b577e747087f6e9ded1383cfeb6d657837e8e84f38443bb"
+      "bytes": 5417,
+      "sha256": "03cbccdfe8d3fcbcd72eeda2dcf908f824d6e25d6daf93dec3cfbddecf7744de"
     },
     {
       "path": "lib/mix/tasks/tax.catalog.ex",
@@ -567,8 +567,8 @@
     },
     {
       "path": "lib/tax/runtime/local_observation.ex",
-      "bytes": 1204,
-      "sha256": "2be9edbeccde89eaf4c1c7646ef8fc0ab2a0050a3a2261d5353f3308e9697192"
+      "bytes": 1310,
+      "sha256": "da791e655d527aed9143a1712534bcdf6693c247d6b58df5206bad8e5125991a"
     },
     {
       "path": "lib/tax/runtime/observe.ex",
@@ -632,18 +632,18 @@
     },
     {
       "path": "preview/atlas.html",
-      "bytes": 4019260,
-      "sha256": "9e3eb96317baf3a91fa5acc76f49e292b6b722c826b0cd1d957342a76461e37f"
+      "bytes": 4022055,
+      "sha256": "e2b42a96bb1726ede6acd933fd9bc4c8ff40ef797f4a09d98bb178d14a16ab65"
     },
     {
       "path": "preview/frames.json",
       "bytes": 29379,
-      "sha256": "bfedfa7266a207188eda37db827d44ab63074a917d93967905e3c047876ce003"
+      "sha256": "b75bd1ebf77a4b9c5c73d12e6d8c9cec3b560f51ae99e2f104efa1a29d497de8"
     },
     {
       "path": "preview/index.html",
-      "bytes": 511414,
-      "sha256": "3426355b8156c06d155a19b32c131ed7adf4b9bf3649cf0eb34a1d51ca72c24b"
+      "bytes": 511415,
+      "sha256": "c16ba45fce542a6ee018e5dc3148b157b1f690426f0f997fc3b1d9b1210ba179"
     },
     {
       "path": "priv/catalog/atlas-schema.json",
@@ -652,18 +652,18 @@
     },
     {
       "path": "priv/catalog/atlas.json",
-      "bytes": 5749469,
-      "sha256": "8b7ace478f0141681f0924565e045a1987df4a985847520dbfa030108007f784"
+      "bytes": 5752811,
+      "sha256": "def13692ec355195a2b74b848bf8079ac0683c4ee6da1a96ae2428a141460373"
     },
     {
       "path": "priv/catalog/discovery.json",
-      "bytes": 1471233,
-      "sha256": "f8c82901c36f3304adabfe9b30443d78c34afb49b46122ce5dad4c165b5c3ceb"
+      "bytes": 1471249,
+      "sha256": "11b19847013a60f97a7edce929c838798b291cc28b25439c0fe2c0c0f4c71e1f"
     },
     {
       "path": "priv/catalog/machinery.json",
       "bytes": 113762,
-      "sha256": "d3c3af774e5898d82a0c38b10d0fb13c49093569a9427e49bc3891cb07b085b3"
+      "sha256": "2faa3c954c9cc1d18a1f29c1aca10c0e390710046b421f05478bf618c125a855"
     },
     {
       "path": "priv/catalog/rules.json",
@@ -687,8 +687,13 @@
     },
     {
       "path": "scripts/atlas_live_fixture.exs",
-      "bytes": 2736,
-      "sha256": "29f7f47ab89c53b08e469b1a35b6fa589b4a3f38b975c1f0414eed6422e3c823"
+      "bytes": 2682,
+      "sha256": "14e360187baa30e54ff0720e9733db99f430aa394dce47a985294fb032b513df"
+    },
+    {
+      "path": "scripts/browser_checks.py",
+      "bytes": 906,
+      "sha256": "64eb2b27c0f33fac45d750d7776d7f4a35d9d796db29b1bcf721396845696431"
     },
     {
       "path": "scripts/build_atlas.py",
@@ -712,23 +717,23 @@
     },
     {
       "path": "scripts/check_atlas.py",
-      "bytes": 12225,
-      "sha256": "dfc41234e966b2616929b391e14d471e79364c911cdd000c820b000e3d7dff15"
+      "bytes": 12229,
+      "sha256": "f125d7cd53a1f90eede3eaf49880082a4dd96df17940008d5cf2950d8f6db244"
     },
     {
       "path": "scripts/check_atlas_lifecycle.py",
-      "bytes": 8217,
-      "sha256": "88a231e101da3b027a93da74f533e2f850ca493f0a7faba041564a89df6c0625"
+      "bytes": 8210,
+      "sha256": "23ed1c63452336d1b367dbf0783bb20f7d65ef8c8642fa23aaa17fc0556f48f5"
     },
     {
       "path": "scripts/check_atlas_live.py",
-      "bytes": 5646,
-      "sha256": "77403dc231ce5d0ee64fc534e41985c2499091a49348677754536393c4f230f4"
+      "bytes": 5677,
+      "sha256": "1315c8c9122e9f368a785af2d1f701d9e6f47e089302c70afa57331a45c724d4"
     },
     {
       "path": "scripts/check_atlas_renderer.py",
-      "bytes": 6445,
-      "sha256": "b24e13d9f65665b95a0e7d78b0f655291033cc66f9fd9f480d087432aada4f8d"
+      "bytes": 6468,
+      "sha256": "b100beed9053db916c7b7ab2df364a9a4b12dd09c3c134e7e7b313e2c5ea1203"
     },
     {
       "path": "scripts/check_cli.py",
@@ -747,33 +752,33 @@
     },
     {
       "path": "scripts/check_lab_mutants.py",
-      "bytes": 3702,
-      "sha256": "d313ccb5704fe794a6dafdc263e1ed72f1cc0d8618627344f1d257ea1bc80233"
+      "bytes": 3665,
+      "sha256": "e6411ab38c5063b884c6513d870145475830a0a6038c3c0c5d9f212ee6509563"
     },
     {
       "path": "scripts/check_live.py",
-      "bytes": 12796,
-      "sha256": "d054c053ea6e2506b46ae0d15320685883e1e7178336c926008e2846d35a1542"
+      "bytes": 12896,
+      "sha256": "8a592daf4a368f2a47702643a527f0d24018a0f41bf665fa3177fddd7f60a6cc"
     },
     {
       "path": "scripts/check_live_interactions.py",
-      "bytes": 5446,
-      "sha256": "3f3a45ea0197692f9e8a48d1afb2375c4dc4ee68dbd02d64dc0c453cb3b25022"
+      "bytes": 5482,
+      "sha256": "ac7b272edbabb03fb9d0079d8937e0ff6c7c2ba1c58eb88ba133cb7aa57210ba"
     },
     {
       "path": "scripts/check_live_lifecycle.py",
-      "bytes": 13874,
-      "sha256": "30c0f3b8872ed2daffe7c17aa8bd4b2fe9126f7b27cd8bdf9a281ef63674e4fe"
+      "bytes": 13931,
+      "sha256": "a6628b2da5163317fa0cec6266d00acb847031acdec8b550402f14076b1cf195"
     },
     {
       "path": "scripts/check_live_restart.py",
-      "bytes": 2851,
-      "sha256": "507ef9f802b4578621fa694e273dcf7a499af8d335d9ef980cc5754b7ce1338c"
+      "bytes": 2909,
+      "sha256": "4861f56e732745d062611250f9d10bec0c10edd9ed4e396d0a5d391c9f7e5af9"
     },
     {
       "path": "scripts/check_preview.py",
-      "bytes": 3019,
-      "sha256": "cc6c34a6da2490c49a895b70b7841e55d9343995f1b5fe006c322f748eb97d56"
+      "bytes": 3059,
+      "sha256": "2952da1fbdea233cc9ecd7df3ea09c2ab708c4722b90c208cd7f4e22ae2ff549"
     },
     {
       "path": "scripts/check_preview_parity.py",
@@ -782,8 +787,8 @@
     },
     {
       "path": "scripts/check_renderer.py",
-      "bytes": 6913,
-      "sha256": "9e75d20a771da856b5f60754609fd44a432736f7ca3856cd19221e1d7a9a71be"
+      "bytes": 6957,
+      "sha256": "6d6714c8ee115efbe99e356719f87f24e489535e7cb215e0f890d62c1b5073c6"
     },
     {
       "path": "scripts/check_source.py",
@@ -792,8 +797,8 @@
     },
     {
       "path": "scripts/check_workbench.py",
-      "bytes": 6077,
-      "sha256": "003f2b9828c840108c05a427ef5427a60236868c9838d755f5f10a8566598d2a"
+      "bytes": 5644,
+      "sha256": "982958cc91415b987fc36bff850f4ad461e9f3a4d45ac6c93d5cfa54d4014e28"
     },
     {
       "path": "scripts/discovery.py",
@@ -897,8 +902,8 @@
     },
     {
       "path": "test/tax/workbench_extension_test.exs",
-      "bytes": 5144,
-      "sha256": "9905026d987e0065f05219f9058022a16b0bbd4120b5db1b9fbf85401bf26112"
+      "bytes": 5204,
+      "sha256": "c04f460f5ebf60d2b5602783a85860f5aadc2fca09053426d5553c2c1aab4383"
     },
     {
       "path": "test/tax_web/atlas_live_test.exs",

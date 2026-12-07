@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Real two-client atlas gate against a running, opted-in loopback endpoint."""
 import json
-import os
 import re
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
+from browser_checks import LOOPBACK_URL, browser_options, launch_chromium
 
-URL = 'http://127.0.0.1:4000/atlas/lab/lab.controller'
+URL = LOOPBACK_URL + '/atlas/lab/lab.controller'
 
 
 def controller(page):
@@ -114,8 +114,9 @@ def exercise(browser):
 
 
 if __name__ == '__main__':
+    options = browser_options()
     with sync_playwright() as p:
-        browser = p.chromium.launch(executable_path=os.environ.get('TAX_CHROMIUM', '/usr/bin/chromium'))
+        browser = launch_chromium(p, options)
         try:
             exercise(browser)
         finally:

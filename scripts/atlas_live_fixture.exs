@@ -3,9 +3,9 @@ alias Tax.Atlas.{Capture, Descriptor, Sampler, Self}
 alias Tax.Lab.{Channel, Controller, Pool, Store}
 alias Tax.Runtime.{Journal, Observe}
 
-Application.put_env(:tax, :lab_enabled, true)
 Application.put_env(:tax, :demo_tick, false)
-Application.put_env(:tax, :lab_storage_root, System.fetch_env!("TAX_ATLAS_QC_STORAGE"))
+[storage] = System.argv()
+Application.put_env(:tax, :lab_storage_root, storage)
 endpoint = Application.fetch_env!(:tax, TaxWeb.Endpoint)
 Application.put_env(:tax, TaxWeb.Endpoint, Keyword.put(endpoint, :server, true))
 {:ok, _} = Application.ensure_all_started(:tax)

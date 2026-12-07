@@ -7,8 +7,8 @@ Baseline: `0766493f9198db6f76a1a178f2fe8612d3f06088`. The baseline's recorded
 verification is preserved in [docs/baseline-handoff.md](docs/baseline-handoff.md).
 The full target specification is in [docs/atlas-spec/README.md](docs/atlas-spec/README.md).
 The dependency lock is unchanged. No external service is required. The new root
-is the atlas, the old `/mechanisms/:id` routes remain, and local lab controls
-require explicit dev/test opt-in (`TAX_LAB=1`). No claim of a production-ready
+is the atlas, the old `/mechanisms/:id` routes remain, and local Lab controls
+are available in development. No claim of a production-ready
 runtime, distributed coordination implementation or universal proof is made.
 
 This change implements a broad vertical slice: declared multiscale atlas,
@@ -296,22 +296,22 @@ python3 scripts/check_workbench.py
 python3 scripts/check_atlas.py
 ```
 
-Use `TAX_CHROMIUM=/path/to/chromium` when using a system Chromium. Ensure it
-allows direct-file navigation. `TAX_PREVIEW_CONTENT=1` explicitly selects the
+Pass `--chromium /path/to/chromium` to use a system browser. Ensure it
+allows direct-file navigation. `--content` explicitly selects the
 weaker content fallback for the atlas check and is **not** sufficient for A16.
 The focused tests must pass repeatedly, not merely once. Rerun with different
 ExUnit seeds and examine OTP error logs; stress reset during suspend, Store
 replacement, and lost replies. Verify no orphan processes or permits and check
-normal old workbench startup without `TAX_LAB` enabled. If compile/format/lint
+ordinary workbench startup. If compile/format/lint
 errors are found, resolve them in source and regenerate rather than lowering
 warnings-as-errors or disabling the checks.
 
 ### 6.3 Live browser and operational checks
 
-Start the original loopback endpoint with lab explicitly enabled:
+Start the loopback development endpoint:
 
 ```sh
-TAX_LAB=1 mix phx.server
+mix phx.server
 ```
 
 In a separate terminal:
@@ -476,7 +476,7 @@ implemented and independently checked.
 | `python3 scripts/build_atlas_preview.py` | Generated self-contained declared-only atlas HTML. |
 | `python3 scripts/check_source.py --write` and `python3 scripts/check_source.py` | Source byte inventory written and verified; legacy/current revision mismatch explicitly recorded. |
 | `node --check assets/js/atlas/entry.mjs` and `node --check assets/js/atlas/dom.mjs` | Passed syntax checks. |
-| `TAX_PREVIEW_CONTENT=1 TAX_CHROMIUM=/usr/bin/chromium python3 scripts/check_atlas.py` | Passed static graph, reference, excerpt and content-based browser checks; drill, focus, disabled controls, source backlinks, coverage, 14 templates, widths 1440/1024/390 and no external requests. Direct-file gate not verified. |
+| Atlas browser check with system Chromium and content fallback | Passed static graph, reference, excerpt and content-based browser checks; drill, focus, disabled controls, source backlinks, coverage, 14 templates, widths 1440/1024/390 and no external requests. Direct-file gate not verified. |
 | `python3 scripts/check_preview_parity.py` | Passed parity of retained baseline reducer export with baseline preview (19 scenarios); not a current implementation regeneration. |
 | `python3 scripts/verify_catalog.py` | Expected failure: `stale implementation revision; regenerate catalog`. Blocking until full BEAM regeneration. |
 | `git diff --check` | Passed tracked diff whitespace check. |

@@ -51,7 +51,6 @@ def main():
                 raise SystemExit(f'BLOCKED: mutation anchor changed: {label}')
             env = dict(os.environ, MIX_ENV='test', MIX_DEPS_PATH=str(deps),
                        MIX_BUILD_PATH=str(Path(tmp) / 'build'))
-            env.pop('TAX_LAB', None)
             command = ['mix', 'test', f'test/tax/lab_test.exs:{line}', '--seed', '1001']
             baseline = subprocess.run(command, cwd=checkout, env=env, text=True,
                                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=600)

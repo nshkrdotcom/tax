@@ -49,9 +49,8 @@ Run `mix phx.server` in a separate terminal for `python3 scripts/check_live.py`
 and `python3 scripts/check_live_interactions.py`.
 Stop it before running `python3 scripts/check_live_restart.py` and
 `python3 scripts/check_live_lifecycle.py`; each owns port 4000 and starts a real
-endpoint using the stdin-controlled fixture. `TAX_CHROMIUM` may specify a local
-browser. `check_workbench.py` defaults to direct file navigation. Only when a
-host policy blocks that navigation, `TAX_PREVIEW_CONTENT=1` checks the same
+endpoint using the stdin-controlled fixture. Pass `--chromium /path/to/chromium` to select a local browser. `check_workbench.py` defaults to direct file navigation. Only when a
+host policy blocks that navigation, `--content` checks the same
 content without verifying file loading. Do not weaken a live gate to a
 synthetic test or change laws to make tests pass.
 

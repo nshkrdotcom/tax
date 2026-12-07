@@ -5,20 +5,21 @@ No live claims and no generated model frames are made by this test. The real
 heartbeat counterpart is check_live_interactions.py.
 """
 import json
-import os
 from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
+from browser_checks import browser_options, launch_chromium
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def main():
+    options = browser_options()
     catalog = json.loads((ROOT / 'priv/catalog/machinery.json').read_text())
     card = next(c for c in catalog['mechanisms'] if c['id'] == 'admission')
     renderer = (ROOT / 'assets/js/workbench.mjs').read_text().replace('export function mountWorkbench', 'function mountWorkbench')
     css = (ROOT / 'assets/css/app.css').read_text()
     with sync_playwright() as p:
-        browser = p.chromium.launch(executable_path=os.environ.get('TAX_CHROMIUM'))
+        browser = launch_chromium(p, options)
         page = browser.new_page(viewport={'width': 1536, 'height': 1024}, reduced_motion='reduce')
         errors = []
         page.on('pageerror', lambda error: errors.append(str(error)))

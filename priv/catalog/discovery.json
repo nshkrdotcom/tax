@@ -10,7 +10,7 @@
       "missing": [
         "call:Supervisor.which_children/1"
       ],
-      "revision": "sha256:73f4a39f602e5b9f69106ddd44ac1ddeb61ed38766050790985a116a08302cd0",
+      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
       "rule_version": "1.0.0",
       "score": 0.5,
       "status": "candidate",
@@ -35,7 +35,7 @@
       ],
       "mechanism": "genserver",
       "missing": [],
-      "revision": "sha256:73f4a39f602e5b9f69106ddd44ac1ddeb61ed38766050790985a116a08302cd0",
+      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
       "rule_version": "1.0.0",
       "score": 1.0,
       "status": "candidate",
@@ -54,7 +54,7 @@
       ],
       "mechanism": "genserver",
       "missing": [],
-      "revision": "sha256:73f4a39f602e5b9f69106ddd44ac1ddeb61ed38766050790985a116a08302cd0",
+      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
       "rule_version": "1.0.0",
       "score": 1.0,
       "status": "candidate",
@@ -74,7 +74,7 @@
       "missing": [
         "call:Supervisor.start_link/2"
       ],
-      "revision": "sha256:73f4a39f602e5b9f69106ddd44ac1ddeb61ed38766050790985a116a08302cd0",
+      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
       "rule_version": "1.0.0",
       "score": 0.5,
       "status": "candidate",
@@ -102,7 +102,7 @@
       ],
       "mechanism": "genserver",
       "missing": [],
-      "revision": "sha256:73f4a39f602e5b9f69106ddd44ac1ddeb61ed38766050790985a116a08302cd0",
+      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
       "rule_version": "1.0.0",
       "score": 1.0,
       "status": "candidate",
@@ -123,7 +123,7 @@
       ],
       "mechanism": "genserver",
       "missing": [],
-      "revision": "sha256:73f4a39f602e5b9f69106ddd44ac1ddeb61ed38766050790985a116a08302cd0",
+      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
       "rule_version": "1.0.0",
       "score": 1.0,
       "status": "candidate",
@@ -147,7 +147,7 @@
       ],
       "mechanism": "genserver",
       "missing": [],
-      "revision": "sha256:73f4a39f602e5b9f69106ddd44ac1ddeb61ed38766050790985a116a08302cd0",
+      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
       "rule_version": "1.0.0",
       "score": 1.0,
       "status": "candidate",
@@ -171,7 +171,7 @@
       ],
       "mechanism": "genserver",
       "missing": [],
-      "revision": "sha256:73f4a39f602e5b9f69106ddd44ac1ddeb61ed38766050790985a116a08302cd0",
+      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
       "rule_version": "1.0.0",
       "score": 1.0,
       "status": "candidate",
@@ -198,7 +198,7 @@
       ],
       "mechanism": "delivery",
       "missing": [],
-      "revision": "sha256:73f4a39f602e5b9f69106ddd44ac1ddeb61ed38766050790985a116a08302cd0",
+      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
       "rule_version": "1.0.0",
       "score": 1.0,
       "status": "candidate",
@@ -218,7 +218,7 @@
       ],
       "mechanism": "delivery",
       "missing": [],
-      "revision": "sha256:73f4a39f602e5b9f69106ddd44ac1ddeb61ed38766050790985a116a08302cd0",
+      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
       "rule_version": "1.0.0",
       "score": 1.0,
       "status": "candidate",
@@ -236,7 +236,7 @@
       ],
       "mechanism": "pubsub",
       "missing": [],
-      "revision": "sha256:73f4a39f602e5b9f69106ddd44ac1ddeb61ed38766050790985a116a08302cd0",
+      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
       "rule_version": "1.0.0",
       "score": 1.0,
       "status": "candidate",
@@ -254,7 +254,7 @@
       ],
       "mechanism": "registry",
       "missing": [],
-      "revision": "sha256:73f4a39f602e5b9f69106ddd44ac1ddeb61ed38766050790985a116a08302cd0",
+      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
       "rule_version": "1.0.0",
       "score": 1.0,
       "status": "candidate",
@@ -273,7 +273,7 @@
       ],
       "mechanism": "supervisor",
       "missing": [],
-      "revision": "sha256:73f4a39f602e5b9f69106ddd44ac1ddeb61ed38766050790985a116a08302cd0",
+      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
       "rule_version": "1.0.0",
       "score": 1.0,
       "status": "candidate",
@@ -292,7 +292,7 @@
       "missing": [
         "call:Task.Supervisor.async_nolink/2"
       ],
-      "revision": "sha256:73f4a39f602e5b9f69106ddd44ac1ddeb61ed38766050790985a116a08302cd0",
+      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
       "rule_version": "1.0.0",
       "score": 0.5,
       "status": "candidate",
@@ -312,7 +312,7 @@
       ],
       "mechanism": "genserver",
       "missing": [],
-      "revision": "sha256:73f4a39f602e5b9f69106ddd44ac1ddeb61ed38766050790985a116a08302cd0",
+      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
       "rule_version": "1.0.0",
       "score": 1.0,
       "status": "candidate",
@@ -332,7 +332,7 @@
       ],
       "mechanism": "genserver",
       "missing": [],
-      "revision": "sha256:73f4a39f602e5b9f69106ddd44ac1ddeb61ed38766050790985a116a08302cd0",
+      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
       "rule_version": "1.0.0",
       "score": 1.0,
       "status": "candidate",
@@ -351,7 +351,7 @@
       "missing": [
         "call:Task.yield/2"
       ],
-      "revision": "sha256:73f4a39f602e5b9f69106ddd44ac1ddeb61ed38766050790985a116a08302cd0",
+      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
       "rule_version": "1.0.0",
       "score": 0.5,
       "status": "candidate",
@@ -370,7 +370,7 @@
       "missing": [
         "call:Registry.lookup/2"
       ],
-      "revision": "sha256:73f4a39f602e5b9f69106ddd44ac1ddeb61ed38766050790985a116a08302cd0",
+      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
       "rule_version": "1.0.0",
       "score": 0.5,
       "status": "candidate",
@@ -390,7 +390,7 @@
       "missing": [
         "call:Registry.lookup/2"
       ],
-      "revision": "sha256:73f4a39f602e5b9f69106ddd44ac1ddeb61ed38766050790985a116a08302cd0",
+      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
       "rule_version": "1.0.0",
       "score": 0.5,
       "status": "candidate",
@@ -400,7 +400,7 @@
       ]
     }
   ],
-  "catalog_revision": "sha256:33b98fb536f65d87bfac228b74f003fea4b67bced5cff3716387c76ec2597b9e",
+  "catalog_revision": "sha256:fee3432967995fc0b4a7f5183c1805f97ff9ed5c5cb2c064e294a9b0f0350892",
   "diagnostics": [
     {
       "end": 4,
@@ -11509,34 +11509,34 @@
       "start": 72
     },
     {
-      "end": 23,
+      "end": 24,
       "file_id": "c61a08e380df687bf36a1397",
       "message": "with scope: branch execution and macro effects unresolved",
-      "start": 9
+      "start": 10
     },
     {
-      "end": 14,
+      "end": 15,
       "file_id": "c61a08e380df687bf36a1397",
       "message": "Dynamic remote call target unresolved",
-      "start": 14
+      "start": 15
     },
     {
-      "end": 19,
+      "end": 20,
       "file_id": "c61a08e380df687bf36a1397",
       "message": "Dynamic remote call target unresolved",
-      "start": 19
+      "start": 20
     },
     {
-      "end": 22,
+      "end": 23,
       "file_id": "c61a08e380df687bf36a1397",
       "message": "-> scope: branch execution and macro effects unresolved",
-      "start": 22
+      "start": 23
     },
     {
-      "end": 25,
+      "end": 26,
       "file_id": "c61a08e380df687bf36a1397",
       "message": "-> scope: branch execution and macro effects unresolved",
-      "start": 25
+      "start": 26
     },
     {
       "end": 45,
@@ -34419,7 +34419,7 @@
       "file_id": "c61a08e380df687bf36a1397",
       "id": "3c264117ba90d6db36202f89",
       "provenance": "ast",
-      "sha256": "2be9edbeccde89eaf4c1c7646ef8fc0ab2a0050a3a2261d5353f3308e9697192",
+      "sha256": "da791e655d527aed9143a1712534bcdf6693c247d6b58df5206bad8e5125991a",
       "start": 1,
       "symbol_id": "8741c68b7a6295e90248c967"
     },
@@ -34430,7 +34430,7 @@
       "file_id": "c61a08e380df687bf36a1397",
       "id": "d4673e41098de113e53595e7",
       "provenance": "ast",
-      "sha256": "2be9edbeccde89eaf4c1c7646ef8fc0ab2a0050a3a2261d5353f3308e9697192",
+      "sha256": "da791e655d527aed9143a1712534bcdf6693c247d6b58df5206bad8e5125991a",
       "start": 3,
       "symbol_id": "8741c68b7a6295e90248c967"
     },
@@ -34441,96 +34441,96 @@
       "file_id": "c61a08e380df687bf36a1397",
       "id": "e435bb84338f7323938fba37",
       "provenance": "ast",
-      "sha256": "2be9edbeccde89eaf4c1c7646ef8fc0ab2a0050a3a2261d5353f3308e9697192",
+      "sha256": "da791e655d527aed9143a1712534bcdf6693c247d6b58df5206bad8e5125991a",
       "start": 4,
       "symbol_id": "8741c68b7a6295e90248c967"
     },
     {
-      "end": 6,
+      "end": 7,
       "excerpt": "  def read(token, mechanism, run, limit \\\\ 64) do",
       "feature": "callback:read/4",
       "file_id": "c61a08e380df687bf36a1397",
-      "id": "ae4bd9b50954f3949f543da4",
+      "id": "847f4aab886b6010d38b5a84",
       "provenance": "ast",
-      "sha256": "2be9edbeccde89eaf4c1c7646ef8fc0ab2a0050a3a2261d5353f3308e9697192",
-      "start": 6,
-      "symbol_id": "8741c68b7a6295e90248c967"
-    },
-    {
-      "end": 7,
-      "excerpt": "    secret = System.get_env(\"TAX_OBSERVATION_TOKEN\")",
-      "feature": "call:System.get_env/1",
-      "file_id": "c61a08e380df687bf36a1397",
-      "id": "711040392a4d85ad0fde421b",
-      "provenance": "ast",
-      "sha256": "2be9edbeccde89eaf4c1c7646ef8fc0ab2a0050a3a2261d5353f3308e9697192",
+      "sha256": "da791e655d527aed9143a1712534bcdf6693c247d6b58df5206bad8e5125991a",
       "start": 7,
       "symbol_id": "8741c68b7a6295e90248c967"
     },
     {
-      "end": 10,
-      "excerpt": "         true <- is_binary(mechanism) and not is_nil(Catalog.get(mechanism)),",
-      "feature": "call:Tax.Knowledge.Catalog.get/1",
+      "end": 8,
+      "excerpt": "    secret = Application.get_env(:tax, :local_observation_token)",
+      "feature": "call:Application.get_env/2",
       "file_id": "c61a08e380df687bf36a1397",
-      "id": "eae54d57e4296a02f9e00934",
+      "id": "61d055edbebcb2122c7510aa",
       "provenance": "ast",
-      "sha256": "2be9edbeccde89eaf4c1c7646ef8fc0ab2a0050a3a2261d5353f3308e9697192",
-      "start": 10,
+      "sha256": "da791e655d527aed9143a1712534bcdf6693c247d6b58df5206bad8e5125991a",
+      "start": 8,
       "symbol_id": "8741c68b7a6295e90248c967"
     },
     {
-      "end": 13,
-      "excerpt": "      history = Journal.read(mechanism, run)",
-      "feature": "call:Tax.Runtime.Journal.read/2",
+      "end": 11,
+      "excerpt": "         true <- is_binary(mechanism) and not is_nil(Catalog.get(mechanism)),",
+      "feature": "call:Tax.Knowledge.Catalog.get/1",
       "file_id": "c61a08e380df687bf36a1397",
-      "id": "1d1ab52b109aad7d55668eb8",
+      "id": "f0b904b3f401893e97701eda",
       "provenance": "ast",
-      "sha256": "2be9edbeccde89eaf4c1c7646ef8fc0ab2a0050a3a2261d5353f3308e9697192",
-      "start": 13,
+      "sha256": "da791e655d527aed9143a1712534bcdf6693c247d6b58df5206bad8e5125991a",
+      "start": 11,
       "symbol_id": "8741c68b7a6295e90248c967"
     },
     {
       "end": 14,
-      "excerpt": "      events = Enum.take(history.events, -limit)",
-      "feature": "call:Enum.take/2",
+      "excerpt": "      history = Journal.read(mechanism, run)",
+      "feature": "call:Tax.Runtime.Journal.read/2",
       "file_id": "c61a08e380df687bf36a1397",
-      "id": "5f0959b48885025db7fb566f",
+      "id": "f75059ac059ace45f8ec5b06",
       "provenance": "ast",
-      "sha256": "2be9edbeccde89eaf4c1c7646ef8fc0ab2a0050a3a2261d5353f3308e9697192",
+      "sha256": "da791e655d527aed9143a1712534bcdf6693c247d6b58df5206bad8e5125991a",
       "start": 14,
       "symbol_id": "8741c68b7a6295e90248c967"
     },
     {
-      "end": 20,
+      "end": 15,
+      "excerpt": "      events = Enum.take(history.events, -limit)",
+      "feature": "call:Enum.take/2",
+      "file_id": "c61a08e380df687bf36a1397",
+      "id": "d49f383112ee70bd997d260e",
+      "provenance": "ast",
+      "sha256": "da791e655d527aed9143a1712534bcdf6693c247d6b58df5206bad8e5125991a",
+      "start": 15,
+      "symbol_id": "8741c68b7a6295e90248c967"
+    },
+    {
+      "end": 21,
       "excerpt": "       Map.merge(history, %{\n         events: events,\n         omitted_by_read_limit: length(history.events) - length(events)\n       })}",
       "feature": "call:Map.merge/2",
       "file_id": "c61a08e380df687bf36a1397",
-      "id": "f3c1d865f83706548ab262ae",
+      "id": "9b36a84a9b166037259e2f21",
       "provenance": "ast",
-      "sha256": "2be9edbeccde89eaf4c1c7646ef8fc0ab2a0050a3a2261d5353f3308e9697192",
-      "start": 17,
+      "sha256": "da791e655d527aed9143a1712534bcdf6693c247d6b58df5206bad8e5125991a",
+      "start": 18,
       "symbol_id": "8741c68b7a6295e90248c967"
     },
     {
-      "end": 30,
+      "end": 31,
       "excerpt": "      :crypto.hash_equals(:crypto.hash(:sha256, secret), :crypto.hash(:sha256, token))",
       "feature": "call:crypto.hash/2",
       "file_id": "c61a08e380df687bf36a1397",
-      "id": "47b477b458769a91320cda37",
+      "id": "4ea2021bc7934052dad283e0",
       "provenance": "ast",
-      "sha256": "2be9edbeccde89eaf4c1c7646ef8fc0ab2a0050a3a2261d5353f3308e9697192",
-      "start": 30,
+      "sha256": "da791e655d527aed9143a1712534bcdf6693c247d6b58df5206bad8e5125991a",
+      "start": 31,
       "symbol_id": "8741c68b7a6295e90248c967"
     },
     {
-      "end": 30,
+      "end": 31,
       "excerpt": "      :crypto.hash_equals(:crypto.hash(:sha256, secret), :crypto.hash(:sha256, token))",
       "feature": "call:crypto.hash_equals/2",
       "file_id": "c61a08e380df687bf36a1397",
-      "id": "26d8d09e1db6fd3dd3c6ceaf",
+      "id": "6279ee0011a222f154d1a5be",
       "provenance": "ast",
-      "sha256": "2be9edbeccde89eaf4c1c7646ef8fc0ab2a0050a3a2261d5353f3308e9697192",
-      "start": 30,
+      "sha256": "da791e655d527aed9143a1712534bcdf6693c247d6b58df5206bad8e5125991a",
+      "start": 31,
       "symbol_id": "8741c68b7a6295e90248c967"
     },
     {
@@ -38261,9 +38261,9 @@
     },
     {
       "id": "c61a08e380df687bf36a1397",
-      "lines": 34,
+      "lines": 35,
       "path": "lib/tax/runtime/local_observation.ex",
-      "sha256": "2be9edbeccde89eaf4c1c7646ef8fc0ab2a0050a3a2261d5353f3308e9697192"
+      "sha256": "da791e655d527aed9143a1712534bcdf6693c247d6b58df5206bad8e5125991a"
     },
     {
       "id": "b68ce24036d97ed1c3e0b599",
@@ -38328,7 +38328,7 @@
   ],
   "parser": "ast-v1",
   "project": "tax",
-  "revision": "sha256:73f4a39f602e5b9f69106ddd44ac1ddeb61ed38766050790985a116a08302cd0",
+  "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
   "schema_version": "1.0.0",
   "symbols": [
     {
@@ -42570,7 +42570,7 @@
       "start": 67
     },
     {
-      "end": 34,
+      "end": 35,
       "file_id": "c61a08e380df687bf36a1397",
       "id": "8741c68b7a6295e90248c967",
       "kind": "module",
@@ -42578,22 +42578,22 @@
       "start": 1
     },
     {
-      "end": 6,
+      "end": 7,
       "file_id": "c61a08e380df687bf36a1397",
       "id": "a235b4fc2427309e80a53e91",
       "kind": "function",
       "name": "Tax.Runtime.LocalObservation.read/4",
       "parent_id": "8741c68b7a6295e90248c967",
-      "start": 6
+      "start": 7
     },
     {
-      "end": 28,
+      "end": 29,
       "file_id": "c61a08e380df687bf36a1397",
       "id": "7920d4404eac43b6b5ada543",
       "kind": "function",
       "name": "Tax.Runtime.LocalObservation.authorized?/2",
       "parent_id": "8741c68b7a6295e90248c967",
-      "start": 28
+      "start": 29
     },
     {
       "end": 136,
