@@ -1,6 +1,6 @@
 defmodule Tax.AtlasTest do
   use ExUnit.Case, async: false
-  alias Tax.Atlas.{Capture, Descriptor, Evidence, Sampler, Self, SourceLinks}
+  alias Tax.Atlas.{Capture, Descriptor, Evidence, Sampler, Self, SourceLinks, Transport}
   alias Tax.Lab.{Storage, StoreLogic}
   alias Tax.Runtime.Observe
 
@@ -226,5 +226,51 @@ defmodule Tax.AtlasTest do
     assert totals["lab"].mapped_processes == 1
     assert totals["lab"].memory_bytes == 1024
     assert totals["lab"].memory_sampled_count == 1
+  end
+
+  test "sample delivery requires another credit after each notification" do
+    first = make_ref()
+    assert :ok = Sampler.arm(first)
+    assert_receive {:atlas_sample, ^first}, 5_000
+    refute_receive {:atlas_sample, _}, 1_200
+    second = make_ref()
+    assert :ok = Sampler.arm(second)
+    assert_receive {:atlas_sample, ^second}, 5_000
+  end
+
+  test "oversize delivery explicitly withdraws evidence instead of truncating it" do
+    frame = %{
+      mode: "live",
+      frame_id: "sample",
+      context: %{run_id: "run"},
+      instances: %{"owner" => String.duplicate("x", 1024 * 1024)}
+    }
+
+    unavailable = Transport.frame(frame)
+    assert unavailable.context == frame.context
+    assert unavailable.instances == %{}
+    assert unavailable.provenance == "declared"
+    assert unavailable.quality.status =~ "transport budget"
+    assert Transport.export(%{data: String.duplicate("x", 5 * 1024 * 1024)}).ok == false
+  end
+
+  test "retained metric history excludes later positions and separates incarnations" do
+    point = fn inc, time, value ->
+      %{incarnation_id: inc, sample_at_ms: time, metrics: %{memory: value}}
+    end
+
+    capture = %{
+      independent_samples: [
+        %{position: 3, instances: %{"lab.store" => point.("new", 300, 2048)}},
+        %{position: 1, instances: %{"lab.store" => point.("old", 100, 1024)}}
+      ]
+    }
+
+    assert [old] = Capture.metric_history(capture, 1)
+    assert old.incarnation_id == "old"
+    assert old.unit == "bytes"
+    assert [%{position: 1, value: 1024}] = old.samples
+    assert length(Capture.metric_history(capture, 3)) == 2
+    assert Capture.metric_history(capture, 0) == []
   end
 end

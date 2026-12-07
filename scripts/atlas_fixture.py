@@ -45,3 +45,60 @@ def frames():
                            edge_id=edge, provenance='illustrative'))
         result.append(snapshot(pos))
     return result
+
+
+def sequences():
+    """Independent authored prefixes, not simulations or law evidence."""
+    original = frames()
+
+    def sequence(id, title, steps):
+        frame = deepcopy(original[0])
+        epoch = 'fixture-' + id + '-epoch'
+        run = 'fixture-' + id + '-run'
+        frame['context'] = {'run_id': run, 'journal_epoch': epoch}
+        frame['capture'].update(run_id=run, epoch=epoch, head=len(steps))
+        frame['frame_id'] = id + ':0'
+        for instance in frame['instances'].values():
+            if instance['state'] is not None:
+                instance['state']['run_id'] = run
+        result = [deepcopy(frame)]
+        for pos, (role, kind, state, fields, parents) in enumerate(steps, 1):
+            instance = frame['instances'][role]
+            if instance['state'] is None:
+                instance['state'] = {'run_id': run}
+            instance['state'].update(deepcopy(state))
+            frame['events'].append(dict(event_id=f'{epoch}:{pos}', capture_pos=pos,
+                                        role=role, kind=kind, fields={'illustrative': True, **fields},
+                                        causal_parents=[f'{epoch}:{p}' for p in parents],
+                                        provenance='illustrative'))
+            frame.update(frame_id=f'{id}:{pos}', frame_seq=pos, cursor={'pos': pos})
+            result.append(deepcopy(frame))
+        return dict(id=id, title=title, frames=result)
+
+    a = {'scope': 'job', 'operation_key': 'job', 'epoch': 1, 'attempt_id': 'fixture-a',
+         'owner_incarnation': 'fixture-lab.worker-a', 'payload': 'X', 'effect': None}
+    b = {**a, 'epoch': 2, 'attempt_id': 'fixture-b', 'owner_incarnation': 'fixture-lab.worker-b'}
+    effect = {**b, 'result': 'applied:X'}
+    return [
+        sequence('stale-authority', 'Illustrative stale authority', [
+            ('lab.store', 'authority_activated', {'record_version': 1, 'records': {'job': a}}, {}, []),
+            ('lab.store', 'authority_activated', {'record_version': 2, 'records': {'job': b}}, {}, [1]),
+            ('lab.store', 'write_rejected', {}, {'request': a, 'reason': 'stale_authority'}, [2]),
+            ('lab.store', 'effect_committed', {'record_version': 3, 'commit_count': 1,
+                                               'records': {'job': {**b, 'effect': effect}}}, {'request': b}, [2]),
+        ]),
+        sequence('capacity', 'Illustrative bounded capacity', [
+            ('lab.pool', 'capacity_changed', {'capacity': 1}, {'value': 1}, []),
+            ('lab.pool', 'permit_acquired', {'held_count': 1, 'attempts': [a]}, {}, [1]),
+            ('lab.controller', 'job_queued', {'queue_count': 1}, {'reason': 'capacity'}, [2]),
+            ('lab.pool', 'permit_released', {'held_count': 0, 'attempts': []}, {}, [2]),
+            ('lab.pool', 'permit_acquired', {'held_count': 1, 'attempts': [b]}, {}, [3, 4]),
+        ]),
+        sequence('persistence-uncertain', 'Illustrative replacement uncertainty', [
+            ('lab.store', 'authority_activated', {'profile': 'volatile', 'record_version': 1,
+                                                  'records': {'job': a}}, {}, []),
+            ('lab.controller', 'store_restart_expected', {'status': 'replacing'}, {}, [1]),
+            ('lab.controller', 'store_replacement_blocked', {'status': 'blocked'},
+             {'reason': 'No supported recovery evidence'}, [2]),
+        ]),
+    ]

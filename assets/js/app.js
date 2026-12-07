@@ -7,19 +7,76 @@ import "../css/app.css";
 const Hooks = {
   TaxAtlas: {
     mounted() {
-      this.atlas = mountAtlas(this.el, (payload, callback) => this.pushEvent("atlas", payload, callback));
-      this.handleEvent("atlas:state", payload => this.atlas.update(payload));
+      this.atlas = mountAtlas(this.el, (payload, callback) => this.pushEvent("atlas", payload, callback), false,
+        (url, replace) => {
+          // Use the normal LiveView patch entry point: the server owns route
+          // and mode validation, including history traversal and replay pins.
+          const anchor = document.createElement("a");
+          anchor.href = url;
+          anchor.dataset.phxLink = "patch";
+          anchor.dataset.phxLinkState = replace ? "replace" : "push";
+          anchor.hidden = true;
+          this.el.appendChild(anchor);
+          anchor.click();
+          anchor.remove();
+        });
+      this.atlas.setConnected(false);
       this.atlas.update(JSON.parse(this.el.dataset.state));
+      this.atlasConnected = true;
+      this.atlasGeneration = 0;
+      this.handleEvent("atlas:state", payload => {
+        if (!this.atlasConnected || this.atlasRefreshing) return;
+        this.atlas.update(payload);
+        this.atlasWatch();
+      });
+      this.atlasRefresh();
     },
-    disconnected() { this.atlas?.setConnected(false); },
-    reconnected() {
-      this.atlas?.setConnected(false);
+    atlasWatch() {
+      if (!this.atlasConnected || this.atlasRefreshing) return;
+      clearTimeout(this.atlasTimer);
+      const generation = ++this.atlasGeneration;
+      this.pushEvent("atlas", {action: "watch"}, result => {
+        if (generation !== this.atlasGeneration) return;
+        if (!result?.ok) {
+          clearTimeout(this.atlasTimer);
+          this.atlasTimer = setTimeout(() => this.atlasRefresh(), 1000);
+        }
+      });
+      // The sampler may restart while it holds a credit. Reconcile by a
+      // read-only refresh, not by resending a command or queuing more frames.
+      this.atlasTimer = setTimeout(() => this.atlasRefresh(), 6000);
+    },
+    atlasRefresh() {
+      if (!this.atlasConnected || this.atlasRefreshing) return;
+      clearTimeout(this.atlasTimer);
+      const generation = ++this.atlasGeneration;
+      this.atlasRefreshing = true;
+      this.atlas.setConnected(false);
       this.pushEvent("atlas", {action: "refresh"}, payload => {
-        this.atlas?.update(payload);
-        this.atlas?.setConnected(true);
+        if (!this.atlasConnected || generation !== this.atlasGeneration) return;
+        this.atlasRefreshing = false;
+        this.atlas.update(payload, {refresh: true});
+        this.atlas.setConnected(true);
+        this.atlasWatch();
       });
     },
-    destroyed() { this.atlas?.destroy(); }
+    disconnected() {
+      this.atlasConnected = false;
+      this.atlasRefreshing = false;
+      this.atlasGeneration++;
+      clearTimeout(this.atlasTimer);
+      this.atlas?.setConnected(false);
+    },
+    reconnected() {
+      this.atlasConnected = true;
+      this.atlasRefresh();
+    },
+    destroyed() {
+      this.atlasConnected = false;
+      this.atlasGeneration++;
+      clearTimeout(this.atlasTimer);
+      this.atlas?.destroy();
+    }
   },
   TaxWorkbench: {
     mounted() {

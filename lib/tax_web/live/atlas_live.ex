@@ -1,7 +1,7 @@
 defmodule TaxWeb.AtlasLive do
   @moduledoc "Read-only atlas navigation and explicitly scoped laboratory commands."
   use Phoenix.LiveView, layout: false
-  alias Tax.Atlas.{Capture, Descriptor, Evidence, Sampler, Self}
+  alias Tax.Atlas.{Capture, Descriptor, Evidence, Sampler, Self, Transport}
   alias Tax.Knowledge.Catalog
   alias Tax.Lab.Controller
   alias Tax.Runtime.Observe
@@ -12,7 +12,6 @@ defmodule TaxWeb.AtlasLive do
   @impl true
   def mount(_params, _session, socket) do
     if connected?(socket) do
-      Sampler.subscribe()
       Registry.register(Tax.Registry, {:atlas_session, Observe.run_id()}, nil)
     end
 
@@ -20,7 +19,9 @@ defmodule TaxWeb.AtlasLive do
      assign(socket,
        context: %{mode: "live", route: "app", lens: "architecture"},
        latest: latest(),
-       initial_payload: nil
+       initial_payload: nil,
+       delivery_credit: nil,
+       view_seq: 0
      )}
   end
 
@@ -40,8 +41,19 @@ defmodule TaxWeb.AtlasLive do
       focus: bounded(params["focus"], 512)
     }
 
-    socket = assign(socket, context: ctx, latest: latest())
-    socket = assign(socket, initial_payload: Jason.encode!(payload(socket.assigns, true)))
+    socket =
+      assign(socket,
+        context: ctx,
+        latest: latest(),
+        delivery_credit: nil,
+        view_seq: socket.assigns.view_seq + 1
+      )
+
+    socket =
+      if is_nil(socket.assigns.initial_payload),
+        do: assign(socket, initial_payload: Jason.encode!(payload(socket.assigns, true))),
+        else: socket
+
     {:noreply, publish(socket)}
   end
 
@@ -95,25 +107,26 @@ defmodule TaxWeb.AtlasLive do
   end
 
   @impl true
-  def handle_info({:atlas_sample, _, _}, socket) do
-    # Coalesce notifications already waiting in this mailbox; refresh from the shared head.
-    drain()
-    {:noreply, socket |> assign(latest: latest()) |> publish()}
+  def handle_info({:atlas_sample, ticket}, %{assigns: %{delivery_credit: ticket}} = socket)
+      when is_reference(ticket) do
+    {:noreply, socket |> assign(latest: latest(), delivery_credit: nil) |> publish()}
   end
 
   def handle_info(_, socket), do: {:noreply, socket}
 
-  defp drain do
-    receive do
-      {:atlas_sample, _, _} -> drain()
-    after
-      0 -> :ok
+  @impl true
+  def handle_event("atlas", %{"action" => "watch"}, socket) do
+    ticket = make_ref()
+
+    if connected?(socket) and Self.safe(fn -> Sampler.arm(ticket) end) == :ok do
+      {:reply, %{ok: true}, assign(socket, delivery_credit: ticket)}
+    else
+      {:reply, %{ok: false}, socket}
     end
   end
 
-  @impl true
   def handle_event("atlas", %{"action" => "refresh"}, socket) do
-    socket = assign(socket, latest: latest())
+    socket = assign(socket, latest: latest(), delivery_credit: nil)
     {:reply, payload(socket.assigns, true), socket}
   end
 
@@ -152,18 +165,16 @@ defmodule TaxWeb.AtlasLive do
     if connected?(socket) and socket.assigns.context.mode in ["live", "replay"] and
          active_run == run and is_map(capture) and capture.run_id == run and
          capture.epoch == epoch and is_binary(run) do
-      {:reply,
-       %{
-         ok: true,
-         capture: %{
-           schema_version: "1.0.0",
-           descriptor_revision: Descriptor.revision(),
-           catalog_revision: Catalog.revision(),
-           vm_id: Observe.vm_id(),
-           consistent_cut: false,
-           capture: capture
-         }
-       }, socket}
+      export = %{
+        schema_version: "1.0.0",
+        descriptor_revision: Descriptor.revision(),
+        catalog_revision: Catalog.revision(),
+        vm_id: Observe.vm_id(),
+        consistent_cut: false,
+        capture: capture
+      }
+
+      {:reply, Transport.export(export), socket}
     else
       {:reply, %{ok: false, message: "Capture unavailable or context changed"}, socket}
     end
@@ -233,7 +244,13 @@ defmodule TaxWeb.AtlasLive do
           }
       end
 
-    data = %{context: ctx, frame: frame, source: a.latest.source}
+    data = %{
+      context: ctx,
+      frame: Transport.frame(frame),
+      source: a.latest.source,
+      view_seq: a.view_seq
+    }
+
     if descriptor?, do: Map.put(data, :descriptor, Descriptor.document()), else: data
   end
 
@@ -246,6 +263,9 @@ defmodule TaxWeb.AtlasLive do
       {:ok, historical} ->
         instances =
           Map.new(historical.states, fn {id, sample} ->
+            independent = historical.independent_samples[id]
+            matched = independent && independent.incarnation_id == sample.incarnation_id
+
             {id,
              %{
                physical_id: id,
@@ -260,7 +280,8 @@ defmodule TaxWeb.AtlasLive do
                state: sample.state,
                event_refs: Enum.filter([Map.get(sample, :event_id)], &is_binary/1),
                quality: %{status: if(is_map(sample.state), do: "historical", else: "unavailable")},
-               metrics: %{}
+               sample_at_ms: if(matched, do: independent.sample_at_ms),
+               metrics: if(matched, do: independent.metrics, else: %{})
              }}
           end)
 
@@ -270,6 +291,8 @@ defmodule TaxWeb.AtlasLive do
 
         %{
           schema_version: "1.0.0",
+          frame_id: "#{ctx.epoch}:replay:#{ctx.pos}",
+          frame_seq: live && live.frame_seq,
           mode: "replay",
           provenance: "observed",
           consistent_cut: false,
@@ -279,10 +302,12 @@ defmodule TaxWeb.AtlasLive do
             catalog_revision: Catalog.revision(),
             descriptor_revision: Descriptor.revision(),
             run_id: ctx.run,
-            journal_epoch: ctx.epoch
+            journal_epoch: ctx.epoch,
+            stream_id: live && live.context.stream_id
           },
           instances: instances,
-          metrics: [],
+          metrics: Capture.metric_history(capture, ctx.pos),
+          prior_owner_reports: prior_reports(capture, ctx),
           events: page.events,
           event_page: Map.delete(page, :events),
           laws: evidence.laws,
@@ -302,7 +327,12 @@ defmodule TaxWeb.AtlasLive do
             first_loss_after_pos: quality.first_loss_after_pos,
             losses: quality.losses
           },
-          cursor: %{pos: ctx.pos},
+          cursor: %{
+            pos: ctx.pos,
+            head_pos: historical.head,
+            event_id: if(ctx.pos > 0, do: List.last(historical.events).event_id),
+            follow: false
+          },
           quality: %{
             status:
               "Retained prefix; independent point samples only where captured at this position"
@@ -319,6 +349,13 @@ defmodule TaxWeb.AtlasLive do
           events: [],
           quality: %{status: "Historical position unavailable; return to live explicitly"}
         }
+    end
+  end
+
+  defp prior_reports(capture, ctx) do
+    case Capture.frame_at(capture, ctx.run, ctx.epoch, ctx.pos - 1) do
+      {:ok, prefix} -> prefix.states
+      _ -> %{}
     end
   end
 end

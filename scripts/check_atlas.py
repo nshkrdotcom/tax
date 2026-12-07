@@ -65,6 +65,15 @@ for i, frame in enumerate(d['fixture_frames']):
     assert frame['cursor']['pos'] == i and len(frame['events']) == i
     assert frame['instances']['lab.store']['state']['commit_count'] == (1 if i >= 7 else 0)
     assert all(e['capture_pos'] <= i for e in frame['events'])
+for seq in d['fixture_sequences']:
+    for i, frame in enumerate(seq['frames']):
+        assert frame['mode'] == 'fixture' and frame['provenance'] == 'illustrative'
+        assert frame['cursor']['pos'] == i and len(frame['events']) == i
+        assert not frame['metrics'] and not frame['laws']
+        accepted = set()
+        for event in frame['events']:
+            assert set(event['causal_parents']) <= accepted
+            accepted.add(event['event_id'])
 revision=d.pop('descriptor_revision');assert revision=='sha256:'+hashlib.sha256(json.dumps(d,sort_keys=True,ensure_ascii=False).encode()).hexdigest();d['descriptor_revision']=revision
 print(f'Atlas graph integrity: {len(nodes)} nodes, {len(edges)} edges, {len(sources)} exact excerpts, {len(d["coverage"])} mappings')
 with sync_playwright() as p:
@@ -105,6 +114,13 @@ with sync_playwright() as p:
     expect(page.get_by_role('button', name='effect_committed', exact=True)).to_have_count(0)
     page.locator('a[data-nav="lab.controller"]').first.click()
     expect(page.locator('#atlas-command-form [type=submit]')).to_be_disabled()
+    page.locator('a[data-nav="lab"]').first.click()
+    page.get_by_role('button', name='Illustrative stale authority').click()
+    page.get_by_role('button', name='Last', exact=True).click()
+    expect(page.get_by_role('button', name='write_rejected', exact=True)).to_be_visible()
+    page.locator('#atlas-lane-filter').select_option('lab.store')
+    page.locator('#atlas-event-sort').select_option('newest')
+    expect(page.locator('#atlas-timeline tbody tr').first).to_contain_text('effect_committed')
     page.locator('a[data-nav="templates"]').first.click();expect(page.locator('h1')).to_have_text('Mechanism library');expect(page.locator('.atlas-tiles article')).to_have_count(14)
     page.locator('a[data-nav="app"]').first.click();expect(page.locator('h1')).to_have_text('Tax application')
     for width in (1440,1024,390):

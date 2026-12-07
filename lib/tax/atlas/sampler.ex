@@ -5,24 +5,41 @@ defmodule Tax.Atlas.Sampler do
   alias Tax.Knowledge.Catalog
   alias Tax.Lab.Controller
   alias Tax.Runtime.{Journal, Observe}
-  @topic "tax:atlas"
+  @max_waiters 128
   @interval 1_000
 
   def start_link(_), do: GenServer.start_link(__MODULE__, nil, name: __MODULE__)
   def latest, do: GenServer.call(__MODULE__, :latest, 4_000)
-  def subscribe, do: Phoenix.PubSub.subscribe(Tax.PubSub, @topic)
+  @doc "Grant one delivery credit from a connected atlas view."
+  def arm(ticket) when is_reference(ticket), do: GenServer.call(__MODULE__, {:arm, ticket}, 250)
   @impl true
   def init(_) do
     stream = Observe.run_id()
 
-    {:ok, %{stream: stream, seq: 0, frame: nil, history: %{}, source: SourceLinks.metadata()},
-     {:continue, :sample}}
+    {:ok,
+     %{
+       stream: stream,
+       seq: 0,
+       frame: nil,
+       history: %{},
+       source: SourceLinks.metadata(),
+       waiters: %{}
+     }, {:continue, :sample}}
   end
 
   @impl true
   def handle_continue(:sample, s), do: {:noreply, collect(s)}
   @impl true
   def handle_call(:latest, _, s), do: {:reply, %{frame: s.frame, source: s.source}, s}
+
+  def handle_call({:arm, ticket}, {pid, _}, s) do
+    if Map.has_key?(s.waiters, pid) or map_size(s.waiters) < @max_waiters do
+      {:reply, :ok, %{s | waiters: Map.put(s.waiters, pid, ticket)}}
+    else
+      {:reply, {:error, :delivery_busy}, s}
+    end
+  end
+
   @impl true
   def handle_info(:sample, s), do: {:noreply, collect(s)}
   def handle_info(_, s), do: {:noreply, s}
@@ -52,6 +69,12 @@ defmodule Tax.Atlas.Sampler do
       provenance: "observed",
       consistent_cut: false,
       assembled_at_ms: now,
+      cursor: %{
+        pos: capture && capture.head,
+        head_pos: capture && capture.head,
+        event_id: capture && List.last(capture.records) && List.last(capture.records).event_id,
+        follow: true
+      },
       context: %{
         project_id: "tax",
         descriptor_revision: Descriptor.revision(),
@@ -91,9 +114,11 @@ defmodule Tax.Atlas.Sampler do
       }
     }
 
-    Phoenix.PubSub.broadcast(Tax.PubSub, @topic, {:atlas_sample, s.stream, seq})
+    # A slow or suspended browser gets no second unsolicited frame until it
+    # explicitly grants another credit. No per-client sample queue is retained.
+    Enum.each(s.waiters, fn {pid, ticket} -> send(pid, {:atlas_sample, ticket}) end)
     Process.send_after(self(), :sample, @interval)
-    %{s | seq: seq, frame: frame, history: history}
+    %{s | seq: seq, frame: frame, history: history, waiters: %{}}
   end
 
   defp capture_summary(nil), do: nil
@@ -162,7 +187,10 @@ defmodule Tax.Atlas.Sampler do
       unavailable_roles:
         Enum.count(instances, fn {_, i} -> i.runtime_status == "unknown" and is_nil(i.state) end),
       memory_bytes:
-        if(owners != [], do: Enum.sum(Enum.map(owners, &Map.get(&1.metrics, :memory, 0)))),
+        case Enum.flat_map(owners, fn owner -> Map.values(Map.take(owner.metrics, [:memory])) end) do
+          [] -> nil
+          values -> Enum.sum(values)
+        end,
       memory_sampled_count: Enum.count(owners, &Map.has_key?(&1.metrics, :memory))
     }
   end
@@ -219,9 +247,14 @@ defmodule Tax.Atlas.Sampler do
         physical_instance_id: id,
         incarnation_id: inc,
         metric_id: metric,
-        unit: if(metric == :memory, do: "bytes", else: to_string(metric)),
+        unit: metric_unit(metric),
+        kind: if(metric == :reductions, do: "counter", else: "gauge"),
         samples: values
       }
     end)
   end
+
+  def metric_unit(:memory), do: "bytes"
+  def metric_unit(:message_queue_len), do: "messages"
+  def metric_unit(:reductions), do: "reductions"
 end

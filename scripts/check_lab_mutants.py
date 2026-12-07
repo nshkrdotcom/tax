@@ -22,6 +22,8 @@ MUTANTS = [
      'channel == Process.whereis(Channel)', 'wrong reply result and old message identity'),
     ('capacity', 'lib/tax/lab/pool.ex', 'map_size(s.held) >= s.capacity ->',
      'map_size(s.held) > s.capacity ->', 'Pool rejects the next permit'),
+    ('release-owner', 'lib/tax/lab/pool.ex', '%{pid: ^pid, ref: ref} ->',
+     '%{pid: _owner_pid, ref: ref} ->', 'Pool rejects release by another incarnation'),
     ('storage-ack', 'lib/tax/lab/store.ex',
      'defp persist(%{file: file}, data), do: Storage.write(file, data)',
      'defp persist(%{file: file}, data) do\n    Storage.write(file, data)\n    :ok\n  end',

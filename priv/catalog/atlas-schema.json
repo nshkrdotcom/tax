@@ -20,6 +20,7 @@
     "widgets",
     "event_kinds",
     "fixture_frames",
+    "fixture_sequences",
     "discovery_candidates",
     "guards"
   ],
@@ -165,6 +166,18 @@
       "type": "array",
       "items": {
         "type": "object"
+      }
+    },
+    "fixture_sequences": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "frames"],
+        "properties": {
+          "id": {"type": "string"},
+          "title": {"type": "string"},
+          "frames": {"type": "array", "items": {"type": "object"}}
+        }
       }
     },
     "discovery_candidates": {

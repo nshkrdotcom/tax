@@ -3,7 +3,9 @@
 This tree continues the stabilized `2034e4d` handoff. It is a development
 candidate, not a release-certified build. The separate `00020_handoff.md`
 records the earlier delivery. The separate `00050_handoff.md` records the
-latest host verification and remaining implementation work.
+latest successful BEAM host verification and remaining implementation work.
+The separate `00060_handoff.md` records the subsequent partial implementation
+and the actual verification limitations for that delivery.
 
 ## Normal entry points
 
@@ -70,3 +72,28 @@ artifacts, and updated the remaining-work ledger. Inspect `MANIFEST.json` for
 artifact revisions. Run the chapter 12 suite and the isolated, test-only
 negative controls (`python3 scripts/check_lab_mutants.py`) on a compatible host.
 The mutation harness applies changes in private copies of the checkout.
+
+## 00060 continuation (host-limited)
+
+The new delivery is not a completed chapter 12 acceptance. The sampler offers
+at most one pending notification per armed view, with a 128-view credit cap.
+The browser requests a fresh sample on a read-only watchdog and does not resend
+commands. Frame and export JSON are checked against 1 MiB and 5 MiB budgets
+respectively; these are application payload limits, not measured WebSocket
+wire or mailbox limits. Oversize samples are unavailable, never silently
+truncated. Capture acknowledges uncertainty and retains bounded loss summaries.
+Retained metric series use independent samples at or before the selected
+position, separated by incarnation, and do not manufacture intermediate values.
+
+The renderer adds server-patched navigation, retained playback, camera history,
+selected-row workflows, time/position axes and lens/spotlight controls. Offline
+walkthroughs add stale authority, capacity and replacement uncertainty; they
+are authored illustrations with no law verdicts or runtime metrics. All live
+behavior, including actual LiveView patch ordering and slow-client recovery,
+requires the compatible host checks in the separate handoff.
+
+The catalog, AST index, reducer frames and legacy preview remain byte-identical
+to the 00050 host outputs because Mix was unavailable. The manifest explicitly
+marks the legacy revision as not matching the new implementation. Only the
+Python-derived atlas descriptor, its preview and source inventory are refreshed.
+The complete two-pass regeneration and strict BEAM checks remain mandatory.

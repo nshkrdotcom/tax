@@ -65,9 +65,20 @@ defmodule Tax.Atlas.Capture do
       observed_at_ms: System.system_time(:millisecond)
     }
 
-    GenServer.call(__MODULE__, {:append, Map.merge(event, correlation(fields, post_state))}, 250)
-  catch
-    :exit, _ -> nil
+    try do
+      GenServer.call(
+        __MODULE__,
+        {:append, Map.merge(event, correlation(fields, post_state))},
+        250
+      )
+    catch
+      :exit, _ ->
+        # The call may have reached the collector despite its missing reply.
+        # A later diagnostic from this same producer can establish a missing
+        # acknowledgement, not a failed domain operation.
+        GenServer.cast(__MODULE__, {:producer_uncertain, run, role, incarnation, seq})
+        nil
+    end
   end
 
   # A correlation is a recorded message/attempt identity, not inferred order.
@@ -173,6 +184,19 @@ defmodule Tax.Atlas.Capture do
 
   def handle_call({:append, _}, _, s),
     do: {:reply, nil, %{s | foreign_rejected: s.foreign_rejected + 1}}
+
+  @impl true
+  def handle_cast({:producer_uncertain, run, role, inc, seq}, %{run_id: run} = s)
+      when is_binary(run) and role in @roles and is_binary(inc) and is_integer(seq) and seq > 0 do
+    if Map.get(s.sequences, {role, inc}, 0) >= seq do
+      {:noreply, s}
+    else
+      event = %{role: role, incarnation_id: inc, local_seq: seq}
+      {:noreply, note_loss(s, event, "producer_ack_unknown")}
+    end
+  end
+
+  def handle_cast(_, s), do: {:noreply, s}
 
   defp public_capture(s),
     do: s |> Map.put(:records, Enum.reverse(s.records)) |> Map.delete(:sequences)
@@ -307,6 +331,8 @@ defmodule Tax.Atlas.Capture do
       } and
       valid_context?(context, run) and valid_sources?(role, kind, refs) and
       valid_payload?(fields, post, parents) and valid_edge?(edge, kind, role) and
+      (not is_map(post) or not Map.has_key?(post, :run_id) or post.run_id == run) and
+      valid_correlation?(correlation(fields, post)) and
       Map.take(event, [
         :command_id,
         :job_id,
@@ -345,6 +371,13 @@ defmodule Tax.Atlas.Capture do
     is_map(fields) and (is_map(post) or is_nil(post)) and is_list(parents) and
       length(parents) <= 8 and Enum.all?(parents, &(is_binary(&1) and byte_size(&1) <= 128)) and
       match?({:ok, _}, Jason.encode(fields)) and match?({:ok, _}, Jason.encode(post))
+  end
+
+  defp valid_correlation?(fields) do
+    Enum.all?(fields, fn
+      {:epoch, value} -> is_integer(value) and value in 0..9_007_199_254_740_991
+      {_, value} -> is_binary(value) and byte_size(value) in 1..128 and String.valid?(value)
+    end)
   end
 
   defp valid_edge?(nil, _, _), do: true
@@ -481,6 +514,42 @@ defmodule Tax.Atlas.Capture do
   end
 
   def frame_at(_, _, _, _), do: {:error, :history_unavailable}
+
+  @doc "Independent metric points retained at or before the selected prefix."
+  def metric_history(capture, pos) do
+    capture
+    |> Map.get(:independent_samples, [])
+    |> Enum.filter(&(&1.position <= pos))
+    |> Enum.sort_by(& &1.position)
+    |> Enum.reduce(%{}, fn entry, acc ->
+      Enum.reduce(entry.instances, acc, fn {role, sample}, rows ->
+        Enum.reduce(Map.get(sample, :metrics, %{}), rows, fn {metric, value}, series ->
+          key = {role, sample.incarnation_id, metric}
+
+          point = %{
+            timestamp_ms: sample.sample_at_ms,
+            value: value,
+            quality: "retained_independent_sample",
+            sample_id: "sample:#{role}:#{sample.incarnation_id}:#{sample.sample_at_ms}",
+            position: entry.position
+          }
+
+          Map.update(series, key, [point], &(&1 ++ [point]))
+        end)
+      end)
+    end)
+    |> Enum.map(fn {{role, inc, metric}, samples} ->
+      %{
+        physical_instance_id: role,
+        incarnation_id: inc,
+        metric_id: metric,
+        unit: Tax.Atlas.Sampler.metric_unit(metric),
+        kind: if(metric == :reductions, do: "counter", else: "gauge"),
+        samples: Enum.sort_by(samples, & &1.timestamp_ms)
+      }
+    end)
+    |> Enum.sort_by(&{&1.physical_instance_id, &1.incarnation_id, &1.metric_id})
+  end
 
   defp samples_at(capture, pos) do
     case Enum.find(Map.get(capture, :independent_samples, []), &(&1.position == pos)) do

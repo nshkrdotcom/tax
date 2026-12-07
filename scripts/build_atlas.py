@@ -3,7 +3,7 @@
 import hashlib
 import json
 import re
-from atlas_fixture import frames
+from atlas_fixture import frames, sequences
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -46,7 +46,7 @@ for id, title, summary in [
 role('web.endpoint', 'Endpoint', 'Local Phoenix listener and endpoint supervisor.', 'web', 'lib/tax_web/endpoint.ex')
 role('web.session', 'Connected sessions and runs', 'Bounded registered atlas and workbench sessions, disposable tasks.', 'web', 'lib/tax_web/live/atlas_live.ex', runtime='aggregate')
 node('web.workbench', 'Workbench', 'Original per-card model and disposable experiments.', 'web', 'library', files=['lib/tax_web/live/workbench_live.ex'], templates=['liveview'])
-node('web.renderer', 'Renderer / routing', 'Atlas and legacy presentation; code-only.', 'web', 'library', files=['lib/tax_web/router.ex', 'lib/tax_web/components/layouts.ex', 'assets/js/atlas/entry.mjs', 'assets/js/app.js', 'assets/js/workbench.mjs', 'assets/css/app.css'])
+node('web.renderer', 'Renderer / routing', 'Atlas and legacy presentation; code-only.', 'web', 'library', files=['lib/tax_web/router.ex', 'lib/tax_web/components/layouts.ex', 'assets/js/atlas/entry.mjs', 'assets/js/app.js', 'assets/js/workbench.mjs', 'assets/css/app.css', 'lib/tax/atlas/transport.ex'])
 role('runtime.ledger', 'Shared Ledger', 'Serialized actual admission state.', 'runtime', 'lib/tax/runtime/ledger.ex', templates=['admission','genserver'])
 role('runtime.registry', 'Registry', 'Local registry supervisor and registered keys.', 'runtime', None, templates=['registry'])
 role('runtime.pubsub', 'PubSub', 'Local event distribution service.', 'runtime', None, templates=['pubsub'])
@@ -184,12 +184,14 @@ for e in E:
     if e['id'] in boundary:
         kinds, refs=boundary[e['id']]
         e.update(source_refs=refs,observable_events=kinds,coverage='owner reports',boundary_notes='Named owner boundary; accepted event records establish observations, not declaration or send alone.')
-        e['from']['port']='out:'+e['kind']+':'+b
-        e['to']['port']='in:'+e['kind']+':'+a
-        for side in ('from','to'):
-            byid[e[side]['node']]['ports'].append(e[side]['port'])
     else:
         e['source_refs']=list(dict.fromkeys(byid[a]['source_refs'][:1]+byid[b]['source_refs'][:1]))
+    e['from']['port']='out:'+e['kind']+':'+b
+    e['to']['port']='in:'+e['kind']+':'+a
+    for side in ('from','to'):
+        ports=byid[e[side]['node']]['ports']
+        if e[side]['port'] not in ports:
+            ports.append(e[side]['port'])
 command_symbols={'reset_lab':'do_dispatch','submit_job':'queue','surge_load':'do_dispatch','set_capacity':'dispatch','hold_next_request':'dispatch','drop_next_reply':'dispatch','release_held_request':'dispatch','transfer_authority':'grant','restart_sink':'restart_store','run_scenario':'do_dispatch','cancel_scenario':'do_dispatch','dispatch_granted':'worker_command','retry_authorized':'worker_command','reconcile':'worker_command','pause_worker':'worker_control','resume_worker':'worker_control','crash_worker':'worker_control'}
 for c in C:
     c['source_refs']=lab_anchor('controller',command_symbols[c['id']], 'validate_request')
@@ -227,10 +229,9 @@ for role,kinds in EVENTS.items():
         for ref in meta['source_refs']:
             ASSOCIATIONS.append(dict(subject_kind='event',subject_id=role+':'+kind,anchor_id=ref,relation='emits'))
 for e in E:
-    if e['id'] in boundary:
-        for side in ('from','to'):
-            for ref in e['source_refs']:
-                ASSOCIATIONS.append(dict(subject_kind='port',subject_id=e[side]['node']+':'+e[side]['port'],anchor_id=ref,relation='boundary'))
+    for side in ('from','to'):
+        for ref in e['source_refs']:
+            ASSOCIATIONS.append(dict(subject_kind='port',subject_id=e[side]['node']+':'+e[side]['port'],anchor_id=ref,relation='boundary' if e['id'] in boundary else 'declared'))
 # Preserve AST provenance. Never map a stale AST range to changed bytes.
 discovery = json.loads((ROOT/'priv/catalog/discovery.json').read_text())
 files_by_id = {f['id']: f for f in discovery['files']}
@@ -279,7 +280,7 @@ for parent in N:
     children=[n for n in N if n['parent_id']==parent['id']]
     for i,n in enumerate(children): n['layout']={'x':20+(i%3)*260,'y':30+(i//3)*110,'w':230,'h':82}
 N[0]['layout']={'x':20,'y':20,'w':230,'h':82}
-D=dict(schema_version='1.0.0',project={'id':'tax','title':'Tax / Living codebase atlas'},catalog_revision=CAT['revision'],nodes=N,edges=E,sources=S,physical_roles=physical,capabilities=C,atomic_groups=[{'id':'store-boundary','physical_id':'lab.store','members':['lab.store','lab.authority','lab.sink'],'reason':'Authority activation and effects share one serialized owner.'}],coverage=P,scenarios=[{'id':id,'title':name,'required_profile':profile} for id,name,profile in [('S01','Clean job',None),('S02','Stale authority before B writes',None),('S03','Lost reply and reuse',None),('S04','Conflicting requests',None),('S05','Pause and worker replacement',None),('S06','Bounded queue and capacity',None),('S07','Synced-file restart','synced-file'),('S08','Unavailable worker probe',None),('S09','Reset and stale request rejection',None)]],laws=LAWS,source_associations=ASSOCIATIONS,widgets=WIDGETS,event_kinds=EVENTS,fixture_frames=frames(),discovery_candidates=CANDIDATES,guards=GUARDS)
+D=dict(schema_version='1.0.0',project={'id':'tax','title':'Tax / Living codebase atlas'},catalog_revision=CAT['revision'],nodes=N,edges=E,sources=S,physical_roles=physical,capabilities=C,atomic_groups=[{'id':'store-boundary','physical_id':'lab.store','members':['lab.store','lab.authority','lab.sink'],'reason':'Authority activation and effects share one serialized owner.'}],coverage=P,scenarios=[{'id':id,'title':name,'required_profile':profile} for id,name,profile in [('S01','Clean job',None),('S02','Stale authority before B writes',None),('S03','Lost reply and reuse',None),('S04','Conflicting requests',None),('S05','Pause and worker replacement',None),('S06','Bounded queue and capacity',None),('S07','Synced-file restart','synced-file'),('S08','Unavailable worker probe',None),('S09','Reset and stale request rejection',None)]],laws=LAWS,source_associations=ASSOCIATIONS,widgets=WIDGETS,event_kinds=EVENTS,fixture_frames=frames(),fixture_sequences=sequences(),discovery_candidates=CANDIDATES,guards=GUARDS)
 D['descriptor_revision']='sha256:'+hashlib.sha256(json.dumps(D,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
 assert len(byid)==len(N) and len({e['id'] for e in E})==len(E)
 assert all(n['parent_id'] is None or n['parent_id'] in byid for n in N)

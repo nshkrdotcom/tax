@@ -246,6 +246,25 @@ defmodule Tax.LabTest do
     assert Pool.snapshot().held_count == 1
   end
 
+  test "Pool rejects release by another incarnation and duplicate release" do
+    assert :ok = reset()
+    %{run_id: run} = Pool.snapshot()
+    pool = Process.whereis(Pool)
+    first = Controller.target_pid("lab.worker-a")
+    second = Controller.target_pid("lab.worker-b")
+
+    assert :ok = Pool.acquire(pool, run, "first", first)
+    assert {:error, :not_owner} = Pool.release(pool, run, "first", second)
+    assert Pool.snapshot().held_count == 1
+    assert :ok = Pool.release(pool, run, "first", first)
+    assert {:error, :not_owner} = Pool.release(pool, run, "first", first)
+    assert :ok = Pool.acquire(pool, run, "second", second)
+    assert {:error, :not_owner} = Pool.release(pool, run, "second", first)
+    assert Pool.snapshot().held_count == 1
+    assert :ok = Pool.release(pool, run, "second", second)
+    assert Pool.snapshot().held_count == 0
+  end
+
   test "S08 suspended owner probe is unavailable without releasing its permit" do
     assert :ok = reset()
     script("S08")
