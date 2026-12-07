@@ -21,6 +21,7 @@ defmodule Tax.Atlas.Evidence do
           result(id, label, nil, [], "unknown", "No matching capture")
         end),
       owner_reports: %{},
+      evidence: [],
       edge_activity: []
     }
 
@@ -29,6 +30,9 @@ defmodule Tax.Atlas.Evidence do
 
     case Capture.frame_at(capture, capture.run_id, capture.epoch, pos) do
       {:ok, prefix} ->
+        # Replay ignores supplied live samples, using only separately retained
+        # matching independent point observations at this exact position.
+        instances = if is_nil(position), do: instances, else: prefix.independent_samples
         context = %{run_id: capture.run_id, journal_epoch: capture.epoch, position: pos}
         complete = complete?(capture, prefix.events, pos)
 
@@ -41,6 +45,28 @@ defmodule Tax.Atlas.Evidence do
         %{
           laws: laws,
           owner_reports: prefix.states,
+          evidence:
+            instances
+            |> Enum.filter(fn {role, sample} ->
+              String.starts_with?(role, "lab.") and is_map(sample.state) and
+                sample.state[:run_id] == capture.run_id
+            end)
+            |> Enum.map(fn {role, sample} ->
+              %{
+                id: "sample:#{role}:#{sample.incarnation_id}:#{sample.sample_at_ms}",
+                subject: role,
+                incarnation_id: sample.incarnation_id,
+                observed_at_ms: sample.sample_at_ms,
+                record_version: if(is_map(sample.state), do: sample.state[:record_version]),
+                provenance:
+                  if(is_nil(position),
+                    do: "independent_sample",
+                    else: "retained_independent_sample"
+                  ),
+                quality: sample.quality,
+                scope: context
+              }
+            end),
           edge_activity:
             prefix.events
             |> Enum.filter(&is_binary(&1.edge_id))
@@ -54,11 +80,11 @@ defmodule Tax.Atlas.Evidence do
   end
 
   defp complete?(capture, events, pos) do
-    is_nil(Map.get(capture, :discontinuity)) and
-      (pos < capture.head or
-         (capture.status == "recording" and Map.get(capture, :rejected, 0) == 0 and
-            capture.dropped == 0)) and
-      Enum.all?(events, &(is_nil(Map.get(&1, :producer_gap)) and &1.missing_parents == []))
+    quality = Capture.prefix_quality(capture, events, pos)
+
+    is_nil(quality.discontinuity) and not quality.collector_loss and quality.gap_count == 0 and
+      quality.missing_parent_count == 0 and
+      (pos < capture.head or (capture.status == "recording" and capture.dropped == 0))
   end
 
   defp result(id, label, scope, refs, status, explanation),
@@ -80,10 +106,11 @@ defmodule Tax.Atlas.Evidence do
     case instances[role] do
       %{state: state, incarnation_id: inc, quality: %{status: "fresh"}} = sample
       when is_map(state) ->
-        if state[:run_id] == prefix_run(prefix),
-          do:
-            {state, ["sample:#{role}:#{inc}:#{sample.sample_at_ms}"], "Independent point sample"},
-          else: {nil, [], "Independent sample has another run"}
+        if state[:run_id] == prefix_run(prefix) and is_binary(inc) and
+             is_integer(sample.sample_at_ms),
+           do:
+             {state, ["sample:#{role}:#{inc}:#{sample.sample_at_ms}"], "Independent point sample"},
+           else: {nil, [], "Independent sample has another run"}
 
       _ ->
         if(map_size(instances) == 0,
@@ -93,7 +120,7 @@ defmodule Tax.Atlas.Evidence do
     end
   end
 
-  defp prefix_run(prefix), do: get_in(prefix.states, ["lab.store", :state, :run_id])
+  defp prefix_run(prefix), do: prefix.run_id
 
   defp retained(prefix, role) do
     case prefix.states[role] do
@@ -187,7 +214,9 @@ defmodule Tax.Atlas.Evidence do
             "Recorded commit counter disagrees with complete effect history"
           )
 
-        store &&
+        ((map_size(instances) > 0 and store) &&
+           get_in(instances, ["lab.store", :incarnation_id]) ==
+             get_in(prefix.states, ["lab.store", :incarnation_id])) and
             store[:record_version] ==
               get_in(prefix.states, ["lab.store", :state, :record_version]) ->
           verdict(
@@ -197,11 +226,8 @@ defmodule Tax.Atlas.Evidence do
           )
 
         true ->
-          history_verdict(
-            commits,
-            [],
-            true,
-            "Retained effect history and counter only; no matching current sample"
+          unknown(
+            "Effect history and retained counter agree, but a matching independent version is unavailable"
           )
       end
     end

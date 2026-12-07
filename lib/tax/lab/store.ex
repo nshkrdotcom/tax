@@ -4,13 +4,16 @@ defmodule Tax.Lab.Store do
   alias Tax.Atlas.Capture
   alias Tax.Lab.{Channel, Storage, StoreLogic}
   def start_link(config), do: GenServer.start_link(__MODULE__, config, name: __MODULE__)
-  def snapshot, do: GenServer.call(__MODULE__, :snapshot, 250)
+  def snapshot(store \\ __MODULE__), do: GenServer.call(store, :snapshot, 250)
 
-  def activate(job, epoch, attempt, owner, payload),
-    do: GenServer.call(__MODULE__, {:activate, job, epoch, attempt, owner, payload}, 500)
+  def activate(store, run, job, epoch, attempt, owner, payload),
+    do: GenServer.call(store, {:activate, run, job, epoch, attempt, owner, payload}, 500)
 
   def lookup(job), do: GenServer.call(__MODULE__, {:lookup, job}, 250)
-  def lookup_evidence(job), do: GenServer.call(__MODULE__, {:lookup_evidence, job}, 500)
+
+  def lookup_evidence(run, job),
+    do: GenServer.call(__MODULE__, {:lookup_evidence, run, job}, 500)
+
   def gate(open), do: GenServer.call(__MODULE__, {:gate, open}, 250)
   @impl true
   def init({run, "volatile", nil}),
@@ -33,7 +36,7 @@ defmodule Tax.Lab.Store do
   def handle_call(:snapshot, _, s), do: {:reply, view(s), s}
   def handle_call({:lookup, job}, _, s), do: {:reply, get_in(s.data, [:records, job, :effect]), s}
 
-  def handle_call({:lookup_evidence, job}, _, s) do
+  def handle_call({:lookup_evidence, run, job}, _, %{data: %{run_id: run}} = s) do
     effect = get_in(s.data, [:records, job, :effect])
 
     event =
@@ -48,9 +51,15 @@ defmodule Tax.Lab.Store do
     {:reply, {effect, event}, s}
   end
 
+  def handle_call({:lookup_evidence, _, _}, _, s), do: {:reply, {:error, :stale_context}, s}
+
   def handle_call({:gate, open}, _, s) when is_boolean(open), do: {:reply, :ok, %{s | open: open}}
 
-  def handle_call({:activate, job, epoch, attempt, owner, payload}, from, %{open: true} = s) do
+  def handle_call(
+        {:activate, run, job, epoch, attempt, owner, payload},
+        from,
+        %{open: true, data: %{run_id: run}} = s
+      ) do
     case StoreLogic.activate(s.data, job, epoch, attempt, owner, payload) do
       {:ok, next, record} ->
         case persist(s, next) do
@@ -63,7 +72,9 @@ defmodule Tax.Lab.Store do
     end
   end
 
-  def handle_call({:activate, _, _, _, _, _}, _, s), do: {:reply, {:error, :write_gate_closed}, s}
+  def handle_call({:activate, _, _, _, _, _, _}, _, s),
+    do: {:reply, {:error, :write_gate_closed}, s}
+
   @impl true
   def handle_info({:write, channel, envelope, parent}, s) do
     if channel == Process.whereis(Channel) and s.open do

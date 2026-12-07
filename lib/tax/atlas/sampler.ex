@@ -28,14 +28,17 @@ defmodule Tax.Atlas.Sampler do
   def handle_info(_, s), do: {:noreply, s}
 
   defp collect(s) do
-    now = System.system_time(:millisecond)
+    started = System.monotonic_time(:millisecond)
+    before = Self.safe(fn -> Capture.head() end)
     instances = Self.sample()
     run = get_in(instances, ["lab.controller", :state, :run_id])
     instances = scope_samples(instances, run)
     capture = capture_for(run)
     journal = Self.safe(fn -> Journal.atlas_snapshot() end)
+    retain_independent_samples(before, capture, instances)
+    now = System.system_time(:millisecond)
 
-    history = update_history(instances, s.history, now)
+    history = update_history(instances, s.history)
     metrics = metric_samples(history)
     page = if capture, do: Capture.page(capture, capture.head, capture.head)
     evidence = Evidence.project(capture, instances)
@@ -62,6 +65,7 @@ defmodule Tax.Atlas.Sampler do
       metrics: metrics,
       aggregates: %{
         mapped: physical_totals(instances),
+        groups: group_totals(instances),
         vm: %{
           process_count: :erlang.system_info(:process_count),
           memory_bytes: :erlang.memory(:total),
@@ -72,13 +76,18 @@ defmodule Tax.Atlas.Sampler do
       event_page: page && Map.delete(page, :events),
       laws: evidence.laws,
       owner_reports: evidence.owner_reports,
+      evidence: evidence.evidence,
       edge_activity: evidence.edge_activity,
       legacy_events: if(journal, do: journal.events, else: []),
-      capture: capture && Map.drop(capture, [:records, :baseline]),
+      capture: capture_summary(capture),
       journal: journal && Map.delete(journal, :events),
       quality: %{
         status: "point samples, not an atomic cut",
-        capture_status: capture && capture.status
+        capture_status: capture && capture.status,
+        collection_duration_ms: System.monotonic_time(:millisecond) - started,
+        oldest_sample_age_ms:
+          Enum.max(Enum.map(instances, fn {_, i} -> max(0, now - i.sample_at_ms) end), fn -> 0 end),
+        stale_count: Enum.count(instances, fn {_, i} -> now - i.sample_at_ms > 2_000 end)
       }
     }
 
@@ -86,6 +95,24 @@ defmodule Tax.Atlas.Sampler do
     Process.send_after(self(), :sample, @interval)
     %{s | seq: seq, frame: frame, history: history}
   end
+
+  defp capture_summary(nil), do: nil
+
+  defp capture_summary(capture) do
+    capture
+    |> Map.drop([:records, :baseline, :independent_samples])
+    |> Map.merge(Capture.prefix_quality(capture, capture.records, capture.head))
+  end
+
+  defp retain_independent_samples(
+         %{run_id: run, epoch: epoch, head: pos, status: "recording"},
+         %{run_id: run, epoch: epoch, head: pos, status: "recording"},
+         instances
+       ) do
+    Self.safe(fn -> Capture.record_samples(run, epoch, pos, instances) end)
+  end
+
+  defp retain_independent_samples(_, _, _), do: nil
 
   defp capture_for(run) when is_binary(run) do
     case Self.safe(fn -> Capture.read() end) do
@@ -134,11 +161,32 @@ defmodule Tax.Atlas.Sampler do
       mapped_processes: Enum.count(owners, &(&1.runtime_status in ["running", "suspended"])),
       unavailable_roles:
         Enum.count(instances, fn {_, i} -> i.runtime_status == "unknown" and is_nil(i.state) end),
-      memory_bytes: Enum.sum(Enum.map(owners, &Map.get(&1.metrics, :memory, 0)))
+      memory_bytes:
+        if(owners != [], do: Enum.sum(Enum.map(owners, &Map.get(&1.metrics, :memory, 0)))),
+      memory_sampled_count: Enum.count(owners, &Map.has_key?(&1.metrics, :memory))
     }
   end
 
-  defp update_history(instances, old_history, now) do
+  @doc "Curated physical roles are deduplicated within each declared subsystem."
+  def group_totals(instances) do
+    nodes = Descriptor.document()["nodes"]
+
+    nodes
+    |> Enum.filter(&(&1["parent_id"] == "app"))
+    |> Map.new(fn group ->
+      ids =
+        nodes
+        |> Enum.filter(&(&1["subsystem_id"] == group["id"]))
+        |> Enum.map(& &1["physical_id"])
+        |> Enum.reject(&is_nil/1)
+        |> Enum.uniq()
+
+      {group["id"],
+       physical_totals(Map.take(instances, ids)) |> Map.put(:declared_physical_roles, length(ids))}
+    end)
+  end
+
+  defp update_history(instances, old_history) do
     Enum.reduce(instances, %{}, fn {id, i}, acc ->
       rows =
         Enum.map(i.metrics, fn {metric, value} ->
@@ -147,7 +195,14 @@ defmodule Tax.Atlas.Sampler do
           samples =
             Enum.take(
               Map.get(old_history, key, []) ++
-                [%{timestamp_ms: now, value: value, quality: "observed"}],
+                [
+                  %{
+                    timestamp_ms: i.sample_at_ms,
+                    value: value,
+                    quality: "observed",
+                    sample_id: "sample:#{id}:#{i.incarnation_id}:#{i.sample_at_ms}"
+                  }
+                ],
               -60
             )
 

@@ -24,8 +24,8 @@ def main():
           // Actual secure loopback crypto.randomUUID is a host gate.
           if (!crypto.randomUUID) Object.defineProperty(crypto, 'randomUUID', {value:()=>'synthetic-command-id'});
           let payload;
-          window.intents=[];
-          window.atlas=mountAtlas(document.getElementById('tax-atlas'),(intent, reply)=>{window.intents.push(intent);reply({ok:true,message:'Synthetic acknowledgement'});});
+          window.intents=[]; window.nextReply=null; window.deferReply=false; window.savedReply=null;
+          window.atlas=mountAtlas(document.getElementById('tax-atlas'),(intent, reply)=>{window.intents.push(intent);const response=window.nextReply||{ok:true,message:'Synthetic acknowledgement'};window.nextReply=null;if(window.deferReply)window.savedReply=()=>reply(response);else reply(response);});
           window.updateFrame=(changes)=>{payload.frame={...payload.frame,...changes};atlas.update(payload);};
           window.newRoute=(route)=>{payload.context={...payload.context,route};atlas.update(payload);};
         ''')
@@ -53,11 +53,30 @@ def main():
         expect(form.locator('[type=submit]')).to_be_disabled()
         page.evaluate('atlas.setConnected(true)')
         assert page.evaluate('intents.length') == 1
+        page.evaluate("newRoute('lab.controller')")
+        form.locator('#atlas-command-name').select_option('reset_lab')
+        form.locator('[name=confirmed]').check()
+        page.evaluate("nextReply={ok:true,message:'Reset acknowledged',command_context:{run_id:'replacement',readiness:'ready',observed_at_ms:100}}")
+        form.locator('[type=submit]').click()
+        expect(form.locator('[type=submit]')).to_be_disabled()
+        expect(page.locator('#atlas-controls')).to_contain_text('Awaiting fresh run/owner observation')
+        page.evaluate("updateFrame({frame_seq:3,frame_id:'synthetic:3',assembled_at_ms:101})")
+        expect(form.locator('[type=submit]')).to_be_disabled()
+        page.evaluate("updateFrame({frame_seq:4,frame_id:'synthetic:4',assembled_at_ms:102,context:{...payload.frame.context,run_id:'replacement'}})")
+        expect(form.locator('[type=submit]')).to_be_enabled()
+        form.locator('[name=confirmed]').check()
+        page.evaluate('deferReply=true')
+        form.locator('[type=submit]').click()
+        page.evaluate('atlas.setConnected(false);savedReply()')
+        expect(page.locator('#atlas-controls [role=status]')).to_contain_text('Disconnected; command outcome unknown')
+        page.evaluate("updateFrame({frame_seq:5,frame_id:'synthetic:5',assembled_at_ms:103});atlas.setConnected(true)")
+        expect(form.locator('[type=submit]')).to_be_enabled()
+        assert page.evaluate('intents.length') == 3
         page.evaluate('''()=>{payload.context.mode='replay';payload.frame.mode='replay';atlas.update(payload)}''')
         expect(form.locator('[type=submit]')).to_be_disabled()
         assert not errors, errors
         browser.close()
-    print('Synthetic atlas renderer: stable draft, secondary identity, stale draft discard, disconnect/replay gating, no automatic resend.')
+    print('Synthetic atlas renderer: stable draft, secondary identity, stale draft discard, reset sample barrier, late acknowledgement ignored, disconnect/replay gating, no automatic resend.')
 
 
 if __name__ == '__main__':

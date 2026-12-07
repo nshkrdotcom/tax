@@ -120,11 +120,11 @@ defmodule TaxWeb.AtlasLive do
   def handle_event("atlas", %{"action" => "atlas_command", "request" => request}, socket) do
     if connected?(socket) and socket.assigns.context.mode == "live" and
          socket.assigns.context.route != "not-found" do
-      result =
+      {result, command_context} =
         try do
-          Controller.command(request)
+          Controller.command_with_context(request)
         catch
-          :exit, _ -> {:error, :lab_unavailable_or_outcome_unknown}
+          :exit, _ -> {{:error, :lab_unavailable_or_outcome_unknown}, nil}
         end
 
       response =
@@ -132,6 +132,8 @@ defmodule TaxWeb.AtlasLive do
           :ok -> %{ok: true, message: "Operation acknowledged; inspect live owner evidence."}
           {:error, reason} -> %{ok: false, message: to_string(reason)}
         end
+
+      response = Map.put(response, :command_context, command_context)
 
       {:reply, response, socket}
     else
@@ -264,6 +266,7 @@ defmodule TaxWeb.AtlasLive do
 
         page = Capture.page(capture, ctx.pos, ctx.pos)
         evidence = Evidence.project(capture, %{}, ctx.pos)
+        quality = Capture.prefix_quality(capture, historical.events, ctx.pos)
 
         %{
           schema_version: "1.0.0",
@@ -284,16 +287,26 @@ defmodule TaxWeb.AtlasLive do
           event_page: Map.delete(page, :events),
           laws: evidence.laws,
           owner_reports: evidence.owner_reports,
+          evidence: evidence.evidence,
+          independent_samples: historical.independent_samples,
           edge_activity: evidence.edge_activity,
           capture: %{
             head: historical.head,
             run_id: ctx.run,
             epoch: ctx.epoch,
             discontinuity: capture.discontinuity,
-            status: capture.status
+            status: capture.status,
+            gap_count: quality.gap_count,
+            missing_parent_count: quality.missing_parent_count,
+            collector_loss: quality.collector_loss,
+            first_loss_after_pos: quality.first_loss_after_pos,
+            losses: quality.losses
           },
           cursor: %{pos: ctx.pos},
-          quality: %{status: "Retained prefix only; self samples unavailable in history"},
+          quality: %{
+            status:
+              "Retained prefix; independent point samples only where captured at this position"
+          },
           live_head: live && get_in(live, [:capture, :head])
         }
 

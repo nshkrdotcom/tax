@@ -4,8 +4,13 @@ defmodule Tax.Lab.Channel do
   alias Tax.Atlas.Capture
   def start_link(run), do: GenServer.start_link(__MODULE__, run, name: __MODULE__)
   def snapshot, do: GenServer.call(__MODULE__, :snapshot, 250)
-  def rule(kind, worker), do: GenServer.call(__MODULE__, {:rule, kind, worker}, 500)
-  def release(id), do: GenServer.call(__MODULE__, {:release, id}, 500)
+
+  def rule(channel, run, kind, worker),
+    do: GenServer.call(channel, {:rule, run, kind, worker}, 500)
+
+  def release(channel, run, id), do: GenServer.call(channel, {:release, run, id}, 500)
+
+  def open(channel, run), do: GenServer.call(channel, {:open, run}, 500)
   def prepare_restart(store), do: GenServer.call(__MODULE__, {:prepare_restart, store}, 500)
   def attach_store(store), do: GenServer.call(__MODULE__, {:attach_store, store}, 500)
   def submit(envelope, parent), do: GenServer.cast(__MODULE__, {:submit, envelope, parent})
@@ -21,7 +26,7 @@ defmodule Tax.Lab.Channel do
        pending: %{},
        held: %{},
        rules: %{},
-       blocked: false
+       blocked: true
      }}
   end
 
@@ -47,6 +52,17 @@ defmodule Tax.Lab.Channel do
   @impl true
   def handle_call(:snapshot, _, s), do: {:reply, view(s), s}
 
+  # Only the initial run readiness handshake opens a newly started Channel.
+  # Unexpected supervisor replacements must not accept old envelopes.
+  def handle_call({:open, run}, _, %{run: run, blocked: true, store: store} = s)
+      when is_pid(store) do
+    if store == Process.whereis(Tax.Lab.Store) and Process.alive?(store),
+      do: {:reply, :ok, %{s | blocked: false}},
+      else: {:reply, {:error, :store_unavailable}, s}
+  end
+
+  def handle_call({:open, _}, _, s), do: {:reply, {:error, :invalid_run}, s}
+
   def handle_call({:prepare_restart, store}, _, %{store: store, blocked: false} = s) do
     if map_size(s.pending) == 0 and map_size(s.held) == 0 do
       Process.demonitor(s.monitor, [:flush])
@@ -67,7 +83,7 @@ defmodule Tax.Lab.Channel do
   def handle_call({:prepare_restart, _}, _, s), do: {:reply, {:error, :invalid_restart}, s}
   def handle_call({:attach_store, _}, _, s), do: {:reply, {:error, :invalid_restart}, s}
 
-  def handle_call({:rule, kind, worker}, _, s)
+  def handle_call({:rule, run, kind, worker}, _, %{run: run, blocked: false} = s)
       when kind in [:hold, :drop] and worker in ["a", "b"] do
     next = %{s | rules: Map.put(s.rules, kind, worker)}
 
@@ -82,22 +98,30 @@ defmodule Tax.Lab.Channel do
     {:reply, :ok, next}
   end
 
-  def handle_call({:release, id}, _, s) do
+  def handle_call({:rule, _, _, _}, _, s), do: {:reply, {:error, :invalid_rule}, s}
+
+  def handle_call({:release, run, id}, _, %{run: run, blocked: false} = s) do
     case Map.pop(s.held, id) do
       {nil, _} ->
         {:reply, {:error, :not_held}, s}
 
       {e, held} ->
         next = %{s | held: held}
-        event = report(next, "message_released", e, nil)
+        event = report(next, "message_released", e, e[:held_event])
         {:reply, :ok, forward(next, e, event)}
     end
   end
+
+  def handle_call({:release, _, _}, _, s), do: {:reply, {:error, :channel_unavailable}, s}
 
   @impl true
   def handle_cast({:submit, e, parent}, s) do
     cond do
       e.request.run_id != s.run ->
+        report(s, "ingress_rejected", e, parent)
+        {:noreply, s}
+
+      Map.has_key?(s.pending, e.id) or Map.has_key?(s.held, e.id) ->
         report(s, "ingress_rejected", e, parent)
         {:noreply, s}
 
@@ -112,8 +136,8 @@ defmodule Tax.Lab.Channel do
 
         if s.rules[:hold] == e.worker do
           next = %{s | held: Map.put(s.held, e.id, e), rules: Map.delete(s.rules, :hold)}
-          report(next, "message_held", e, event)
-          {:noreply, next}
+          held_event = report(next, "message_held", e, event)
+          {:noreply, put_in(next.held[e.id][:held_event], held_event)}
         else
           {:noreply, forward(s, e, event)}
         end
@@ -168,7 +192,11 @@ defmodule Tax.Lab.Channel do
   defp deliver_result(s, envelope, kind, result, parent) do
     if s.rules[:drop] == envelope.worker do
       next = %{s | rules: Map.delete(s.rules, :drop)}
-      report(next, "message_dropped", envelope, parent)
+
+      edge =
+        if envelope.worker in ["a", "b"], do: "lab.channel:messages:lab.worker-#{envelope.worker}"
+
+      report(next, "message_dropped", envelope, parent, edge)
       next
     else
       edge =

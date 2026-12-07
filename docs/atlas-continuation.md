@@ -49,3 +49,25 @@ stop it before `scripts/check_atlas_lifecycle.py`, which owns port 4000 and a
 private temporary storage directory. The latter uses a fixed stdin-only host
 fixture for independent actual-owner assertions and stale/capture-restart
 checks. No diagnostic operation is exposed through browser routes.
+
+## 00040 continuation
+
+The 00040 candidate begins at `365026560d77497b4e29e8bba644589ec6182d09`.
+The current checkout is not release-certified. Normal lab command dispatch now
+returns a run/readiness acknowledgement context, keeps sanitized rejected intent
+history, and independently reads back selected owner outcomes. Fixed test-only
+lost acknowledgement and storage fault seams exercise actual owners, not browser
+commands. The capture retains bounded, matching independent samples at unchanged
+positions; replay never fills missing history with a later live sample. Collector
+loss is separate from producer sequence gaps. The renderer waits for fresh owner
+context after a reset acknowledgement, exposes collapsed boundaries, measured
+subsystem totals, sample gaps and AST evidence with exact byte checks. Playback
+is currently limited to the explicitly illustrative walkthrough.
+
+The separate 00040 handoff is the verification and remaining-work ledger. The
+last genuine AST, machinery catalog and reducer exports remain from the 00030
+revision if Mix is absent. Inspect `MANIFEST.json` for the current/retained
+revision distinction. Do not publish or waive strict validation on that basis.
+On the compatible host, run the chapter 12 suite and the isolated, test-only
+negative controls (`python3 scripts/check_lab_mutants.py`). No mutant is applied
+to the delivered source tree. Review exact failures before acceptance.

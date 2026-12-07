@@ -190,7 +190,7 @@ for e in E:
             byid[e[side]['node']]['ports'].append(e[side]['port'])
     else:
         e['source_refs']=list(dict.fromkeys(byid[a]['source_refs'][:1]+byid[b]['source_refs'][:1]))
-command_symbols={'reset_lab':'do_dispatch','submit_job':'queue','surge_load':'do_dispatch','set_capacity':'do_dispatch','hold_next_request':'do_dispatch','drop_next_reply':'do_dispatch','release_held_request':'do_dispatch','transfer_authority':'grant','restart_sink':'restart_store','run_scenario':'do_dispatch','cancel_scenario':'do_dispatch','dispatch_granted':'worker_command','retry_authorized':'worker_command','reconcile':'worker_command','pause_worker':'worker_control','resume_worker':'worker_control','crash_worker':'worker_control'}
+command_symbols={'reset_lab':'do_dispatch','submit_job':'queue','surge_load':'do_dispatch','set_capacity':'dispatch','hold_next_request':'dispatch','drop_next_reply':'dispatch','release_held_request':'dispatch','transfer_authority':'grant','restart_sink':'restart_store','run_scenario':'do_dispatch','cancel_scenario':'do_dispatch','dispatch_granted':'worker_command','retry_authorized':'worker_command','reconcile':'worker_command','pause_worker':'worker_control','resume_worker':'worker_control','crash_worker':'worker_control'}
 for c in C:
     c['source_refs']=lab_anchor('controller',command_symbols[c['id']], 'validate_request')
     c['required_context']=['vm_id','descriptor_revision','run_id','target_incarnation']
@@ -202,7 +202,7 @@ for c in C:
 
 EVENTS={}
 for role, file, entries in [
-    ('lab.controller','controller',{'run_ready':'do_dispatch','run_blocked':'block','command_accepted':'record_command','command_acknowledged':'record_command','command_requested':'record_command','command_rejected':'record_command','command_unknown':'record_command','job_queued':'queue','job_admitted':'complete_grant','job_terminal_reported':'handle_info','scenario_started':'do_dispatch','scenario_cancelled':'do_dispatch','scenario_completed':'advance','scenario_step_observed':'advance','scenario_failed':'scenario_failed','worker_suspended':'worker_control','worker_resumed':'worker_control','worker_down':'worker_control','worker_restarted':'handle_info','store_restart_expected':'replace_store','store_reopened':'replace_store','store_replacement_blocked':'replace_store'}),
+    ('lab.controller','controller',{'run_ready':'do_dispatch','run_blocked':'block','command_accepted':'record_command','command_acknowledged':'record_command','command_owner_observed':'observe_command','command_observed':'observe_command','command_requested':'record_command','command_rejected':'record_command','command_intent_rejected':'reject_intent','command_unknown':'record_command','job_queued':'queue','job_admitted':'complete_grant','job_terminal_reported':'handle_info','scenario_started':'do_dispatch','scenario_cancelled':'do_dispatch','scenario_completed':'advance','scenario_step_observed':'advance','scenario_failed':'scenario_failed','worker_suspended':'worker_control','worker_resumed':'worker_control','worker_down':'worker_control','worker_restarted':'handle_info','store_restart_expected':'replace_store','store_reopened':'replace_store','store_replacement_blocked':'replace_store'}),
     ('lab.pool','pool',{'permit_acquired':'handle_call','permit_released':'handle_call','resize_rejected':'handle_call','capacity_changed':'handle_call'}),
     ('lab.store','store',{'authority_activated':'handle_continue','effect_lookup':'handle_call','store_received':'commit_write','effect_committed':'handle_continue','duplicate_reused':'handle_continue','write_rejected':'handle_continue'}),
     ('lab.channel','channel',{'rule_installed':'handle_call','channel_received':'handle_cast','message_held':'handle_cast','ingress_rejected':'handle_cast','message_released':'handle_call','request_forwarded':'forward','reply_forwarded':'handle_info','message_dropped':'handle_info','outcome_unknown':'handle_info','store_unavailable':'handle_info'}),
@@ -231,6 +231,46 @@ for e in E:
         for side in ('from','to'):
             for ref in e['source_refs']:
                 ASSOCIATIONS.append(dict(subject_kind='port',subject_id=e[side]['node']+':'+e[side]['port'],anchor_id=ref,relation='boundary'))
+# Preserve AST provenance. Never map a stale AST range to changed bytes.
+discovery = json.loads((ROOT/'priv/catalog/discovery.json').read_text())
+files_by_id = {f['id']: f for f in discovery['files']}
+symbols_by_id = {s['id']: s for s in discovery['symbols']}
+facts_by_id = {f['id']: f for f in discovery['facts']}
+CANDIDATES = []
+for candidate in discovery['candidates']:
+    symbol = symbols_by_id[candidate['symbol_id']]
+    file = files_by_id[symbol['file_id']]
+    path = ROOT/file['path']
+    matches = path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == file['sha256']
+    refs = []
+    if matches:
+        for fact_id in candidate['matched']:
+            fact = facts_by_id[fact_id]
+            if fact['file_id'] != file['id'] or fact['sha256'] != file['sha256']:
+                continue
+            covering = [a for a in S if a['path']==file['path'] and a['start']<=fact['start'] and a['end']>=fact['end']]
+            if covering:
+                refs.append(max(covering, key=lambda a: a['start'])['id'])
+    row = dict(id=candidate['id'], mechanism=candidate['mechanism'], symbol=symbol['name'],
+               path=file['path'], start=symbol['start'], end=symbol['end'],
+               revision=discovery['revision'], parser=discovery['parser'],
+               source_status='matching bytes' if matches else 'stale or missing source',
+               status=candidate['status'], score=candidate['score'], missing=candidate['missing'],
+               unresolved=candidate['unresolved'], source_refs=sorted(set(refs)))
+    CANDIDATES.append(row)
+    for ref in row['source_refs']:
+        ASSOCIATIONS.append(dict(subject_kind='candidate', subject_id=row['id'], anchor_id=ref, relation='matched AST evidence'))
+GUARDS=[]
+for id, file, symbols in [('exact-authority','store_logic',('authorized?',)),
+                           ('activation-epoch','store_logic',('current_epoch?',)),
+                           ('write-scope','store_logic',('valid_write?',)),
+                           ('matching-reply','worker',('matching_reply?',)),
+                           ('command-context','controller',('validate_request',)),
+                           ('secondary-incarnation','controller',('secondary_target',))]:
+    refs=lab_anchor(file,*symbols)
+    GUARDS.append(dict(id=id, source_refs=refs))
+    for ref in refs:
+        ASSOCIATIONS.append(dict(subject_kind='guard',subject_id=id,anchor_id=ref,relation='guard implementation'))
 physical=[]
 for id in sorted({n['physical_id'] for n in N if n['physical_id']}):
     members=[n for n in N if n['physical_id']==id]
@@ -239,7 +279,7 @@ for parent in N:
     children=[n for n in N if n['parent_id']==parent['id']]
     for i,n in enumerate(children): n['layout']={'x':20+(i%3)*260,'y':30+(i//3)*110,'w':230,'h':82}
 N[0]['layout']={'x':20,'y':20,'w':230,'h':82}
-D=dict(schema_version='1.0.0',project={'id':'tax','title':'Tax / Living codebase atlas'},catalog_revision=CAT['revision'],nodes=N,edges=E,sources=S,physical_roles=physical,capabilities=C,atomic_groups=[{'id':'store-boundary','physical_id':'lab.store','members':['lab.store','lab.authority','lab.sink'],'reason':'Authority activation and effects share one serialized owner.'}],coverage=P,scenarios=[{'id':id,'title':name,'required_profile':profile} for id,name,profile in [('S01','Clean job',None),('S02','Stale authority before B writes',None),('S03','Lost reply and reuse',None),('S04','Conflicting requests',None),('S05','Pause and worker replacement',None),('S06','Bounded queue and capacity',None),('S07','Synced-file restart','synced-file'),('S08','Unavailable worker probe',None),('S09','Reset and stale request rejection',None)]],laws=LAWS,source_associations=ASSOCIATIONS,widgets=WIDGETS,event_kinds=EVENTS,fixture_frames=frames())
+D=dict(schema_version='1.0.0',project={'id':'tax','title':'Tax / Living codebase atlas'},catalog_revision=CAT['revision'],nodes=N,edges=E,sources=S,physical_roles=physical,capabilities=C,atomic_groups=[{'id':'store-boundary','physical_id':'lab.store','members':['lab.store','lab.authority','lab.sink'],'reason':'Authority activation and effects share one serialized owner.'}],coverage=P,scenarios=[{'id':id,'title':name,'required_profile':profile} for id,name,profile in [('S01','Clean job',None),('S02','Stale authority before B writes',None),('S03','Lost reply and reuse',None),('S04','Conflicting requests',None),('S05','Pause and worker replacement',None),('S06','Bounded queue and capacity',None),('S07','Synced-file restart','synced-file'),('S08','Unavailable worker probe',None),('S09','Reset and stale request rejection',None)]],laws=LAWS,source_associations=ASSOCIATIONS,widgets=WIDGETS,event_kinds=EVENTS,fixture_frames=frames(),discovery_candidates=CANDIDATES,guards=GUARDS)
 D['descriptor_revision']='sha256:'+hashlib.sha256(json.dumps(D,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
 assert len(byid)==len(N) and len({e['id'] for e in E})==len(E)
 assert all(n['parent_id'] is None or n['parent_id'] in byid for n in N)

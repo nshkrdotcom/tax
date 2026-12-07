@@ -192,4 +192,39 @@ defmodule Tax.AtlasTest do
     assert law.(%{capture | records: [activation, missing]}, 2).status != "passed"
     assert law.(%{capture | discontinuity: "lost prior history"}, 2).status == "unknown"
   end
+
+  test "trailing rejected reports make the head incomplete without adding a fake event" do
+    run = Observe.run_id()
+    assert :ok = Capture.reset(run, %{})
+    assert is_binary(Capture.emit(run, "lab.pool", "snapshot", %{}, %{}))
+    capture = Capture.read()
+    assert nil == Capture.emit(run, "lab.pool", "not_a_declared_kind", %{}, %{})
+    latest = Capture.read()
+    assert latest.head == capture.head
+    assert latest.records == capture.records
+    assert Capture.prefix_quality(latest, latest.records, latest.head).collector_loss
+    refute Capture.prefix_quality(latest, [], 0).collector_loss
+
+    assert {:error, :sample_scope_changed} =
+             Capture.record_samples(run, latest.epoch, latest.head, %{})
+
+    [event] = latest.records
+    invalid = %{latest | records: [%{event | capture_pos: 2}]}
+    assert {:error, :history_unavailable} = Capture.frame_at(invalid, run, latest.epoch, 1)
+  end
+
+  test "subsystem totals count the three Store roles only once" do
+    sample = %{
+      physical_instance_id: "lab.store",
+      incarnation_id: "one-owner",
+      runtime_status: "running",
+      state: %{},
+      metrics: %{memory: 1024}
+    }
+
+    totals = Tax.Atlas.Sampler.group_totals(%{"lab.store" => sample})
+    assert totals["lab"].mapped_processes == 1
+    assert totals["lab"].memory_bytes == 1024
+    assert totals["lab"].memory_sampled_count == 1
+  end
 end

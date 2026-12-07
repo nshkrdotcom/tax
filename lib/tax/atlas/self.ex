@@ -6,7 +6,11 @@ defmodule Tax.Atlas.Self do
 
   def sample do
     now = System.system_time(:millisecond)
-    controller = safe(fn -> Controller.snapshot() end)
+    controller_pid = Process.whereis(Controller)
+
+    controller =
+      if is_pid(controller_pid),
+        do: safe(fn -> GenServer.call(controller_pid, :snapshot, 250) end)
 
     [
       {"app", Tax.Supervisor, fn -> children(Tax.Supervisor) end},
@@ -29,8 +33,9 @@ defmodule Tax.Atlas.Self do
       {"observation.journal", Journal, fn -> Journal.atlas_snapshot() |> Map.delete(:events) end},
       {"observation.sampler", Sampler, fn -> nil end},
       {"observation.capture", Capture,
-       fn -> Capture.read() |> Map.drop([:records, :baseline]) end},
-      {"lab.controller", Controller, fn -> controller end},
+       fn -> Capture.read() |> Map.drop([:records, :baseline, :independent_samples]) end},
+      {"lab.controller", Controller,
+       fn -> if Process.whereis(Controller) == controller_pid, do: controller end},
       {"lab.runs", Tax.Lab.Runs, fn -> children(Tax.Lab.Runs) end},
       {"lab.run", Tax.Lab.RunSupervisor, fn -> children(Tax.Lab.RunSupervisor) end},
       {"lab.pool", Pool, fn -> Pool.snapshot() end},

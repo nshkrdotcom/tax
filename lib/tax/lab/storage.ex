@@ -3,6 +3,7 @@ defmodule Tax.Lab.Storage do
   alias Tax.Lab.StoreLogic
   alias Tax.Runtime.Observe
   @max_bytes 262_144
+  @test_faults Application.compile_env(:tax, :lab_test_faults, false)
 
   def create(run) do
     # No browser-controlled paths. Fresh VM/run namespaces are never auto-recovered.
@@ -31,19 +32,32 @@ defmodule Tax.Lab.Storage do
         with {:ok, io} <- File.open(temp, [:write, :binary, :exclusive]) do
           result =
             try do
-              with :ok <- IO.binwrite(io, bytes), do: :file.sync(io)
+              with :ok <- storage_step(:write, fn -> IO.binwrite(io, bytes) end),
+                   do: storage_step(:sync, fn -> :file.sync(io) end)
             rescue
               _ -> {:error, :write_failed}
             end
 
           closed = File.close(io)
-          with :ok <- result, :ok <- closed, do: File.rename(temp, path)
+          closed = if closed == :ok, do: storage_step(:close, fn -> :ok end), else: closed
+
+          with :ok <- result,
+               :ok <- closed,
+               do: storage_step(:rename, fn -> File.rename(temp, path) end)
         end
       after
         # Never remove the authoritative target or promote an orphan temp.
         File.rm(temp)
       end
     end
+  end
+
+  # Deterministic test errors at the acknowledgement boundary, not a claim
+  # about physical crash atomicity. Test-only and never a browser argument.
+  defp storage_step(step, operation) do
+    if @test_faults and Application.get_env(:tax, :lab_test_storage_fault) == step,
+      do: {:error, :injected_storage_failure},
+      else: operation.()
   end
 
   def read(path, run) do

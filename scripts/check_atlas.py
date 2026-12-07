@@ -41,12 +41,22 @@ for assoc in d['source_associations']:
     known = {'node': set(nodes), 'edge': set(edges), 'command': {c['id'] for c in d['capabilities']},
              'law': {law['id'] for law in d['laws']}, 'widget': {w['id'] for w in d['widgets']},
              'event': {f'{role}:{name}' for role, kinds in d['event_kinds'].items() for name in kinds},
-             'port': {f'{n["id"]}:{port}' for n in nodes.values() for port in n['ports']}}
+             'port': {f'{n["id"]}:{port}' for n in nodes.values() for port in n['ports']},
+             'guard': {g['id'] for g in d['guards']}, 'candidate': {c['id'] for c in d['discovery_candidates']}}
     assert subject in known[kind], assoc
 for role, kinds in d['event_kinds'].items():
     assert role in nodes
     for name, event in kinds.items():
         assert event['source_refs'] and set(event['source_refs']) <= sources.keys(), (role, name)
+ast = json.loads((ROOT/'priv/catalog/discovery.json').read_text())
+assert {c['id'] for c in ast['candidates']} == {c['id'] for c in d['discovery_candidates']}
+for candidate in d['discovery_candidates']:
+    assert candidate['revision'] == ast['revision']
+    assert set(candidate['source_refs']) <= sources.keys()
+    if candidate['source_status'] != 'matching bytes':
+        assert candidate['source_refs'] == []
+for guard in d['guards']:
+    assert guard['source_refs'] and set(guard['source_refs']) <= sources.keys()
 assert {s['id'] for s in d['scenarios']} == {f'S{i:02}' for i in range(1, 10)}
 assert {w['id'] for w in d['widgets']} == {f'UI{i:02}' for i in range(1, 46)}
 assert len(d['fixture_frames']) == 12
@@ -79,6 +89,9 @@ with sync_playwright() as p:
     page.get_by_role('button', name='Illustrative lost-reply walkthrough').click()
     expect(page.locator('.atlas-context')).to_contain_text('Illustrative authored walkthrough')
     expect(page.get_by_role('button', name='effect_committed', exact=True)).to_have_count(0)
+    page.get_by_role('button', name='Play walkthrough').click()
+    expect(page.locator('#atlas-position')).not_to_have_value('0')
+    page.get_by_role('button', name='Pause walkthrough').click()
     page.get_by_role('button', name='Last', exact=True).click()
     expect(page.get_by_role('button', name='effect_committed', exact=True)).to_be_visible()
     page.get_by_role('button', name='effect_committed', exact=True).click()

@@ -4,10 +4,17 @@ defmodule Tax.Lab.Pool do
   alias Tax.Atlas.Capture
   alias Tax.Runtime.Observe
   def start_link(run), do: GenServer.start_link(__MODULE__, run, name: __MODULE__)
-  def snapshot, do: GenServer.call(__MODULE__, :snapshot, 250)
-  def acquire(attempt, pid), do: GenServer.call(__MODULE__, {:acquire, attempt, pid}, 500)
-  def release(attempt, pid), do: GenServer.call(__MODULE__, {:release, attempt, pid}, 500)
-  def resize(value), do: GenServer.call(__MODULE__, {:resize, value}, 500)
+  def snapshot(pool \\ __MODULE__), do: GenServer.call(pool, :snapshot, 250)
+
+  def acquire(pool, run, attempt, pid),
+    do: GenServer.call(pool, {:acquire, run, attempt, pid}, 500)
+
+  def release(run, attempt, pid), do: release(__MODULE__, run, attempt, pid)
+
+  def release(pool, run, attempt, pid),
+    do: GenServer.call(pool, {:release, run, attempt, pid}, 500)
+
+  def resize(pool, run, value), do: GenServer.call(pool, {:resize, run, value}, 500)
   @impl true
   def init(run), do: {:ok, %{run: run, capacity: 2, held: %{}}}
 
@@ -25,7 +32,7 @@ defmodule Tax.Lab.Pool do
   @impl true
   def handle_call(:snapshot, _, s), do: {:reply, view(s), s}
 
-  def handle_call({:acquire, id, pid}, _, s) do
+  def handle_call({:acquire, run, id, pid}, _, %{run: run} = s) do
     cond do
       not Process.alive?(pid) ->
         {:reply, {:error, :worker_down}, s}
@@ -58,12 +65,20 @@ defmodule Tax.Lab.Pool do
     end
   end
 
-  def handle_call({:release, id, pid}, _, s) do
+  def handle_call({:acquire, _, _, _}, _, s), do: {:reply, {:error, :stale_context}, s}
+
+  def handle_call({:release, run, id, pid}, _, %{run: run} = s) do
     case s.held[id] do
       %{pid: ^pid, ref: ref} ->
         Process.demonitor(ref, [:flush])
         next = %{s | held: Map.delete(s.held, id)}
-        report(next, "permit_released", %{attempt_id: id, reason: "terminal"})
+
+        report(next, "permit_released", %{
+          attempt_id: id,
+          owner_incarnation: Observe.incarnation(pid),
+          reason: "explicit_release"
+        })
+
         {:reply, :ok, next}
 
       _ ->
@@ -71,7 +86,10 @@ defmodule Tax.Lab.Pool do
     end
   end
 
-  def handle_call({:resize, value}, _, s) when is_integer(value) and value in 1..4 do
+  def handle_call({:release, _, _, _}, _, s), do: {:reply, {:error, :stale_context}, s}
+
+  def handle_call({:resize, run, value}, _, %{run: run} = s)
+      when is_integer(value) and value in 1..4 do
     if value < map_size(s.held) do
       report(s, "resize_rejected", %{value: value})
       {:reply, {:error, :held_exceeds_capacity}, s}
@@ -82,7 +100,7 @@ defmodule Tax.Lab.Pool do
     end
   end
 
-  def handle_call({:resize, _}, _, s), do: {:reply, {:error, :invalid}, s}
+  def handle_call({:resize, _, _}, _, s), do: {:reply, {:error, :invalid}, s}
   @impl true
   def handle_info({:DOWN, ref, :process, pid, _}, s) do
     case Enum.find(s.held, fn {_, v} -> v.ref == ref and v.pid == pid end) do

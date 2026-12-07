@@ -7,3 +7,6 @@ config :tax, TaxWeb.Endpoint,
 config :logger, :level, :warning
 
 config :tax, :demo_tick, false
+
+# Fixed local owner acknowledgement-loss regression seam, never enabled in dev/prod.
+config :tax, :lab_test_faults, true

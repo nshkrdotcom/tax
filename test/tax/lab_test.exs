@@ -15,6 +15,8 @@ defmodule Tax.LabTest do
 
     on_exit(fn ->
       Application.put_env(:tax, :lab_timeout, old)
+      Application.delete_env(:tax, :lab_test_lost_ack)
+      Application.delete_env(:tax, :lab_test_storage_fault)
 
       if old_root,
         do: Application.put_env(:tax, :lab_storage_root, old_root),
@@ -269,5 +271,248 @@ defmodule Tax.LabTest do
     eventually(fn -> Controller.snapshot().readiness != "ready" end)
     refute Enum.any?(Capture.read().records, &(&1.kind == "authority_activated"))
     assert File.dir?(file)
+  end
+
+  test "lost permit, activation and worker-grant acknowledgements preserve actual outcomes" do
+    for step <- [:acquire, :activate, :grant] do
+      assert :ok = reset()
+      assert :ok = command("submit_job", "lab.controller", %{"job_id" => "job", "payload" => "X"})
+      old_run = Controller.snapshot().run_id
+      old_worker = Controller.target_pid("lab.worker-a")
+      Application.put_env(:tax, :lab_test_lost_ack, step)
+
+      assert {:error, :outcome_unknown} =
+               command("transfer_authority", "lab.authority", %{
+                 "job_id" => "job",
+                 "worker_id" => "a"
+               })
+
+      Application.delete_env(:tax, :lab_test_lost_ack)
+      assert Controller.snapshot().readiness == "blocked"
+      assert hd(Controller.snapshot().commands).status == "unknown"
+      assert %{held_count: 1, attempts: [permit]} = Pool.snapshot()
+      assert permit.owner_incarnation == Observe.incarnation(old_worker)
+      assert Store.snapshot().commit_count == 0
+      authority = Store.snapshot().records["job"]
+      worker = Worker.snapshot("a")
+
+      case step do
+        :acquire ->
+          assert is_nil(authority)
+          assert worker.phase == :idle
+
+        :activate ->
+          assert authority.attempt_id == permit.attempt_id
+          assert worker.phase == :idle
+
+        :grant ->
+          assert authority.attempt_id == permit.attempt_id
+          assert worker.phase == :admitted
+          assert worker.grant == authority
+      end
+
+      assert {:error, :reset_required} = command("set_capacity", "lab.pool", %{"value" => 1})
+      assert Pool.snapshot().held_count == 1
+      assert :ok = reset()
+      refute Process.alive?(old_worker)
+      refute Controller.snapshot().run_id == old_run
+      assert Pool.snapshot().held_count == 0
+      assert Store.snapshot().records == %{}
+    end
+  end
+
+  test "a retry dispatch acknowledgement loss cannot restore the old attempt identity" do
+    assert :ok = reset()
+    script("S01")
+    previous = Controller.snapshot().jobs["job"].attempt_id
+    Application.put_env(:tax, :lab_test_lost_ack, :retry_dispatch)
+
+    assert {:error, :outcome_unknown} =
+             command("retry_authorized", "lab.worker-a", %{"job_id" => "job"})
+
+    current = Controller.snapshot().jobs["job"].attempt_id
+    refute current == previous
+    assert Store.snapshot().records["job"].attempt_id == current
+    assert Controller.snapshot().readiness == "blocked"
+    eventually(fn -> Worker.snapshot("a").phase == :done end)
+    eventually(fn -> Pool.snapshot().held_count == 0 end)
+    assert Store.snapshot().commit_count == 1
+    assert Controller.snapshot().jobs["job"].attempt_id == current
+  end
+
+  test "command audit rejects stale, duplicate and malformed intents without retaining input" do
+    assert :ok = reset()
+    request = request("set_capacity", "lab.pool", %{"value" => 1})
+    assert :ok = Controller.command(request)
+    assert {:error, :duplicate_command} = Controller.command(request)
+    assert {:error, :invalid_request} = Controller.command(%{"sensitive" => "not-retained"})
+
+    invalid = request("set_capacity", "lab.pool", %{"value" => 5})
+    assert {:error, :invalid_arguments} = Controller.command(invalid)
+    assert Pool.snapshot().capacity == 1
+    assert Store.snapshot().commit_count == 0
+
+    assert Enum.map(Controller.snapshot().rejections, & &1.reason) == [
+             "invalid_arguments",
+             "invalid_request",
+             "duplicate_command"
+           ]
+
+    refute Jason.encode!(Capture.read()) =~ "not-retained"
+  end
+
+  test "real held request can commit after timeout without releasing its permit early" do
+    assert :ok = reset()
+    assert :ok = command("submit_job", "lab.controller", %{"job_id" => "job", "payload" => "X"})
+    assert :ok = command("hold_next_request", "lab.channel", %{"worker_id" => "a"})
+
+    assert :ok =
+             command("transfer_authority", "lab.authority", %{
+               "job_id" => "job",
+               "worker_id" => "a"
+             })
+
+    assert :ok = command("dispatch_granted", "lab.worker-a", %{"job_id" => "job"})
+    eventually(fn -> Worker.snapshot("a").phase == :unknown end)
+    assert Pool.snapshot().held_count == 1
+    assert Store.snapshot().commit_count == 0
+    assert [held] = Channel.snapshot().held
+
+    assert :ok =
+             command("release_held_request", "lab.channel", %{"message_id" => held.message_id})
+
+    eventually(fn -> Worker.snapshot("a").phase == :done end)
+    eventually(fn -> Pool.snapshot().held_count == 0 end)
+    assert Store.snapshot().commit_count == 1
+    events = Capture.read().records
+    held_event = Enum.find(events, &(&1.kind == "message_held"))
+    released = Enum.find(events, &(&1.kind == "message_released"))
+    assert held_event.event_id in released.causal_parents
+  end
+
+  test "controller replacement stops old run and requires explicit reset" do
+    assert :ok = reset()
+    old = Controller.target_pid("lab.controller")
+    worker = Controller.target_pid("lab.worker-a")
+    old_run = Controller.snapshot().run_id
+    stale = request("set_capacity", "lab.pool", %{"value" => 1})
+    Process.exit(old, :kill)
+
+    eventually(fn ->
+      pid = Controller.target_pid("lab.controller")
+
+      is_pid(pid) and pid != old and not Process.alive?(worker) and
+        is_pid(Process.whereis(Tax.Lab.Runs))
+    end)
+
+    assert Controller.snapshot().run_id == nil
+    assert Controller.snapshot().readiness == "reset_required"
+    assert {:error, :stale_context} = Controller.command(stale)
+    assert :ok = reset()
+    refute Controller.snapshot().run_id == old_run
+    assert Pool.snapshot().held_count == 0
+    assert Store.snapshot().commit_count == 0
+  end
+
+  @tag capture_log: true
+  test "write, sync, close and rename failure leave the previous file authoritative" do
+    for step <- [:write, :sync, :close, :rename] do
+      assert :ok = reset("synced-file")
+      assert :ok = command("submit_job", "lab.controller", %{"job_id" => "job", "payload" => "X"})
+      run = Controller.snapshot().run_id
+      root = Application.fetch_env!(:tax, :lab_storage_root)
+      file = Path.join([root, "tax-atlas-" <> Observe.vm_id(), run <> ".json"])
+      assert {:ok, before} = Tax.Lab.Storage.read(file, run)
+      bytes = File.read!(file)
+      Application.put_env(:tax, :lab_test_storage_fault, step)
+
+      assert {:error, _} =
+               command("transfer_authority", "lab.authority", %{
+                 "job_id" => "job",
+                 "worker_id" => "a"
+               })
+
+      Application.delete_env(:tax, :lab_test_storage_fault)
+      assert File.read!(file) == bytes
+      assert {:ok, ^before} = Tax.Lab.Storage.read(file, run)
+      assert Path.wildcard(file <> ".tmp-*") == []
+      refute Enum.any?(Capture.read().records, &(&1.kind == "authority_activated"))
+      eventually(fn -> Controller.snapshot().readiness != "ready" end)
+    end
+  end
+
+  test "command readback and retained sample are not a commit or a later observation" do
+    assert :ok = reset()
+    assert :ok = command("set_capacity", "lab.pool", %{"value" => 1})
+    assert Pool.snapshot().capacity == 1
+    record = hd(Controller.snapshot().commands)
+    assert record.status == "observed"
+    assert record.domain_outcome == "capacity_observed"
+    capture = Capture.read()
+    observed = Enum.find(capture.records, &(&1.kind == "command_owner_observed"))
+    assert observed.fields.observation.pool.capacity == 1
+    assert observed.event_id in record.evidence_refs
+    assert Store.snapshot().commit_count == 0
+
+    retained =
+      eventually(fn ->
+        current = Capture.read()
+
+        Enum.find(current.independent_samples, fn entry ->
+          get_in(entry, [:instances, "lab.pool", :state, :capacity]) == 1
+        end)
+      end)
+
+    capture = Capture.read()
+    assert {:ok, initial} = Capture.frame_at(capture, capture.run_id, capture.epoch, 0)
+    refute get_in(initial, [:independent_samples, "lab.pool", :state, :capacity]) == 1
+
+    assert {:ok, selected} =
+             Capture.frame_at(capture, capture.run_id, capture.epoch, retained.position)
+
+    assert selected.independent_samples["lab.pool"].state.capacity == 1
+  end
+
+  test "wrong reply result and old message identity cannot finish a real worker" do
+    assert :ok = reset()
+    assert :ok = command("submit_job", "lab.controller", %{"job_id" => "job", "payload" => "X"})
+    assert :ok = command("hold_next_request", "lab.channel", %{"worker_id" => "a"})
+
+    assert :ok =
+             command("transfer_authority", "lab.authority", %{
+               "job_id" => "job",
+               "worker_id" => "a"
+             })
+
+    assert :ok = command("dispatch_granted", "lab.worker-a", %{"job_id" => "job"})
+    eventually(fn -> Worker.snapshot("a").phase == :unknown end)
+    worker = Controller.target_pid("lab.worker-a")
+    channel = Controller.target_pid("lab.channel")
+    held = hd(Channel.snapshot().held)
+    grant = Worker.snapshot(worker).grant
+
+    effect =
+      Map.merge(
+        Map.take(grant, [:operation_key, :payload, :epoch, :attempt_id, :owner_incarnation]),
+        %{result: "applied:X"}
+      )
+
+    # Explicit test-only delivery of an invalid reply to the actual Worker.
+    send(
+      worker,
+      {:lab_reply, channel, held.message_id, :effect_committed, %{effect | result: "wrong"}, nil}
+    )
+
+    assert Worker.snapshot(worker).phase == :unknown
+    send(worker, {:lab_reply, channel, "old-message", :effect_committed, effect, nil})
+    assert Worker.snapshot(worker).phase == :unknown
+    assert Pool.snapshot().held_count == 1
+    assert Store.snapshot().commit_count == 0
+
+    assert :ok =
+             command("release_held_request", "lab.channel", %{"message_id" => held.message_id})
+
+    eventually(fn -> Worker.snapshot(worker).phase == :done end)
+    assert Store.snapshot().commit_count == 1
   end
 end

@@ -16,7 +16,10 @@ defmodule Tax.Lab.Worker do
   defp address(pid) when is_pid(pid), do: pid
   defp address(worker), do: name(worker)
   def snapshot(worker), do: :gen_statem.call(address(worker), :snapshot, 250)
-  def grant(worker, record), do: :gen_statem.call(address(worker), {:grant, record}, 500)
+
+  def grant(worker, run, record),
+    do: :gen_statem.call(address(worker), {:grant, run, record}, 500)
+
   def dispatch(worker, job), do: :gen_statem.call(address(worker), {:dispatch, job}, 500)
   def reconcile(worker, job), do: :gen_statem.call(address(worker), {:reconcile, job}, 500)
   @impl true
@@ -33,8 +36,12 @@ defmodule Tax.Lab.Worker do
     do:
       Capture.emit(data.run_id, "lab.worker-" <> data.worker_id, kind, fields, view(phase, data),
         parents: Enum.filter([parent], &is_binary/1),
-        edge: if(kind == "request_sent", do: "lab.worker-#{data.worker_id}:messages:lab.channel")
+        edge: event_edge(kind, data.worker_id)
       )
+
+  defp event_edge("request_sent", worker), do: "lab.worker-#{worker}:messages:lab.channel"
+  defp event_edge("reply_observed", worker), do: "lab.channel:messages:lab.worker-#{worker}"
+  defp event_edge(_, _), do: nil
 
   @impl true
   def handle_event(:internal, :started, :idle, d) do
@@ -47,7 +54,7 @@ defmodule Tax.Lab.Worker do
   def handle_event({:call, from}, :snapshot, phase, d),
     do: {:keep_state_and_data, [{:reply, from, view(phase, d)}]}
 
-  def handle_event({:call, from}, {:grant, record}, phase, d)
+  def handle_event({:call, from}, {:grant, run, record}, phase, %{run_id: run} = d)
       when phase in [:idle, :done, :rejected] do
     if record.owner_incarnation == Observe.incarnation(self()) do
       next = %{d | grant: record, message_id: nil, result: nil}
@@ -101,11 +108,13 @@ defmodule Tax.Lab.Worker do
   end
 
   def handle_event({:call, from}, {:reconcile, job}, :unknown, %{grant: %{scope: job} = g} = d) do
-    case Store.lookup_evidence(job) do
-      {%{operation_key: key, payload: payload} = effect, event}
-      when key == g.operation_key and payload == g.payload ->
-        case finish(:done, d, effect, "attempt_reconciled", event) do
-          {:next_state, phase, next} -> {:next_state, phase, next, [{:reply, from, :ok}]}
+    case Store.lookup_evidence(d.run_id, job) do
+      {effect, event} when is_map(effect) ->
+        if matching_reply?(:duplicate_reused, effect, g) do
+          {:next_state, phase, next} = finish(:done, d, effect, "attempt_reconciled", event)
+          {:next_state, phase, next, [{:reply, from, :ok}]}
+        else
+          {:keep_state_and_data, [{:reply, from, {:error, :still_unknown}}]}
         end
 
       _ ->
@@ -140,7 +149,7 @@ defmodule Tax.Lab.Worker do
   defp finish(phase, d, result, kind, parent) do
     next = %{d | result: result}
     report(phase, next, kind, %{message_id: d.message_id, grant: d.grant, result: result}, parent)
-    Pool.release(d.grant.attempt_id, self())
+    Pool.release(d.run_id, d.grant.attempt_id, self())
 
     if controller = Process.whereis(Tax.Lab.Controller),
       do: send(controller, {:lab_terminal, d.run_id, d.grant.scope, d.grant.attempt_id, phase})
