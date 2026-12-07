@@ -15,7 +15,7 @@ The name is a nod to the unavoidable tax of distributed systems: coordination, u
 
 ## Status: living codebase atlas implementation candidate
 
-The new root view is a curated, multiscale map of the actual Tax codebase.
+The dynamic atlas at `/atlas` is a curated, multiscale map of the actual Tax codebase. The landing page at `/` features the supplied static 00211 execution cinema; `/visualizations` groups the five other standalone interactive machine diagrams.
 It adds exact source excerpts and Git provenance, a shared read-only runtime
 sampler, a bounded retained-prefix capture and a local fenced-work laboratory.
 The original 14 mechanism workbenches remain under `/mechanisms/:id`.
@@ -44,7 +44,7 @@ mix setup
 mix phx.server
 ```
 
-Open [the atlas](http://127.0.0.1:4000/) at port 4000. The Lab is available on the same development server. In the [Lab controller](http://127.0.0.1:4000/atlas/lab/lab.controller), choose Reset to start the first run. Startup requires no environment variables.
+Open [00211 Cinema](http://127.0.0.1:4000/) at port 4000, or [the live atlas](http://127.0.0.1:4000/atlas). [Machine visualizations](http://127.0.0.1:4000/visualizations) contains the other five static diagrams. The Lab is available on the same development server. In the [Lab controller](http://127.0.0.1:4000/atlas/lab/lab.controller), choose Reset to start the first run. Startup requires no environment variables.
 
 For the original workbench, open `/mechanisms/admission`, choose Saturation, step through the rejected third acquisition, and inspect CAP-1. Run the real command, then switch to Observe live. The shared ledger emits an acquire/release heartbeat every 2.5 seconds. Open a second browser tab to see the same retained observations. Select LiveView / self-inspection and sample the actual connected process. All commands are local fixtures; do not expose this developer workbench publicly.
 

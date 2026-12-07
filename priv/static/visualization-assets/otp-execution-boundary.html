@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Generalized OTP-to-Foreign Execution Boundary Lifecycle</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --page: #090a0d; --card: #121318; --border: #22242e;
+      --tile: #181a22; --tile-border: #252834;
+      --text: #eef0f6; --muted: #8e95ab; --disabled: #555b70;
+      --accent: #7c98ff; --visited: #5264a8; --active-fill: #1e2b5c;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--page); color: var(--text); font-family: var(--sans); font-size: 14px; line-height: 1.5; }
+    main { width: min(100%, 900px); margin: 0 auto; padding: 32px 16px 28px; }
+    h1,h2,p { margin: 0; }
+    .eyebrow { font: 600 10px/1.4 var(--mono); letter-spacing: .15em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+    h1 { font-size: clamp(22px, 3.4vw, 28px); font-weight: 650; line-height: 1.25; letter-spacing: -.035em; text-wrap: balance; }
+    .intro { color: var(--muted); font-size: 14px; line-height: 1.6; margin: 9px 0 20px; max-width: 100%; }
+    .card { border: 1px solid var(--border); border-radius: 16px; background: var(--card); margin-top: 12px; }
+    .controls { padding: 16px; }
+    .scenario-list { display: flex; flex-wrap: wrap; gap: 8px; }
+    button { font: inherit; color: var(--text); cursor: pointer; border: 1px solid #35394a; border-radius: 999px; background: #181a22; min-height: 36px; padding: 7px 14px; transition: background-color 160ms, border-color 160ms, color 160ms; }
+    button:hover:not(:disabled) { border-color: #7c98ff; background: #242a3d; }
+    button:focus-visible, .diagram-scroll:focus-visible { outline: 2px solid #c0ccff; outline-offset: 4px; }
+    .scenario { font-size: 13px; font-weight: 550; white-space: nowrap; }
+    .scenario[aria-pressed="true"] { color: #fff; background: #25377a; border-color: var(--accent); }
+    .control-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .control-context { min-width: 0; display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; flex: 1 1 330px; }
+    .step-badge { display: inline-flex; align-items: center; gap: 7px; border: 1px solid #35394a; border-radius: 999px; background: #181a22; padding: 5px 10px; font: 11px/1.45 var(--mono); color: var(--text); }
+    .step-badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: none; }
+    .step-badge.inspecting::before { background: #d1dbff; }
+    .helper { color: var(--muted); font-size: 12px; }
+    .return { color: #aebdff; padding: 4px 2px; border: none; border-radius: 3px; background: none; min-height: 24px; text-decoration: underline; text-underline-offset: 3px; font-size: 12px; }
+    .return:hover:not(:disabled) { background: none; color: #fff; }
+    .navigation { display: flex; gap: 8px; margin-left: auto; }
+    .navigation button { min-width: 82px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-size: 13px; font-weight: 600; }
+    .navigation svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+    #next { background: #2a43a8; border-color: var(--accent); color: #fff; }
+    #next:hover:not(:disabled) { background: #354fc1; }
+    button:disabled, #next:disabled { cursor: not-allowed; color: var(--disabled); border-color: #252834; background: #15171e; }
+    [hidden] { display: none !important; }
+    .diagram-card { padding: 12px; }
+    .diagram-scroll { overflow-x: auto; border-radius: 12px; scrollbar-color: #434961 #171921; scrollbar-width: thin; }
+    .diagram { display: block; width: 100%; height: auto; min-width: 720px; font-family: var(--sans); overflow: visible; }
+    .lane-shape { fill: #171921; stroke: #252834; stroke-width: 1; }
+    .lane-shape.boundary { fill: #14161e; stroke: #4b5066; stroke-width: 1.5; stroke-dasharray: 6 5; }
+    .lane-title { font: italic 11px var(--mono); fill: #a0a7bc; }
+    .edge-base, .edge-flow { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .edge-base { stroke: #555d75; stroke-width: 1.6; stroke-dasharray: 2 5; marker-end: url(#arrow-idle); transition: stroke 200ms, opacity 200ms; }
+    .edge-flow { opacity: 0; pointer-events: none; stroke: var(--accent); stroke-width: 2.3; stroke-dasharray: 7 6; }
+    .edge.visited .edge-base { stroke: var(--visited); stroke-dasharray: none; marker-end: url(#arrow-visited); }
+    .edge.active .edge-base { stroke: #5264a8; stroke-width: 2.2; stroke-dasharray: none; marker-end: none; }
+    .edge.active .edge-flow { opacity: 1; marker-end: url(#arrow-active); filter: drop-shadow(0 0 4px #7c98ff88); animation: march .8s linear infinite; }
+    @keyframes march { to { stroke-dashoffset: -26; } }
+    .edge-label { pointer-events: none; }
+    .edge-label rect { fill: var(--card); stroke: #292d3b; stroke-width: .75; }
+    .edge-label text { font: 10.5px var(--mono); fill: #a0a7bc; }
+    .edge-label.visited rect { stroke: #465580; fill: #1d2336; }
+    .edge-label.visited text { fill: #b0bde9; }
+    .edge-label.active rect { fill: #202d59; stroke: var(--accent); stroke-width: 1; }
+    .edge-label.active text { fill: #e3e9ff; }
+    .node { cursor: pointer; outline: none; --node-accent: var(--accent); --node-active-fill: var(--active-fill); --node-glow: #7c98ff59; }
+    .node[data-node="uncertain"] { --node-accent: #d99b38; --node-active-fill: #2b2214; --node-glow: #d99b384d; }
+    .node[data-node="canceling"] { --node-accent: #d95f6a; --node-active-fill: #2b161a; --node-glow: #d95f6a4d; }
+    .node[data-node="settled"] { --node-accent: #3fa876; --node-active-fill: #14261e; --node-glow: #3fa8764d; }
+    .node-shape { fill: #161820; stroke: #35394a; stroke-width: 1.25; transition: fill 180ms, stroke 180ms, filter 180ms; }
+    .node-title { font-size: 13.5px; font-weight: 650; fill: #a3aabd; pointer-events: none; }
+    .node-subtitle { font: italic 10.5px var(--mono); fill: #8e95ab; pointer-events: none; }
+    .node.visited .node-shape { fill: #242a3d; stroke: var(--visited); }
+    .node.visited .node-title { fill: #d2d9f1; }
+    .node.active .node-shape { fill: var(--node-active-fill); stroke: var(--node-accent); stroke-width: 2; filter: drop-shadow(0 0 12px var(--node-glow)); }
+    .node.active .node-title, .node.inspected .node-title { fill: #fff; }
+    .node.active .node-subtitle, .node.inspected .node-subtitle { fill: #d7dff5; }
+    .node:hover .node-shape { stroke: #9faee8; }
+    .inspection-ring, .focus-ring { fill: none; pointer-events: none; opacity: 0; }
+    .inspection-ring { stroke: #d1dbff; stroke-width: 1.5; stroke-dasharray: 4 3; }
+    .focus-ring { stroke: #f0f3ff; stroke-width: 2; }
+    .node.inspected .inspection-ring, .node:focus-visible .focus-ring { opacity: 1; }
+    .node.inspected:not(.active) .node-shape { fill: #222a42; stroke: #b2c1ff; }
+    .diagram-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 9px 14px; padding: 4px 12px 6px; }
+    .legend { display: flex; gap: 7px 16px; flex-wrap: wrap; align-items: center; color: var(--muted); font-size: 11px; }
+    .legend-item { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
+    .legend-line { width: 17px; border-top: 2px dotted #555d75; }
+    .legend-line.visited { border-top: 2px solid var(--visited); }
+    .legend-line.active { border-top: 2px solid var(--accent); box-shadow: 0 0 5px #7c98ff66; }
+    .legend-ring { width: 16px; height: 10px; border: 1px dashed #d1dbff; border-radius: 5px; }
+    .keyboard-hint { color: var(--muted); font: 10px/1.5 var(--mono); }
+    .mobile-hint { display: none; color: var(--muted); font-size: 11px; padding: 0 12px 7px; }
+    .inspector { padding: 18px; }
+    .inspector-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 9px 14px; margin-bottom: 14px; }
+    .inspector-kicker { font: 10px/1.3 var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin-bottom: 5px; }
+    .inspector h2 { font-size: 20px; font-weight: 600; letter-spacing: -.025em; line-height: 1.25; }
+    .lane-tag { font: 10px/1.45 var(--mono); border: 1px solid #35394a; background: #181a22; border-radius: 999px; padding: 6px 10px; color: #aab1c7; max-width: 100%; }
+    .inspector-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .tile { min-height: 108px; background: var(--tile); border: 1px solid var(--tile-border); border-radius: 10px; padding: 13px; }
+    .tile h3 { margin: 0 0 7px; color: var(--muted); font: 11px/1.4 var(--mono); letter-spacing: .075em; }
+    .tile p { color: #e2e6f0; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    @media (max-width: 775px) { .mobile-hint { display: block; } }
+    @media (max-width: 560px) {
+      main { padding: 22px 10px; } .controls, .inspector { padding: 13px; } .diagram-card { padding: 7px; }
+      .scenario { font-size: 12px; padding: 8px 11px; min-height: 40px; }
+      .inspector-grid { grid-template-columns: 1fr; } .tile { min-height: 0; }
+      .navigation { width: 100%; } .navigation button { flex: 1; min-height: 42px; }
+      .diagram-footer { padding: 6px; } .mobile-hint { padding: 0 6px 6px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .edge.active .edge-flow { stroke-dasharray: none; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="eyebrow">Interactive architecture / state machine</p>
+    <h1>Generalized OTP-to-Foreign Execution Boundary Lifecycle</h1>
+    <p class="intro">The interactive diagram below maps this generalized lifecycle across the local OTP boundary and the foreign execution domain—step through the failure scenarios to see how ambiguous local events route through fencing and reconciliation before settlement.</p>
+  </header>
+  <section class="card controls" aria-label="Scenario and step controls">
+    <div class="scenario-list" role="group" aria-label="Choose a scenario">
+      <button class="scenario" type="button" data-scenario="0" aria-pressed="true" aria-keyshortcuts="1">Happy Path</button>
+      <button class="scenario" type="button" data-scenario="1" aria-pressed="false" aria-keyshortcuts="2">Local :DOWN / Timeout</button>
+      <button class="scenario" type="button" data-scenario="2" aria-pressed="false" aria-keyshortcuts="3">Stale Lease / Split-Brain</button>
+      <button class="scenario" type="button" data-scenario="3" aria-pressed="false" aria-keyshortcuts="4">Remote Cancel</button>
+    </div>
+    <div class="control-row">
+      <div class="control-context">
+        <span class="step-badge" id="step-badge">Step 1 / 4</span>
+        <span class="helper" id="helper">Click any state node to inspect invariants</span>
+        <button type="button" class="return" id="resume" hidden>Return to Step 1</button>
+      </div>
+      <div class="navigation">
+        <button type="button" id="prev" aria-label="Previous step" aria-keyshortcuts="ArrowLeft" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>Prev</button>
+        <button type="button" id="next" aria-label="Next step" aria-keyshortcuts="ArrowRight">Next<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
+      </div>
+    </div>
+  </section>
+  <section class="card diagram-card" aria-label="Interactive lifecycle diagram">
+    <p class="mobile-hint">Swipe or scroll horizontally to explore the full diagram.</p>
+    <div class="diagram-scroll" id="diagram-scroll" tabindex="0" role="region" aria-label="Scrollable state machine">
+      <svg class="diagram" viewBox="0 0 840 510" xmlns="http://www.w3.org/2000/svg" role="group" aria-labelledby="diagram-title diagram-desc">
+        <title id="diagram-title">OTP-to-foreign execution state machine</title>
+        <desc id="diagram-desc">Three horizontal domains contain six interactive states. Admission leads to leased and fenced, then foreign running. Running can settle directly, enter uncertain reconciliation, or enter two-phase cancel. Both intermediate states lead to fenced settlement. Select a node to inspect its invariants.</desc>
+        <defs>
+          <marker id="arrow-idle" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L8 4 L0 8 Z" fill="#555d75"/></marker>
+          <marker id="arrow-visited" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L8 4 L0 8 Z" fill="#5264a8"/></marker>
+          <marker id="arrow-active" markerWidth="9" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9 Z" fill="#7c98ff"/></marker>
+        </defs>
+          <g class="lane" data-lane="local"><rect class="lane-shape" x="12" y="12" width="816" height="104" rx="12"/><text class="lane-title" x="814" y="32" text-anchor="end">Local OTP Supervision Domain</text></g>
+          <g class="lane" data-lane="boundary"><rect class="lane-shape boundary" x="12" y="132" width="816" height="246" rx="12"/><text class="lane-title" x="814" y="152" text-anchor="end">Epistemic Proof Boundary &amp; Fenced Store</text></g>
+          <g class="lane" data-lane="foreign"><rect class="lane-shape" x="12" y="394" width="816" height="104" rx="12"/><text class="lane-title" x="814" y="414" text-anchor="end">Foreign Execution Domain</text></g>
+          <g class="edge" data-edge="admission-&gt;leased" aria-hidden="true"><path class="edge-base" d="M109 98 V225"/><path class="edge-flow" d="M109 98 V225"/></g>
+          <g class="edge" data-edge="leased-&gt;running" aria-hidden="true"><path class="edge-base" d="M109 281 V420"/><path class="edge-flow" d="M109 281 V420"/></g>
+          <g class="edge" data-edge="running-&gt;uncertain" aria-hidden="true"><path class="edge-base" d="M187 436 H232 Q244 436 244 424 V204 Q244 192 256 192 H296"/><path class="edge-flow" d="M187 436 H232 Q244 436 244 424 V204 Q244 192 256 192 H296"/></g>
+          <g class="edge" data-edge="running-&gt;canceling" aria-hidden="true"><path class="edge-base" d="M190 448 H364 Q376 448 376 436 V346"/><path class="edge-flow" d="M190 448 H364 Q376 448 376 436 V346"/></g>
+          <g class="edge" data-edge="running-&gt;settled" aria-hidden="true"><path class="edge-base" d="M187 461 H630 Q642 461 642 449 V281"/><path class="edge-flow" d="M187 461 H630 Q642 461 642 449 V281"/></g>
+          <g class="edge" data-edge="uncertain-&gt;settled" aria-hidden="true"><path class="edge-base" d="M456 192 H578 Q590 192 590 204 V226 Q590 238 602 238 H612"/><path class="edge-flow" d="M456 192 H578 Q590 192 590 204 V226 Q590 238 602 238 H612"/></g>
+          <g class="edge" data-edge="canceling-&gt;settled" aria-hidden="true"><path class="edge-base" d="M456 318 H578 Q590 318 590 306 V280 Q590 268 602 268 H612"/><path class="edge-flow" d="M456 318 H578 Q590 318 590 306 V280 Q590 268 602 268 H612"/></g>
+          <g class="edge-label" data-edge-label="admission-&gt;leased" aria-hidden="true"><rect x="59.0" y="164" width="100" height="20" rx="7"/><text x="109" y="174" dy=".35em" text-anchor="middle">Permit + CAS</text></g>
+          <g class="edge-label" data-edge-label="leased-&gt;running" aria-hidden="true"><rect x="49.0" y="325" width="120" height="20" rx="7"/><text x="109" y="335" dy=".35em" text-anchor="middle">dispatch(fence)</text></g>
+          <g class="edge-label" data-edge-label="running-&gt;uncertain" aria-hidden="true"><rect x="196.0" y="235" width="96" height="20" rx="7"/><text x="244" y="245" dy=".35em" text-anchor="middle">:DOWN / EOF</text></g>
+          <g class="edge-label" data-edge-label="running-&gt;canceling" aria-hidden="true"><rect x="263.5" y="438" width="87" height="20" rx="7"/><text x="307" y="448" dy=".35em" text-anchor="middle">Cancel req</text></g>
+          <g class="edge-label" data-edge-label="running-&gt;settled" aria-hidden="true"><rect x="443.0" y="451" width="124" height="20" rx="7"/><text x="505" y="461" dy=".35em" text-anchor="middle">Attested + fence</text></g>
+          <g class="edge-label" data-edge-label="uncertain-&gt;settled" aria-hidden="true"><rect x="469.0" y="182" width="106" height="20" rx="7"/><text x="522" y="192" dy=".35em" text-anchor="middle">probe / fence</text></g>
+          <g class="edge-label" data-edge-label="canceling-&gt;settled" aria-hidden="true"><rect x="460.0" y="308" width="124" height="20" rx="7"/><text x="522" y="318" dy=".35em" text-anchor="middle">quiesced / orphan</text></g>
+          <g class="node" data-node="admission" tabindex="0" role="button" aria-label="Inspect Admission Gate: budget &amp; deadline" aria-pressed="false"><rect class="focus-ring" x="22" y="36" width="174" height="68" rx="34"/><rect class="inspection-ring" x="24" y="38" width="170" height="64" rx="32"/><rect class="node-shape" x="28" y="42" width="162" height="56" rx="30"/><text class="node-title" x="109.0" y="65" text-anchor="middle">Admission Gate</text><text class="node-subtitle" x="109.0" y="82" text-anchor="middle">budget &amp; deadline</text></g>
+          <g class="node" data-node="leased" tabindex="0" role="button" aria-label="Inspect Leased &amp; Fenced: CAS epoch token" aria-pressed="false"><rect class="focus-ring" x="22" y="219" width="174" height="68" rx="34"/><rect class="inspection-ring" x="24" y="221" width="170" height="64" rx="32"/><rect class="node-shape" x="28" y="225" width="162" height="56" rx="30"/><text class="node-title" x="109.0" y="248" text-anchor="middle">Leased &amp; Fenced</text><text class="node-subtitle" x="109.0" y="265" text-anchor="middle">CAS epoch token</text></g>
+          <g class="node" data-node="running" tabindex="0" role="button" aria-label="Inspect Foreign Running: external attempt" aria-pressed="false"><rect class="focus-ring" x="22" y="414" width="174" height="68" rx="34"/><rect class="inspection-ring" x="24" y="416" width="170" height="64" rx="32"/><rect class="node-shape" x="28" y="420" width="162" height="56" rx="30"/><text class="node-title" x="109.0" y="443" text-anchor="middle">Foreign Running</text><text class="node-subtitle" x="109.0" y="460" text-anchor="middle">external attempt</text></g>
+          <g class="node" data-node="uncertain" tabindex="0" role="button" aria-label="Inspect Uncertain: reconciling state" aria-pressed="false"><rect class="focus-ring" x="290" y="158" width="172" height="68" rx="34"/><rect class="inspection-ring" x="292" y="160" width="168" height="64" rx="32"/><rect class="node-shape" x="296" y="164" width="160" height="56" rx="30"/><text class="node-title" x="376.0" y="187" text-anchor="middle">Uncertain</text><text class="node-subtitle" x="376.0" y="204" text-anchor="middle">reconciling state</text></g>
+          <g class="node" data-node="canceling" tabindex="0" role="button" aria-label="Inspect Two-Phase Cancel: epoch revoked" aria-pressed="false"><rect class="focus-ring" x="290" y="284" width="172" height="68" rx="34"/><rect class="inspection-ring" x="292" y="286" width="168" height="64" rx="32"/><rect class="node-shape" x="296" y="290" width="160" height="56" rx="30"/><text class="node-title" x="376.0" y="313" text-anchor="middle">Two-Phase Cancel</text><text class="node-subtitle" x="376.0" y="330" text-anchor="middle">epoch revoked</text></g>
+          <g class="node" data-node="settled" tabindex="0" role="button" aria-label="Inspect Fenced Settlement: terminal CAS" aria-pressed="false"><rect class="focus-ring" x="602" y="219" width="202" height="68" rx="34"/><rect class="inspection-ring" x="604" y="221" width="198" height="64" rx="32"/><rect class="node-shape" x="608" y="225" width="190" height="56" rx="30"/><text class="node-title" x="703.0" y="248" text-anchor="middle">Fenced Settlement</text><text class="node-subtitle" x="703.0" y="265" text-anchor="middle">terminal CAS</text></g>
+      </svg>
+    </div>
+    <div class="diagram-footer">
+      <div class="legend" aria-label="Diagram legend">
+        <span class="legend-item"><span class="legend-line active" aria-hidden="true"></span>Active transition</span>
+        <span class="legend-item"><span class="legend-line visited" aria-hidden="true"></span>Traversed</span>
+        <span class="legend-item"><span class="legend-line" aria-hidden="true"></span>Untouched</span>
+        <span class="legend-item"><span class="legend-ring" aria-hidden="true"></span>Inspecting</span>
+      </div>
+      <span class="keyboard-hint">← → steps · 1–4 scenarios</span>
+    </div>
+  </section>
+  <section class="card inspector" aria-label="Epistemic Proof Inspector" id="inspector">
+    <div class="inspector-header">
+      <div>
+        <p class="inspector-kicker">Epistemic Proof Inspector</p>
+        <h2 id="node-title">Admission Gate</h2>
+      </div>
+      <span class="lane-tag" id="lane-tag">Local OTP Supervision Domain</span>
+    </div>
+    <div class="inspector-grid" id="inspector-grid">
+      <article class="tile"><h3>LOCAL OBSERVATION</h3><p id="observation">Supervisor accepts work request within concurrency budget and deadline.</p></article>
+      <article class="tile"><h3>WHAT IS PROVEN</h3><p id="proven">Permit granted within budget and deadline.</p></article>
+      <article class="tile"><h3>WHAT REMAINS UNKNOWN</h3><p id="unknown">Nothing dispatched yet; foreign runtime untouched.</p></article>
+      <article class="tile"><h3>PROTOCOL ACTION</h3><p id="action">Acquire monotonic epoch lease via CAS before crossing boundary.</p></article>
+    </div>
+  </section>
+  <p class="sr-only" id="announcement" role="status" aria-live="polite" aria-atomic="true"></p>
+  <noscript><p style="margin-top:12px;color:#d99b38">JavaScript is required for scenario stepping and node inspection. The diagram and initial step remain visible.</p></noscript>
+</main>
+<script>
+  (() => {
+    'use strict';
+    // Complete, source-specified node invariants and scenario-specific evidence.
+    const NODES = {
+  "admission": {
+    "lane": "Local OTP Supervision Domain",
+    "observation": "Supervisor evaluates incoming work against concurrency permits, host pressure, and remaining deadline.",
+    "proven": "Permit granted within budget and deadline (or rejected synchronously at the edge).",
+    "unknown": "Nothing dispatched yet; foreign runtime untouched.",
+    "action": "Acquire monotonic epoch lease via CAS before crossing the boundary.",
+    "title": "Admission Gate",
+    "subtitle": "budget & deadline"
+  },
+  "leased": {
+    "lane": "Epistemic Proof Boundary & Fenced Store",
+    "observation": "Durable store commits (execution_id, attempt_id, fencing_token) via compare-and-swap.",
+    "proven": "Monotonic epoch token acquired; any prior attempt with a lower epoch is now fenced.",
+    "unknown": "Whether the foreign runtime is reachable or will accept dispatch.",
+    "action": "Invoke foreign driver dispatch(intent, fence) and persist attempt handle.",
+    "title": "Leased & Fenced",
+    "subtitle": "CAS epoch token"
+  },
+  "running": {
+    "lane": "Foreign Execution Domain",
+    "observation": "Foreign driver returned an external handle (OS PID, job ID, or RPC token) and local monitor is attached.",
+    "proven": "Dispatch was accepted by the foreign substrate under the current fencing epoch.",
+    "unknown": "Live foreign execution state between heartbeats, stream chunks, or final ack.",
+    "action": "Stream bounded I/O, renew progress-tied lease, and classify any OTP boundary event strictly.",
+    "title": "Foreign Running",
+    "subtitle": "external attempt"
+  },
+  "uncertain": {
+    "lane": "Epistemic Proof Boundary & Fenced Store",
+    "observation": "Local channel severed (:DOWN, Port EOF, socket drop, or local GenServer.call timeout).",
+    "proven": "Observation channel broke or local timer expired—nothing more.",
+    "unknown": "Whether foreign work committed, failed cleanly, or is still mutating external state.",
+    "action": "Do not blindly retry; inspect effect class, run probe(handle, key), or fence the epoch before recovery.",
+    "title": "Uncertain",
+    "subtitle": "reconciling state"
+  },
+  "canceling": {
+    "lane": "Epistemic Proof Boundary & Fenced Store",
+    "observation": "Cancellation requested by caller, deadline expiry, or parent supervision shutdown.",
+    "proven": "Cancel intent is durably persisted and the attempt epoch has been revoked.",
+    "unknown": "Whether the foreign runtime received the signal or has actually quiesced.",
+    "action": "Send substrate cancel signal, await attested stop or fence late writes, else mark :orphaned / compensate.",
+    "title": "Two-Phase Cancel",
+    "subtitle": "epoch revoked"
+  },
+  "settled": {
+    "lane": "Epistemic Proof Boundary & Fenced Store",
+    "observation": "Terminal state transition committed via CAS against the authoritative fencing epoch.",
+    "proven": "Final outcome (succeeded, failed, canceled, compensated, or explicitly orphaned) is durable and invariant-safe.",
+    "unknown": "None—terminal epistemic invariant satisfied; late stale outputs will be rejected.",
+    "action": "Release admission permit, clean up local proxy resources, and notify downstream observers.",
+    "title": "Fenced Settlement",
+    "subtitle": "terminal CAS"
+  }
+};
+    const SCENARIOS = [
+  {
+    "name": "Happy Path",
+    "steps": [
+      {
+        "node": "admission",
+        "edge": null,
+        "observation": "Supervisor accepts work request within concurrency budget and deadline.",
+        "proven": "Permit granted within budget and deadline.",
+        "unknown": "Nothing dispatched yet; foreign runtime untouched.",
+        "action": "Acquire monotonic epoch lease via CAS before crossing boundary."
+      },
+      {
+        "node": "leased",
+        "edge": "admission->leased",
+        "observation": "Store CAS succeeds and assigns epoch #1 to attempt A1.",
+        "proven": "Monotonic epoch token #1 is durably owned by this attempt.",
+        "unknown": "Foreign runtime has not been contacted yet.",
+        "action": "Call dispatch(intent, epoch: 1) across the foreign driver boundary."
+      },
+      {
+        "node": "running",
+        "edge": "leased->running",
+        "observation": "Foreign driver returns handle H1; local OTP monitor and bounded I/O stream attached.",
+        "proven": "Foreign execution accepted attempt A1 under epoch #1.",
+        "unknown": "Exact progress inside the foreign runtime until completion or next heartbeat.",
+        "action": "Renew lease on verified progress and await attested completion payload."
+      },
+      {
+        "node": "settled",
+        "edge": "running->settled",
+        "observation": "Attested result received from handle H1 carrying valid epoch #1.",
+        "proven": "Sink CAS verified epoch #1 is still current and committed the terminal output.",
+        "unknown": "None—terminal invariant satisfied.",
+        "action": "Release concurrency permit, detach monitor, and return committed result."
+      }
+    ]
+  },
+  {
+    "name": "Local :DOWN / Timeout",
+    "steps": [
+      {
+        "node": "admission",
+        "edge": null,
+        "observation": "Supervisor admits work request under configured concurrency and deadline gates.",
+        "proven": "Permit granted within budget and deadline.",
+        "unknown": "Nothing dispatched yet; foreign runtime untouched.",
+        "action": "Acquire monotonic epoch lease via CAS before crossing boundary."
+      },
+      {
+        "node": "leased",
+        "edge": "admission->leased",
+        "observation": "Store CAS grants epoch #1 and records idempotency key K1 prior to side effects.",
+        "proven": "Durable ownership established with fencing token #1.",
+        "unknown": "Foreign runtime has not yet received the dispatch.",
+        "action": "Invoke dispatch(intent, key: K1, epoch: 1)."
+      },
+      {
+        "node": "running",
+        "edge": "leased->running",
+        "observation": "Foreign worker acknowledges handle H1 and begins executing external side effect.",
+        "proven": "Foreign work started under epoch #1.",
+        "unknown": "Live status inside the foreign OS process or remote service.",
+        "action": "Monitor channel health without treating local proxy crashes as foreign aborts."
+      },
+      {
+        "node": "uncertain",
+        "edge": "running->uncertain",
+        "observation": "Local proxy receives {:DOWN, ref, :process, pid, :noconnection} / Port EOF / call timeout.",
+        "proven": "Only that the local observation channel failed or the local timer expired.",
+        "unknown": "Whether foreign work succeeded, failed, or is still running unmonitored.",
+        "action": "Transition to :uncertain; suppress blind retry and execute probe(H1, K1) according to effect class."
+      },
+      {
+        "node": "settled",
+        "edge": "uncertain->settled",
+        "observation": "probe(H1, K1) confirms remote outcome (or fences epoch #1 before dispatching epoch #2).",
+        "proven": "Ambiguity resolved via external attestation and committed via CAS.",
+        "unknown": "None—duplicate side effects prevented and terminal state sealed.",
+        "action": "Release permit and emit the reconciled outcome to callers."
+      }
+    ]
+  },
+  {
+    "name": "Stale Lease / Split-Brain",
+    "steps": [
+      {
+        "node": "admission",
+        "edge": null,
+        "observation": "Node A admits request and prepares to execute under a bounded lease TTL.",
+        "proven": "Node A holds a local admission permit.",
+        "unknown": "Whether Node A will stay healthy and responsive for the full duration.",
+        "action": "Claim durable lease via external store CAS."
+      },
+      {
+        "node": "leased",
+        "edge": "admission->leased",
+        "observation": "Store assigns epoch #1 to Node A with a finite lease expiration timestamp.",
+        "proven": "Node A is the sole valid owner while epoch #1 remains current.",
+        "unknown": "Whether a network partition or host pause will stall future lease renewals.",
+        "action": "Dispatch work with fencing token #1 embedded in every write and settlement."
+      },
+      {
+        "node": "running",
+        "edge": "leased->running",
+        "observation": "Node A dispatches foreign work, then experiences a long pause or network partition.",
+        "proven": "Foreign worker is running with stale token #1, unaware Node A lost contact.",
+        "unknown": "Whether another node has already claimed ownership after lease expiry.",
+        "action": "Lease renewal fails on Node A; sink must remain the authoritative enforcer."
+      },
+      {
+        "node": "uncertain",
+        "edge": "running->uncertain",
+        "observation": "Lease expires; Node B claims ownership via CAS and bumps authoritative epoch to #2.",
+        "proven": "Node A's ownership is revoked; any token < #2 is now invalid at the store/sink.",
+        "unknown": "Whether Node A's isolated foreign worker will still attempt a late commit.",
+        "action": "Node A terminates local proxy immediately; sink prepares to reject epoch #1 writes."
+      },
+      {
+        "node": "settled",
+        "edge": "uncertain->settled",
+        "observation": "Node A wakes and submits late output with epoch #1—rejected by CAS; Node B settles under epoch #2.",
+        "proven": "Split-brain corruption prevented; only the highest fenced epoch committed.",
+        "unknown": "None—stale output discarded as inert and terminal state finalized.",
+        "action": "Log fenced rejection metric, release permits, and finalize execution under epoch #2."
+      }
+    ]
+  },
+  {
+    "name": "Remote Cancel",
+    "steps": [
+      {
+        "node": "admission",
+        "edge": null,
+        "observation": "Work request enters local OTP supervision boundary within budget.",
+        "proven": "Permit granted within concurrency and deadline limits.",
+        "unknown": "Nothing dispatched yet; foreign runtime untouched.",
+        "action": "Acquire durable lease and monotonic epoch via CAS."
+      },
+      {
+        "node": "leased",
+        "edge": "admission->leased",
+        "observation": "Store CAS commits epoch #1 for attempt A1.",
+        "proven": "Ownership and cancellation authority belong to epoch #1.",
+        "unknown": "Foreign execution has not yet begun.",
+        "action": "Dispatch attempt A1 with handle tracking and cancel hook."
+      },
+      {
+        "node": "running",
+        "edge": "leased->running",
+        "observation": "Foreign worker is actively running under handle H1 when caller triggers cancellation.",
+        "proven": "Execution is in flight; local Process.exit(:kill) cannot stop foreign work.",
+        "unknown": "Whether the foreign target is interruptible or mid-commit.",
+        "action": "Enter two-phase cancellation: revoke authority before signaling."
+      },
+      {
+        "node": "canceling",
+        "edge": "running->canceling",
+        "observation": "Cancel intent persisted and epoch #1 revoked via CAS; SIGTERM / RPC cancel sent to H1.",
+        "proven": "Even if H1 finishes late, its revoked epoch can no longer settle as success.",
+        "unknown": "Whether the foreign process group or remote worker has actually quiesced.",
+        "action": "Await attested stop confirmation; if unreachable past grace period, classify as :orphaned or trigger compensation."
+      },
+      {
+        "node": "settled",
+        "edge": "canceling->settled",
+        "observation": "Foreign driver confirms process quiescence (or records explicit :orphaned + compensation policy).",
+        "proven": "Terminal canceled/compensated state committed via CAS; late completions fenced.",
+        "unknown": "None—lifecycle closed with explicit accounting of foreign state.",
+        "action": "Reclaim local admission permit and close the supervision handle."
+      }
+    ]
+  }
+];
+
+    const $ = id => document.getElementById(id);
+    const scenarioButtons = [...document.querySelectorAll('[data-scenario]')];
+    const nodeElements = [...document.querySelectorAll('[data-node]')];
+    const edgeElements = [...document.querySelectorAll('[data-edge]')];
+    const edgeLabels = [...document.querySelectorAll('[data-edge-label]')];
+    const inspectorFields = ['observation', 'proven', 'unknown', 'action'];
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const state = { scenario: 0, step: 0, inspected: null };
+    let inspectorAnimation = null;
+    let lastInspector = '';
+
+    function currentScenario() { return SCENARIOS[state.scenario]; }
+    function selectScenario(index) {
+      state.scenario = index;
+      state.step = 0;
+      state.inspected = null;
+      render();
+    }
+    function moveStep(delta) {
+      const last = currentScenario().steps.length - 1;
+      const next = Math.max(0, Math.min(last, state.step + delta));
+      if (next === state.step && state.inspected === null) return;
+      state.step = next;
+      state.inspected = null;
+      render();
+    }
+    function inspectNode(id) {
+      state.inspected = id;
+      render();
+    }
+    function resumeStep() {
+      state.inspected = null;
+      render();
+    }
+    // Keep the selected state in the visible portion of the diagram on narrow screens.
+    // Only the diagram is scrolled, never the surrounding page or the inspector.
+    function revealNode(id) {
+      const scroller = $('diagram-scroll');
+      const element = nodeElements.find(item => item.dataset.node === id);
+      if (!element || scroller.scrollWidth <= scroller.clientWidth) return;
+      const view = scroller.getBoundingClientRect();
+      const target = element.querySelector('.node-shape').getBoundingClientRect();
+      const margin = 12;
+      if (target.left < view.left + margin || target.right > view.right - margin) {
+        const offset = (target.left + target.right - view.left - view.right) / 2;
+        scroller.scrollLeft += offset;
+      }
+    }
+    function markEdge(element, id, visitedEdges, activeEdge) {
+      element.classList.toggle('visited', visitedEdges.has(id) && id !== activeEdge);
+      element.classList.toggle('active', id === activeEdge);
+    }
+    function render() {
+      const scenario = currentScenario();
+      const step = scenario.steps[state.step];
+      const history = scenario.steps.slice(0, state.step + 1);
+      const visitedNodes = new Set(history.map(item => item.node));
+      const visitedEdges = new Set(history.map(item => item.edge).filter(Boolean));
+      const inspectorNode = state.inspected || step.node;
+      const node = NODES[inspectorNode];
+      const detail = state.inspected ? node : step;
+      const manual = state.inspected !== null;
+
+      scenarioButtons.forEach((button, index) => button.setAttribute('aria-pressed', String(index === state.scenario)));
+      $('step-badge').textContent = manual ? `Inspecting: ${node.title}` : `Step ${state.step + 1} / ${scenario.steps.length}`;
+      $('step-badge').classList.toggle('inspecting', manual);
+      $('helper').hidden = manual;
+      $('resume').hidden = !manual;
+      $('resume').textContent = `Return to Step ${state.step + 1}`;
+      $('prev').disabled = state.step === 0;
+      $('next').disabled = state.step === scenario.steps.length - 1;
+
+      nodeElements.forEach(element => {
+        const id = element.dataset.node;
+        element.classList.toggle('visited', visitedNodes.has(id) && id !== step.node);
+        element.classList.toggle('active', id === step.node);
+        element.classList.toggle('inspected', id === state.inspected);
+        element.setAttribute('aria-pressed', String(id === inspectorNode));
+        if (id === step.node) element.setAttribute('aria-current', 'step');
+        else element.removeAttribute('aria-current');
+      });
+      edgeElements.forEach(element => markEdge(element, element.dataset.edge, visitedEdges, step.edge));
+      edgeLabels.forEach(element => markEdge(element, element.dataset.edgeLabel, visitedEdges, step.edge));
+
+      $('node-title').textContent = node.title;
+      $('lane-tag').textContent = node.lane;
+      inspectorFields.forEach(key => { $(key).textContent = detail[key]; });
+      const inspectorKey = manual ? `node:${inspectorNode}` : `${state.scenario}:${state.step}`;
+      if (lastInspector && lastInspector !== inspectorKey) {
+        if (inspectorAnimation) inspectorAnimation.cancel();
+        if (!reducedMotion.matches && typeof $('inspector-grid').animate === 'function') {
+          inspectorAnimation = $('inspector-grid').animate([{opacity: .55, transform: 'translateY(2px)'}, {opacity: 1, transform: 'translateY(0)'}], {duration: 170, easing: 'ease-out'});
+        }
+      }
+      if (lastInspector !== inspectorKey) revealNode(inspectorNode);
+      lastInspector = inspectorKey;
+      $('announcement').textContent = manual ? `Inspecting ${node.title}. Scenario ${scenario.name}, step ${state.step + 1} of ${scenario.steps.length} retained.` : `${scenario.name}, step ${state.step + 1} of ${scenario.steps.length}: ${node.title}.`;
+    }
+
+    scenarioButtons.forEach(button => button.addEventListener('click', () => selectScenario(Number(button.dataset.scenario))));
+    $('prev').addEventListener('click', () => moveStep(-1));
+    $('next').addEventListener('click', () => moveStep(1));
+    $('resume').addEventListener('click', () => {
+      resumeStep();
+      const active = nodeElements.find(element => element.dataset.node === currentScenario().steps[state.step].node);
+      if (active) active.focus({preventScroll: true});
+    });
+    nodeElements.forEach(element => {
+      element.addEventListener('click', () => inspectNode(element.dataset.node));
+      element.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          inspectNode(element.dataset.node);
+        }
+      });
+    });
+    document.addEventListener('keydown', event => {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing) return;
+      if (event.target instanceof HTMLElement && (event.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName))) return;
+      if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+        event.preventDefault();
+        const fromNode = nodeElements.includes(event.target);
+        moveStep(event.key === 'ArrowRight' ? 1 : -1);
+        if (fromNode) {
+          const active = nodeElements.find(element => element.dataset.node === currentScenario().steps[state.step].node);
+          if (active) active.focus({preventScroll: true});
+        }
+      } else if (/^[1-4]$/.test(event.key)) {
+        event.preventDefault();
+        selectScenario(Number(event.key) - 1);
+      }
+    });
+    window.addEventListener('resize', () => revealNode(state.inspected || currentScenario().steps[state.step].node));
+    render();
+  })();
+</script>
+</body>
+</html>

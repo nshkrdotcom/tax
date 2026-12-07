@@ -5,9 +5,9 @@
   "kind": "local next-build source inventory; not runtime evidence",
   "revision": "sha256:fee3432967995fc0b4a7f5183c1805f97ff9ed5c5cb2c064e294a9b0f0350892",
   "derived": {
-    "implementation_revision": "sha256:fee3432967995fc0b4a7f5183c1805f97ff9ed5c5cb2c064e294a9b0f0350892",
-    "legacy_matches_implementation": true,
-    "atlas_revision": "sha256:8bb5a21c56bb72ae4d8562877a87321233f8304e6c3e50e154c791d902eccf28",
+    "implementation_revision": "sha256:02c0c10d0ae6c582cfc04d311df145951904f9cb44a432066d9d717a4bd91b9e",
+    "legacy_matches_implementation": false,
+    "atlas_revision": "sha256:1ba72a5fc7f3c28406622a3d66dd72284bf070003c351fff06daa7d44787065c",
     "discovery_revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
     "discovery_parser": "ast-v1",
     "preview_catalog_revision": "sha256:fee3432967995fc0b4a7f5183c1805f97ff9ed5c5cb2c064e294a9b0f0350892",
@@ -47,13 +47,13 @@
     },
     {
       "path": "README.md",
-      "bytes": 13464,
-      "sha256": "f805cd250790c112e68a32319a7434d775f4177dbdf0acd3a4469a6234aed5c1"
+      "bytes": 13791,
+      "sha256": "165659d1771026204e3bdc002c38484d8f8e5ee27ffb363b4f4fdf871f802cfb"
     },
     {
       "path": "assets/css/app.css",
-      "bytes": 31876,
-      "sha256": "75ac3394c24fceaaad127fdff3ada218d72557d4ffb60bf48ec013186d1498e7"
+      "bytes": 34455,
+      "sha256": "23f9eb683bc0e43d24fa8af6c180c1bc231ae5fd08af829457781be2a375f8bf"
     },
     {
       "path": "assets/js/app.js",
@@ -67,13 +67,13 @@
     },
     {
       "path": "assets/js/atlas/entry.mjs",
-      "bytes": 104182,
-      "sha256": "32e1b26f0d88b64515fd6a088df2ddce6e65ab01da4fd4a1a3e2af1bc90106b9"
+      "bytes": 104140,
+      "sha256": "fb45e37366bedbcc0485e8142e935bd83fc1c5350d9566d9b6d9965a63599f0b"
     },
     {
       "path": "assets/js/workbench.mjs",
-      "bytes": 41649,
-      "sha256": "96df3f8fc4b0f1e4927aa0472fe2589505935dbd5b81087f89f43d3ee21c2be2"
+      "bytes": 41643,
+      "sha256": "85fead55e9d5925bdd066f6f7ff6e0c06cca71b200df82f9a99a9c2929fcab67"
     },
     {
       "path": "assets/tax.svg",
@@ -214,6 +214,11 @@
       "path": "docs/design/05_references.md",
       "bytes": 4866,
       "sha256": "721271fd842aedef94e7740a1034797cd47667e0d5113d5a9a7b1cae0e2b382b"
+    },
+    {
+      "path": "docs/static-visualizations-integration.md",
+      "bytes": 3190,
+      "sha256": "fff6d9370c2bea641a84fb33c5e25e53abd7b413d6a7a4194ad84cb190323386"
     },
     {
       "path": "experiments/README.md",
@@ -592,13 +597,23 @@
     },
     {
       "path": "lib/tax_web/components/layouts.ex",
-      "bytes": 698,
-      "sha256": "42646868286b842c454389dd2367bfdd48b7e23e52497edc53bcfc2480902dbf"
+      "bytes": 2083,
+      "sha256": "545efccc3b59afed9f360feb61a026ffe944546812e2c0f97c122b4a8fd3ef50"
+    },
+    {
+      "path": "lib/tax_web/controllers/visualization_controller.ex",
+      "bytes": 1543,
+      "sha256": "b3d14b3d6987da2960d3d10b2879ac9e5a74e1cf17d30984157bacff33b36a8c"
+    },
+    {
+      "path": "lib/tax_web/controllers/visualization_html.ex",
+      "bytes": 969,
+      "sha256": "19e39e9775f781ab88c439ddc41c56f48f7c3ff47ec4af9d017976555eada647"
     },
     {
       "path": "lib/tax_web/endpoint.ex",
-      "bytes": 702,
-      "sha256": "6c0d6d26b3f102706577c5642604ec33d20cc584ed5df0a6769becd7415cacd6"
+      "bytes": 723,
+      "sha256": "e04117a472281dcc2ce1d41ac9fdb54d20247f7b2e4e36085f98c881a6e75486"
     },
     {
       "path": "lib/tax_web/error_html.ex",
@@ -617,13 +632,13 @@
     },
     {
       "path": "lib/tax_web/router.ex",
-      "bytes": 810,
-      "sha256": "b056f4806354114785b0470d8bed962c2ce3dbd12012bc977481fdcb71678149"
+      "bytes": 954,
+      "sha256": "83f089e7604ab5b97768039240f8d73a39209719423b125d0a0eaf8c14e2ece2"
     },
     {
       "path": "mix.exs",
-      "bytes": 3823,
-      "sha256": "d513044697ac777da1baa9e44896abb4619e448b4db8bd96c85731d259285606"
+      "bytes": 3856,
+      "sha256": "cda233d6134b51bcb12be18069438810201f48e48f2e98de789ac29fe7fa6ebc"
     },
     {
       "path": "mix.lock",
@@ -632,8 +647,8 @@
     },
     {
       "path": "preview/atlas.html",
-      "bytes": 4022055,
-      "sha256": "e2b42a96bb1726ede6acd933fd9bc4c8ff40ef797f4a09d98bb178d14a16ab65"
+      "bytes": 4069460,
+      "sha256": "9b1d5fb748ae6542ec64edb5befb2e0ec7ce74e8573a02e24885508d04a9ad53"
     },
     {
       "path": "preview/frames.json",
@@ -642,8 +657,8 @@
     },
     {
       "path": "preview/index.html",
-      "bytes": 511415,
-      "sha256": "c16ba45fce542a6ee018e5dc3148b157b1f690426f0f997fc3b1d9b1210ba179"
+      "bytes": 513988,
+      "sha256": "8f1b260adbc4da792ddcb0533a82da24d87cee0051bbd88d72bd393a02ce363e"
     },
     {
       "path": "priv/catalog/atlas-schema.json",
@@ -652,8 +667,8 @@
     },
     {
       "path": "priv/catalog/atlas.json",
-      "bytes": 5752811,
-      "sha256": "def13692ec355195a2b74b848bf8079ac0683c4ee6da1a96ae2428a141460373"
+      "bytes": 5801565,
+      "sha256": "543141dc65143f05c52ce7a31006315e30ec404e09d676aba7ce0581d1e7fd1f"
     },
     {
       "path": "priv/catalog/discovery.json",
@@ -679,6 +694,36 @@
       "path": "priv/static/assets/tax.svg",
       "bytes": 4448,
       "sha256": "7f545df48e138ef8485593ce11617e98cda0a17e7ca931c3ffe2ac8533b5860d"
+    },
+    {
+      "path": "priv/static/visualization-assets/00211.html",
+      "bytes": 2101855,
+      "sha256": "c8241297a60b2541521ee6e8c9f0d49b96242227a2ab3007653f582ce6936e62"
+    },
+    {
+      "path": "priv/static/visualization-assets/beam-execution-boundary-stack.html",
+      "bytes": 24992,
+      "sha256": "59a47032957929f9d9fef7167f4153772136c563fb7339fe72b6a2247e06afe4"
+    },
+    {
+      "path": "priv/static/visualization-assets/otp-execution-boundary.html",
+      "bytes": 41612,
+      "sha256": "875947577768316046d47ba4ca4674b437270ccd89b346d62db05ca6c4842e48"
+    },
+    {
+      "path": "priv/static/visualization-assets/paxos.html",
+      "bytes": 45960,
+      "sha256": "ffea9b86232b44bb29edc0f366ac2f37130b4be662e1f9d912ecb9b6ddfc7996"
+    },
+    {
+      "path": "priv/static/visualization-assets/raft.html",
+      "bytes": 49948,
+      "sha256": "53d06ddcc93a24f1de069a30e8f8c6a8a3ddd411ef4ecbc792294224547a1b6d"
+    },
+    {
+      "path": "priv/static/visualization-assets/two-phase-commit.html",
+      "bytes": 43901,
+      "sha256": "7edcc582ff72a551b43748f0b6a6aae9a4122d691dc5279a6e7f3af26dab4cdc"
     },
     {
       "path": "scripts/atlas_fixture.py",
@@ -907,8 +952,13 @@
     },
     {
       "path": "test/tax_web/atlas_live_test.exs",
-      "bytes": 967,
-      "sha256": "6df7ef1b23cfa069fd0a8dffcfb0c9220f684741e2c9d85adb91e921ced9a249"
+      "bytes": 952,
+      "sha256": "88a61bdd4c9f1ed7b8d8b12af3dfd0973f6ac647be83ce6ff960cbaf59ea7810"
+    },
+    {
+      "path": "test/tax_web/visualization_test.exs",
+      "bytes": 2389,
+      "sha256": "94902c72c35779fd97bbca66ef95d693cec55c0bbea8c3fac67480337ca931c0"
     },
     {
       "path": "test/tax_web/workbench_lifecycle_test.exs",

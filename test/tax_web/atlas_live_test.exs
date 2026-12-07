@@ -6,7 +6,6 @@ defmodule TaxWeb.AtlasLiveTest do
 
   test "atlas routes mount independently of the original workbench" do
     for path <- [
-          "/",
           "/atlas",
           "/atlas/runtime",
           "/atlas/runtime/runtime.ledger",

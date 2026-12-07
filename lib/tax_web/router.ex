@@ -13,7 +13,9 @@ defmodule TaxWeb.Router do
 
   scope "/", TaxWeb do
     pipe_through :browser
-    live "/", AtlasLive, :overview
+    get "/", VisualizationController, :cinema
+    get "/visualizations", VisualizationController, :machines
+    get "/visualizations/:machine", VisualizationController, :machines
     live "/atlas", AtlasLive, :overview
     live "/atlas/sources", AtlasLive, :sources
     live "/atlas/sources/:source_id", AtlasLive, :source

@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <title>Two-Phase Commit (2PC) &amp; The Uncertainty Window</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --page: #090a0d; --card: #121318; --border: #22242e;
+      --tile: #181a22; --tile-border: #252834;
+      --text: #eef0f6; --muted: #8e95ab; --disabled: #555b70;
+      --accent: #7c98ff; --visited: #5264a8; --active-fill: #1e2b5c;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--page); color: var(--text); font-family: var(--sans); font-size: 14px; line-height: 1.5; }
+    main { width: min(100%, 900px); margin: 0 auto; padding: 32px 16px 28px; }
+    h1, h2, p { margin: 0; }
+    .eyebrow { font: 600 10px/1.4 var(--mono); letter-spacing: .15em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+    h1 { font-size: clamp(22px, 3.4vw, 28px); font-weight: 650; line-height: 1.25; letter-spacing: -.035em; text-wrap: balance; }
+    .intro { color: var(--muted); font-size: 14px; line-height: 1.6; margin: 9px 0 20px; max-width: 100%; }
+    .card { border: 1px solid var(--border); border-radius: 16px; background: var(--card); margin-top: 12px; }
+    .controls { padding: 16px; }
+    .scenario-list { display: flex; flex-wrap: wrap; gap: 8px; }
+    button { font: inherit; color: var(--text); cursor: pointer; border: 1px solid #35394a; border-radius: 999px; background: #181a22; min-height: 36px; padding: 7px 14px; transition: background-color 160ms, border-color 160ms, color 160ms; }
+    button:hover:not(:disabled) { border-color: #7c98ff; background: #242a3d; }
+    button:focus-visible, .diagram-scroll:focus-visible { outline: 2px solid #c0ccff; outline-offset: 4px; }
+    .scenario { font-size: 13px; font-weight: 550; white-space: nowrap; }
+    .scenario[aria-pressed="true"] { color: #fff; background: #25377a; border-color: var(--accent); }
+    .control-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .control-context { min-width: 0; display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; flex: 1 1 330px; }
+    .step-badge { display: inline-flex; align-items: center; gap: 7px; border: 1px solid #35394a; border-radius: 999px; background: #181a22; padding: 5px 10px; font: 11px/1.45 var(--mono); color: var(--text); }
+    .step-badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: none; }
+    .step-badge.inspecting::before { background: #d1dbff; }
+    .helper { color: var(--muted); font-size: 12px; }
+    .return { color: #aebdff; padding: 4px 2px; border: none; border-radius: 3px; background: none; min-height: 24px; text-decoration: underline; text-underline-offset: 3px; font-size: 12px; }
+    .return:hover:not(:disabled) { background: none; color: #fff; }
+    .navigation { display: flex; gap: 8px; margin-left: auto; }
+    .navigation button { min-width: 82px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-size: 13px; font-weight: 600; }
+    .navigation svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+    #next { background: #2a43a8; border-color: var(--accent); color: #fff; }
+    #next:hover:not(:disabled) { background: #354fc1; }
+    button:disabled, #next:disabled { cursor: not-allowed; color: var(--disabled); border-color: #252834; background: #15171e; }
+    [hidden] { display: none !important; }
+    .diagram-card { padding: 12px; }
+    .diagram-scroll { overflow-x: auto; border-radius: 12px; scrollbar-color: #434961 #171921; scrollbar-width: thin; }
+    .diagram { display: block; width: 100%; height: auto; min-width: 720px; font-family: var(--sans); overflow: visible; }
+    .lane-shape { fill: #171921; stroke: #252834; stroke-width: 1; }
+    .lane-shape.boundary { fill: #14161e; stroke: #4b5066; stroke-width: 1.5; stroke-dasharray: 6 5; }
+    .lane-title { font: italic 11px var(--mono); fill: #a0a7bc; }
+    .edge-base, .edge-flow { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .edge-base { stroke: #555d75; stroke-width: 1.6; stroke-dasharray: 2 5; marker-end: url(#arrow-idle); transition: stroke 200ms, opacity 200ms; }
+    .edge-flow { opacity: 0; pointer-events: none; stroke: var(--accent); stroke-width: 2.3; stroke-dasharray: 7 6; }
+    .edge.visited .edge-base { stroke: var(--visited); stroke-dasharray: none; marker-end: url(#arrow-visited); }
+    .edge.active .edge-base { stroke: #5264a8; stroke-width: 2.2; stroke-dasharray: none; marker-end: none; }
+    .edge.active .edge-flow { opacity: 1; marker-end: url(#arrow-active); filter: drop-shadow(0 0 4px #7c98ff88); animation: march .8s linear infinite; }
+    @keyframes march { to { stroke-dashoffset: -26; } }
+    .edge-label { pointer-events: none; }
+    .edge-label rect { fill: var(--card); stroke: #292d3b; stroke-width: .75; }
+    .edge-label text { font: 10.5px var(--mono); fill: #a0a7bc; }
+    .edge-label.visited rect { stroke: #465580; fill: #1d2336; }
+    .edge-label.visited text { fill: #b0bde9; }
+    .edge-label.active rect { fill: #202d59; stroke: var(--accent); stroke-width: 1; }
+    .edge-label.active text { fill: #e3e9ff; }
+    .node { cursor: pointer; outline: none; --node-accent: var(--accent); --node-active-fill: var(--active-fill); --node-glow: #7c98ff59; }
+    .node[data-node="prepared"],
+    .node[data-node="blocked"] { --node-accent: #d99b38; --node-active-fill: #2b2214; --node-glow: #d99b384d; }
+    .node[data-node="aborted"] { --node-accent: #d95f6a; --node-active-fill: #2b161a; --node-glow: #d95f6a4d; }
+    .node[data-node="committed"] { --node-accent: #3fa876; --node-active-fill: #14261e; --node-glow: #3fa8764d; }
+    .node-shape { fill: #161820; stroke: #35394a; stroke-width: 1.25; transition: fill 180ms, stroke 180ms, filter 180ms; }
+    .node-title { font-size: 13.5px; font-weight: 650; fill: #a3aabd; pointer-events: none; }
+    .node-subtitle { font: italic 10.5px var(--mono); fill: #8e95ab; pointer-events: none; }
+    .node.visited .node-shape { fill: #242a3d; stroke: var(--visited); }
+    .node.visited .node-title { fill: #d2d9f1; }
+    .node.active .node-shape { fill: var(--node-active-fill); stroke: var(--node-accent); stroke-width: 2; filter: drop-shadow(0 0 12px var(--node-glow)); }
+    .node.active .node-title, .node.inspected .node-title { fill: #fff; }
+    .node.active .node-subtitle, .node.inspected .node-subtitle { fill: #d7dff5; }
+    .node:hover .node-shape { stroke: #9faee8; }
+    .inspection-ring, .focus-ring { fill: none; pointer-events: none; opacity: 0; }
+    .inspection-ring { stroke: #d1dbff; stroke-width: 1.5; stroke-dasharray: 4 3; }
+    .focus-ring { stroke: #f0f3ff; stroke-width: 2; }
+    .node.inspected .inspection-ring, .node:focus-visible .focus-ring { opacity: 1; }
+    .node.inspected:not(.active) .node-shape { fill: #222a42; stroke: #b2c1ff; }
+    .diagram-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 9px 14px; padding: 4px 12px 6px; }
+    .legend { display: flex; gap: 7px 16px; flex-wrap: wrap; align-items: center; color: var(--muted); font-size: 11px; }
+    .legend-item { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
+    .legend-line { width: 17px; border-top: 2px dotted #555d75; }
+    .legend-line.visited { border-top: 2px solid var(--visited); }
+    .legend-line.active { border-top: 2px solid var(--accent); box-shadow: 0 0 5px #7c98ff66; }
+    .legend-ring { width: 16px; height: 10px; border: 1px dashed #d1dbff; border-radius: 5px; }
+    .keyboard-hint { color: var(--muted); font: 10px/1.5 var(--mono); }
+    .mobile-hint { display: none; color: var(--muted); font-size: 11px; padding: 0 12px 7px; }
+    .inspector { padding: 18px; }
+    .inspector-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 9px 14px; margin-bottom: 14px; }
+    .inspector-kicker { font: 10px/1.3 var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin-bottom: 5px; }
+    .inspector h2 { font-size: 20px; font-weight: 600; letter-spacing: -.025em; line-height: 1.25; }
+    .lane-tag { font: 10px/1.45 var(--mono); border: 1px solid #35394a; background: #181a22; border-radius: 999px; padding: 6px 10px; color: #aab1c7; max-width: 100%; }
+    .inspector-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .tile { min-height: 108px; background: var(--tile); border: 1px solid var(--tile-border); border-radius: 10px; padding: 13px; }
+    .tile h3 { margin: 0 0 7px; color: var(--muted); font: 11px/1.4 var(--mono); letter-spacing: .075em; }
+    .tile p { color: #e2e6f0; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    @media (max-width: 775px) { .mobile-hint { display: block; } }
+    @media (max-width: 560px) {
+      main { padding: 22px 10px; } .controls, .inspector { padding: 13px; } .diagram-card { padding: 7px; }
+      .scenario { font-size: 12px; padding: 8px 11px; min-height: 40px; }
+      .inspector-grid { grid-template-columns: 1fr; } .tile { min-height: 0; }
+      .navigation { width: 100%; } .navigation button { flex: 1; min-height: 42px; }
+      .diagram-footer { padding: 6px; } .mobile-hint { padding: 0 6px 6px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .edge.active .edge-flow { stroke-dasharray: none; } }
+  </style>
+</head>
+<body>
+<main>
+  <!-- Header -->
+  <header>
+    <p class="eyebrow">Interactive architecture / distributed transactions</p>
+    <h1>Two-Phase Commit (2PC) &amp; The Uncertainty Window</h1>
+    <p class="intro">Step through atomic commitment across the coordinator, write-ahead log boundary, and participant storage engines to see why a coordinator crash after Phase 1 traps participants in a blocking epistemic uncertainty window.</p>
+  </header>
+
+  <!-- Scenario & Step Controls -->
+  <section class="card controls" aria-label="Scenario and step controls">
+    <div class="scenario-list" role="group" aria-label="Choose a scenario">
+      <button class="scenario" type="button" data-scenario="0" aria-pressed="true" aria-keyshortcuts="1">Clean Atomic Commit</button>
+      <button class="scenario" type="button" data-scenario="1" aria-pressed="false" aria-keyshortcuts="2">Participant Vote-Abort</button>
+      <button class="scenario" type="button" data-scenario="2" aria-pressed="false" aria-keyshortcuts="3">Coordinator Crash → Commit</button>
+      <button class="scenario" type="button" data-scenario="3" aria-pressed="false" aria-keyshortcuts="4">Coordinator Crash → Presumed Abort</button>
+    </div>
+    <div class="control-row">
+      <div class="control-context">
+        <span class="step-badge" id="step-badge">Step 1 / 4</span>
+        <span class="helper" id="helper">Click any state node to inspect invariants</span>
+        <button type="button" class="return" id="resume" hidden>Return to Step 1</button>
+      </div>
+      <div class="navigation">
+        <button type="button" id="prev" aria-label="Previous step" aria-keyshortcuts="ArrowLeft" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>Prev</button>
+        <button type="button" id="next" aria-label="Next step" aria-keyshortcuts="ArrowRight">Next<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive Lifecycle Diagram -->
+  <section class="card diagram-card" aria-label="Interactive 2PC lifecycle diagram">
+    <p class="mobile-hint">Swipe or scroll horizontally to explore the full diagram.</p>
+    <div class="diagram-scroll" id="diagram-scroll" tabindex="0" role="region" aria-label="Scrollable state machine">
+      <svg class="diagram" viewBox="0 0 840 510" xmlns="http://www.w3.org/2000/svg" role="group" aria-labelledby="diagram-title diagram-desc">
+        <title id="diagram-title">Two-Phase Commit (2PC) state machine</title>
+        <desc id="diagram-desc">Three horizontal domains contain six interactive states: Active Tx in the Coordinator Domain; Prepare Phase, Uncertain / Blocked, Aborted, and Committed in the Durable WAL &amp; Epistemic Decision Boundary; and Prepared in the Participant Resource Domain. Select any node to inspect its invariants.</desc>
+        <defs>
+          <marker id="arrow-idle" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L8 4 L0 8 Z" fill="#555d75"/></marker>
+          <marker id="arrow-visited" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L8 4 L0 8 Z" fill="#5264a8"/></marker>
+          <marker id="arrow-active" markerWidth="9" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9 Z" fill="#7c98ff"/></marker>
+        </defs>
+
+        <!-- Swimlanes -->
+        <g class="lane" data-lane="coordinator">
+          <rect class="lane-shape" x="12" y="12" width="816" height="104" rx="12"/>
+          <text class="lane-title" x="814" y="32" text-anchor="end">Coordinator Domain (Transaction Manager)</text>
+        </g>
+        <g class="lane" data-lane="boundary">
+          <rect class="lane-shape boundary" x="12" y="132" width="816" height="246" rx="12"/>
+          <text class="lane-title" x="814" y="152" text-anchor="end">Durable WAL &amp; Epistemic Decision Boundary</text>
+        </g>
+        <g class="lane" data-lane="participant">
+          <rect class="lane-shape" x="12" y="394" width="816" height="104" rx="12"/>
+          <text class="lane-title" x="814" y="414" text-anchor="end">Participant Resource Domain (Locks &amp; Storage)</text>
+        </g>
+
+        <!-- Edges -->
+        <g class="edge" data-edge="active-&gt;preparing" aria-hidden="true">
+          <path class="edge-base" d="M109 98 V225"/>
+          <path class="edge-flow" d="M109 98 V225"/>
+        </g>
+        <g class="edge" data-edge="preparing-&gt;prepared" aria-hidden="true">
+          <path class="edge-base" d="M109 281 V420"/>
+          <path class="edge-flow" d="M109 281 V420"/>
+        </g>
+        <g class="edge" data-edge="prepared-&gt;blocked" aria-hidden="true">
+          <path class="edge-base" d="M187 436 H232 Q244 436 244 424 V204 Q244 192 256 192 H296"/>
+          <path class="edge-flow" d="M187 436 H232 Q244 436 244 424 V204 Q244 192 256 192 H296"/>
+        </g>
+        <g class="edge" data-edge="prepared-&gt;aborted" aria-hidden="true">
+          <path class="edge-base" d="M190 448 H364 Q376 448 376 436 V346"/>
+          <path class="edge-flow" d="M190 448 H364 Q376 448 376 436 V346"/>
+        </g>
+        <g class="edge" data-edge="prepared-&gt;committed" aria-hidden="true">
+          <path class="edge-base" d="M187 461 H630 Q642 461 642 449 V281"/>
+          <path class="edge-flow" d="M187 461 H630 Q642 461 642 449 V281"/>
+        </g>
+        <g class="edge" data-edge="blocked-&gt;committed" aria-hidden="true">
+          <path class="edge-base" d="M456 192 H578 Q590 192 590 204 V226 Q590 238 602 238 H612"/>
+          <path class="edge-flow" d="M456 192 H578 Q590 192 590 204 V226 Q590 238 602 238 H612"/>
+        </g>
+        <g class="edge" data-edge="blocked-&gt;aborted" aria-hidden="true">
+          <path class="edge-base" d="M376 220 V290"/>
+          <path class="edge-flow" d="M376 220 V290"/>
+        </g>
+
+        <!-- Edge Labels -->
+        <g class="edge-label" data-edge-label="active-&gt;preparing" aria-hidden="true">
+          <rect x="59" y="164" width="100" height="20" rx="7"/>
+          <text x="109" y="174" dy=".35em" text-anchor="middle">Prepare(tx)</text>
+        </g>
+        <g class="edge-label" data-edge-label="preparing-&gt;prepared" aria-hidden="true">
+          <rect x="53" y="325" width="112" height="20" rx="7"/>
+          <text x="109" y="335" dy=".35em" text-anchor="middle">fsync + VOTE</text>
+        </g>
+        <g class="edge-label" data-edge-label="prepared-&gt;blocked" aria-hidden="true">
+          <rect x="193" y="235" width="102" height="20" rx="7"/>
+          <text x="244" y="245" dy=".35em" text-anchor="middle">Coord crash</text>
+        </g>
+        <g class="edge-label" data-edge-label="prepared-&gt;aborted" aria-hidden="true">
+          <rect x="259" y="438" width="96" height="20" rx="7"/>
+          <text x="307" y="448" dy=".35em" text-anchor="middle">VOTE_ABORT</text>
+        </g>
+        <g class="edge-label" data-edge-label="prepared-&gt;committed" aria-hidden="true">
+          <rect x="447" y="451" width="116" height="20" rx="7"/>
+          <text x="505" y="461" dy=".35em" text-anchor="middle">All YES + WAL</text>
+        </g>
+        <g class="edge-label" data-edge-label="blocked-&gt;committed" aria-hidden="true">
+          <rect x="470" y="182" width="104" height="20" rx="7"/>
+          <text x="522" y="192" dy=".35em" text-anchor="middle">WAL COMMIT</text>
+        </g>
+        <g class="edge-label" data-edge-label="blocked-&gt;aborted" aria-hidden="true">
+          <rect x="317" y="245" width="118" height="20" rx="7"/>
+          <text x="376" y="255" dy=".35em" text-anchor="middle">Presumed abort</text>
+        </g>
+
+        <!-- Interactive State Nodes -->
+        <g class="node" data-node="active" tabindex="0" role="button" aria-label="Inspect Active Tx: buffered writes" aria-pressed="false">
+          <rect class="focus-ring" x="22" y="36" width="174" height="68" rx="34"/>
+          <rect class="inspection-ring" x="24" y="38" width="170" height="64" rx="32"/>
+          <rect class="node-shape" x="28" y="42" width="162" height="56" rx="30"/>
+          <text class="node-title" x="109" y="65" text-anchor="middle">Active Tx</text>
+          <text class="node-subtitle" x="109" y="82" text-anchor="middle">buffered writes</text>
+        </g>
+
+        <g class="node" data-node="preparing" tabindex="0" role="button" aria-label="Inspect Prepare Phase: fan-out &amp; WAL" aria-pressed="false">
+          <rect class="focus-ring" x="22" y="219" width="174" height="68" rx="34"/>
+          <rect class="inspection-ring" x="24" y="221" width="170" height="64" rx="32"/>
+          <rect class="node-shape" x="28" y="225" width="162" height="56" rx="30"/>
+          <text class="node-title" x="109" y="248" text-anchor="middle">Prepare Phase</text>
+          <text class="node-subtitle" x="109" y="265" text-anchor="middle">fan-out &amp; WAL</text>
+        </g>
+
+        <g class="node" data-node="prepared" tabindex="0" role="button" aria-label="Inspect Prepared: locks held, vote YES" aria-pressed="false">
+          <rect class="focus-ring" x="22" y="414" width="174" height="68" rx="34"/>
+          <rect class="inspection-ring" x="24" y="416" width="170" height="64" rx="32"/>
+          <rect class="node-shape" x="28" y="420" width="162" height="56" rx="30"/>
+          <text class="node-title" x="109" y="443" text-anchor="middle">Prepared</text>
+          <text class="node-subtitle" x="109" y="460" text-anchor="middle">locks held, vote YES</text>
+        </g>
+
+        <g class="node" data-node="blocked" tabindex="0" role="button" aria-label="Inspect Uncertain / Blocked: coordinator lost" aria-pressed="false">
+          <rect class="focus-ring" x="290" y="158" width="172" height="68" rx="34"/>
+          <rect class="inspection-ring" x="292" y="160" width="168" height="64" rx="32"/>
+          <rect class="node-shape" x="296" y="164" width="160" height="56" rx="30"/>
+          <text class="node-title" x="376" y="187" text-anchor="middle">Uncertain / Blocked</text>
+          <text class="node-subtitle" x="376" y="204" text-anchor="middle">coordinator lost</text>
+        </g>
+
+        <g class="node" data-node="aborted" tabindex="0" role="button" aria-label="Inspect Aborted: undo &amp; unlock" aria-pressed="false">
+          <rect class="focus-ring" x="290" y="284" width="172" height="68" rx="34"/>
+          <rect class="inspection-ring" x="292" y="286" width="168" height="64" rx="32"/>
+          <rect class="node-shape" x="296" y="290" width="160" height="56" rx="30"/>
+          <text class="node-title" x="376" y="313" text-anchor="middle">Aborted</text>
+          <text class="node-subtitle" x="376" y="330" text-anchor="middle">undo &amp; unlock</text>
+        </g>
+
+        <g class="node" data-node="committed" tabindex="0" role="button" aria-label="Inspect Committed: durable WAL decision" aria-pressed="false">
+          <rect class="focus-ring" x="602" y="219" width="202" height="68" rx="34"/>
+          <rect class="inspection-ring" x="604" y="221" width="198" height="64" rx="32"/>
+          <rect class="node-shape" x="608" y="225" width="190" height="56" rx="30"/>
+          <text class="node-title" x="703" y="248" text-anchor="middle">Committed</text>
+          <text class="node-subtitle" x="703" y="265" text-anchor="middle">durable WAL decision</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="diagram-footer">
+      <div class="legend" aria-label="Diagram legend">
+        <span class="legend-item"><span class="legend-line active" aria-hidden="true"></span>Active transition</span>
+        <span class="legend-item"><span class="legend-line visited" aria-hidden="true"></span>Traversed</span>
+        <span class="legend-item"><span class="legend-line" aria-hidden="true"></span>Untouched</span>
+        <span class="legend-item"><span class="legend-ring" aria-hidden="true"></span>Inspecting</span>
+      </div>
+      <span class="keyboard-hint">← → steps · 1–4 scenarios</span>
+    </div>
+  </section>
+
+  <!-- Epistemic Proof Inspector -->
+  <section class="card inspector" aria-label="Epistemic Proof Inspector" id="inspector">
+    <div class="inspector-header">
+      <div>
+        <p class="inspector-kicker">Epistemic Proof Inspector</p>
+        <h2 id="node-title">Active Tx</h2>
+      </div>
+      <span class="lane-tag" id="lane-tag">Coordinator Domain (Transaction Manager)</span>
+    </div>
+    <div class="inspector-grid" id="inspector-grid">
+      <article class="tile"><h3>LOCAL OBSERVATION</h3><p id="observation"></p></article>
+      <article class="tile"><h3>WHAT IS PROVEN</h3><p id="proven"></p></article>
+      <article class="tile"><h3>WHAT REMAINS UNKNOWN</h3><p id="unknown"></p></article>
+      <article class="tile"><h3>PROTOCOL ACTION</h3><p id="action"></p></article>
+    </div>
+  </section>
+
+  <p class="sr-only" id="announcement" role="status" aria-live="polite" aria-atomic="true"></p>
+  <noscript><p style="margin-top:12px;color:#d99b38">JavaScript is required for scenario stepping and node inspection. The diagram and initial step remain visible.</p></noscript>
+</main>
+
+<script>
+  (() => {
+    'use strict';
+
+    // General node invariants displayed when a user clicks any node directly.
+    const NODES = {
+      active: {
+        title: "Active Tx",
+        subtitle: "buffered writes",
+        lane: "Coordinator Domain (Transaction Manager)",
+        observation: "Client executes reads and tentative writes across shards P1 and P2, then requests COMMIT.",
+        proven: "Transaction has not yet crossed the atomic commitment boundary; unilateral abort is still safe on every node.",
+        unknown: "Whether all participants can satisfy integrity constraints, acquire locks, and flush durable prepare logs.",
+        action: "Assign a globally unique transaction ID and enter Phase 1 by broadcasting Prepare(tx_id)."
+      },
+      preparing: {
+        title: "Prepare Phase",
+        subtitle: "fan-out & WAL",
+        lane: "Durable WAL & Epistemic Decision Boundary",
+        observation: "Coordinator fans out Prepare(tx_id) RPCs to all cohort participants and awaits votes.",
+        proven: "No commit decision exists in the coordinator WAL; if the coordinator crashes now, Presumed Abort remains safe.",
+        unknown: "Which participants have locally fsynced PREPARED versus rejected or timed out.",
+        action: "Collect votes from every participant; require unanimous VOTE_COMMIT before writing DECISION_COMMIT."
+      },
+      prepared: {
+        title: "Prepared",
+        subtitle: "locks held, vote YES",
+        lane: "Participant Resource Domain (Locks & Storage)",
+        observation: "Participant validated constraints, acquired durable row/page locks, fsynced PREPARED to its local WAL, and sent VOTE_COMMIT.",
+        proven: "This participant can guarantee both commit and rollback across local crashes—and has surrendered unilateral autonomy.",
+        unknown: "How peer participants voted and whether the coordinator has written DECISION_COMMIT or DECISION_ABORT.",
+        action: "Hold exclusive locks without releasing them and wait strictly for the coordinator's authoritative decision."
+      },
+      blocked: {
+        title: "Uncertain / Blocked",
+        subtitle: "coordinator lost",
+        lane: "Durable WAL & Epistemic Decision Boundary",
+        observation: "Coordinator stopped responding (process crash or network partition) after participants entered the PREPARED state.",
+        proven: "Participant cannot safely commit (a peer may have voted NO) and cannot safely abort (coordinator may have committed).",
+        unknown: "Whether the coordinator's WAL contains DECISION_COMMIT or nothing at all.",
+        action: "Remain blocked holding locks until coordinator WAL recovery completes—never unilaterally break atomicity (unless operator invokes heuristic override)."
+      },
+      aborted: {
+        title: "Aborted",
+        subtitle: "undo & unlock",
+        lane: "Durable WAL & Epistemic Decision Boundary",
+        observation: "Abort decision confirmed (via explicit VOTE_ABORT, timeout prior to commit, or Presumed Abort on WAL recovery).",
+        proven: "No participant will ever commit this transaction; atomicity is preserved with zero partial effects.",
+        unknown: "None—terminal rollback invariant satisfied; any late retry for this tx_id receives ABORT.",
+        action: "Apply local undo records, release all held locks, and discard transaction metadata once all ACKs return."
+      },
+      committed: {
+        title: "Committed",
+        subtitle: "durable WAL decision",
+        lane: "Durable WAL & Epistemic Decision Boundary",
+        observation: "Coordinator durably fsynced DECISION_COMMIT to its WAL after receiving unanimous VOTE_COMMIT, then broadcast Commit.",
+        proven: "The atomic point of no return has been crossed; every prepared participant must eventually apply the commit.",
+        unknown: "None—terminal commit invariant satisfied; coordinator must retain the WAL record until every participant ACKs.",
+        action: "Apply buffered writes durably, release exclusive locks, send COMMIT_ACK, and garbage-collect WAL entry."
+      }
+    };
+
+    // Scenario-specific step-by-step evidence.
+    const SCENARIOS = [
+      {
+        name: "Clean Atomic Commit",
+        steps: [
+          {
+            node: "active",
+            edge: null,
+            observation: "Client updates inventory on P1 and ledger on P2, then issues COMMIT.",
+            proven: "Both shards hold tentative writes; no durable decision exists yet.",
+            unknown: "Whether P1 and P2 can both pass validation and fsync their prepare logs.",
+            action: "Enter Phase 1 and send Prepare(tx_42) to P1 and P2."
+          },
+          {
+            node: "preparing",
+            edge: "active->preparing",
+            observation: "Coordinator dispatches Prepare(tx_42) across the network to P1 and P2.",
+            proven: "Phase 1 is active; coordinator has not yet written a commit record to its WAL.",
+            unknown: "Whether P1 or P2 will encounter a deadlock, disk failure, or constraint violation.",
+            action: "Wait for unanimous VOTE_COMMIT replies before crossing the decision boundary."
+          },
+          {
+            node: "prepared",
+            edge: "preparing->prepared",
+            observation: "P1 and P2 both fsync PREPARED(tx_42) to local WALs, lock modified rows, and reply VOTE_COMMIT.",
+            proven: "Both participants can survive local restarts and honor whichever decision arrives.",
+            unknown: "Neither P1 nor P2 knows if the other succeeded or if the coordinator committed.",
+            action: "Hold locks strictly until the coordinator broadcasts its durable WAL decision."
+          },
+          {
+            node: "committed",
+            edge: "prepared->committed",
+            observation: "Coordinator receives unanimous YES, fsyncs DECISION_COMMIT(tx_42) to WAL, and broadcasts Commit.",
+            proven: "Atomic point of no return crossed; P1 and P2 durably apply writes and release locks.",
+            unknown: "None—once both COMMIT_ACKs arrive, the coordinator writes TX_END and forgets tx_42.",
+            action: "Return COMMITTED to the client and reclaim coordinator state."
+          }
+        ]
+      },
+      {
+        name: "Participant Vote-Abort",
+        steps: [
+          {
+            node: "active",
+            edge: null,
+            observation: "Client executes tentative debit on P1 and credit on P2, then requests COMMIT.",
+            proven: "Transaction is still pre-decision; either participant can abort unilaterally.",
+            unknown: "Whether P2's balance constraint or lock table will reject the commit.",
+            action: "Initiate Phase 1 by sending Prepare(tx_77) to P1 and P2."
+          },
+          {
+            node: "preparing",
+            edge: "active->preparing",
+            observation: "Coordinator sends Prepare(tx_77) to both shards and starts the prepare timer.",
+            proven: "No commit decision is logged; a single VOTE_ABORT is sufficient to roll back globally.",
+            unknown: "The individual validation outcomes on P1 and P2.",
+            action: "Collect votes; abort immediately upon receiving any NO vote or timeout."
+          },
+          {
+            node: "prepared",
+            edge: "preparing->prepared",
+            observation: "P1 fsyncs PREPARED and replies VOTE_COMMIT, while P2 hits a serialization conflict and replies VOTE_ABORT.",
+            proven: "P1 is locked in the prepared state, while P2 has already rolled back locally.",
+            unknown: "P1 does not yet know that P2 voted NO and continues holding exclusive locks.",
+            action: "Coordinator seals DECISION_ABORT and broadcasts Abort(tx_77) to P1."
+          },
+          {
+            node: "aborted",
+            edge: "prepared->aborted",
+            observation: "P1 receives Abort(tx_77), replays its undo log, releases all locks, and replies ABORT_ACK.",
+            proven: "All-or-nothing atomicity preserved; zero shards applied tx_77.",
+            unknown: "None—terminal abort invariant satisfied across all participants.",
+            action: "Report ABORTED to client; under Presumed Abort, coordinator skips durable abort logging."
+          }
+        ]
+      },
+      {
+        name: "Coordinator Crash → Commit",
+        steps: [
+          {
+            node: "active",
+            edge: null,
+            observation: "Multi-shard order transaction finishes local writes on P1 & P2 and requests COMMIT.",
+            proven: "No participant has surrendered autonomy yet.",
+            unknown: "Whether the coordinator will remain online across both protocol phases.",
+            action: "Start Phase 1 and fan out Prepare(tx_91) to P1 and P2."
+          },
+          {
+            node: "preparing",
+            edge: "active->preparing",
+            observation: "Coordinator sends Prepare(tx_91) to P1 and P2 and awaits their votes.",
+            proven: "Coordinator is in Phase 1; no decision record exists yet.",
+            unknown: "Whether both participants will prepare cleanly before any node fails.",
+            action: "Collect VOTE_COMMIT responses before writing to the coordinator WAL."
+          },
+          {
+            node: "prepared",
+            edge: "preparing->prepared",
+            observation: "Both P1 and P2 fsync PREPARED(tx_91), hold exclusive row locks, and send VOTE_COMMIT.",
+            proven: "Coordinator receives both YES votes and fsyncs DECISION_COMMIT(tx_91) to its WAL—then crashes immediately before sending Commit.",
+            unknown: "P1 and P2 have no visibility into the coordinator's local WAL.",
+            action: "Participants wait for the coordinator's decision; autonomous abort would corrupt atomicity."
+          },
+          {
+            node: "blocked",
+            edge: "prepared->blocked",
+            observation: "P1 and P2 time out waiting for Phase 2 and detect the coordinator is unreachable.",
+            proven: "Classic 2PC blocking window—participants are provably stuck because peer-to-peer queries cannot distinguish a committed WAL from an unwritten WAL.",
+            unknown: "Whether the crashed coordinator fsynced DECISION_COMMIT just before dying.",
+            action: "Keep exclusive locks held (blocking conflicting transactions) until coordinator recovers and replays its WAL."
+          },
+          {
+            node: "committed",
+            edge: "blocked->committed",
+            observation: "Coordinator restarts, reads DECISION_COMMIT(tx_91) from its WAL, and retransmits Commit(tx_91) to P1 & P2.",
+            proven: "Atomicity upheld across crash; both shards apply writes, release locks, and return COMMIT_ACK.",
+            unknown: "None—epistemic uncertainty resolved by authoritative WAL replay.",
+            action: "Write TX_END to coordinator WAL once all COMMIT_ACKs are received."
+          }
+        ]
+      },
+      {
+        name: "Coordinator Crash → Presumed Abort",
+        steps: [
+          {
+            node: "active",
+            edge: null,
+            observation: "Client executes tentative writes on P1 and P2 and requests COMMIT.",
+            proven: "Transaction is pre-prepare and safely abortable.",
+            unknown: "Whether coordinator will survive long enough to record a decision.",
+            action: "Broadcast Prepare(tx_99) across the cohort."
+          },
+          {
+            node: "preparing",
+            edge: "active->preparing",
+            observation: "Coordinator sends Prepare(tx_99) to P1 and P2.",
+            proven: "Coordinator WAL contains no commit record for tx_99.",
+            unknown: "Whether participants' VOTE_COMMIT messages will arrive before a crash.",
+            action: "Await votes from all participants."
+          },
+          {
+            node: "prepared",
+            edge: "preparing->prepared",
+            observation: "P1 fsyncs PREPARED(tx_99) and sends VOTE_COMMIT; coordinator crashes before receiving P2's vote or writing any WAL decision.",
+            proven: "P1 is durably prepared and holding locks, while no commit decision exists anywhere.",
+            unknown: "P1 cannot tell whether the coordinator crashed before or after fsyncing DECISION_COMMIT.",
+            action: "P1 must hold locks and poll the coordinator for tx_99 status."
+          },
+          {
+            node: "blocked",
+            edge: "prepared->blocked",
+            observation: "P1 enters the blocking uncertainty window while the coordinator is offline.",
+            proven: "Even though no commit happened, P1 cannot safely prove that fact without inspecting the coordinator's WAL.",
+            unknown: "Whether tx_99 was committed prior to the crash.",
+            action: "Wait for coordinator recovery; upon reconnect, send QueryDecision(tx_99)."
+          },
+          {
+            node: "aborted",
+            edge: "blocked->aborted",
+            observation: "Coordinator reboots, finds no DECISION_COMMIT(tx_99) in its WAL, and replies ABORT via Presumed Abort.",
+            proven: "Absence of a commit record in the coordinator's WAL is proof that tx_99 never committed.",
+            unknown: "None—P1 safely runs undo, releases locks, and resolves the blocking window.",
+            action: "Complete rollback on P1 and clean up in-doubt transaction state."
+          }
+        ]
+      }
+    ];
+
+    const $ = id => document.getElementById(id);
+    const scenarioButtons = [...document.querySelectorAll('[data-scenario]')];
+    const nodeElements = [...document.querySelectorAll('[data-node]')];
+    const edgeElements = [...document.querySelectorAll('[data-edge]')];
+    const edgeLabels = [...document.querySelectorAll('[data-edge-label]')];
+    const inspectorFields = ['observation', 'proven', 'unknown', 'action'];
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const state = { scenario: 0, step: 0, inspected: null };
+    let inspectorAnimation = null;
+    let lastInspector = '';
+
+    function currentScenario() { return SCENARIOS[state.scenario]; }
+
+    function selectScenario(index) {
+      if (index < 0 || index >= SCENARIOS.length) return;
+      state.scenario = index;
+      state.step = 0;
+      state.inspected = null;
+      render();
+    }
+
+    function moveStep(delta) {
+      const last = currentScenario().steps.length - 1;
+      const next = Math.max(0, Math.min(last, state.step + delta));
+      if (next === state.step && state.inspected === null) return;
+      state.step = next;
+      state.inspected = null;
+      render();
+    }
+
+    function inspectNode(id) {
+      if (!NODES[id]) return;
+      state.inspected = id;
+      render();
+    }
+
+    function resumeStep() {
+      state.inspected = null;
+      render();
+    }
+
+    // Keep the selected state in the visible portion of the diagram on narrow screens.
+    function revealNode(id) {
+      const scroller = $('diagram-scroll');
+      const element = nodeElements.find(item => item.dataset.node === id);
+      if (!element || scroller.scrollWidth <= scroller.clientWidth) return;
+      const view = scroller.getBoundingClientRect();
+      const target = element.querySelector('.node-shape').getBoundingClientRect();
+      const margin = 12;
+      if (target.left < view.left + margin || target.right > view.right - margin) {
+        const offset = (target.left + target.right - view.left - view.right) / 2;
+        scroller.scrollLeft += offset;
+      }
+    }
+
+    function markEdge(element, id, visitedEdges, activeEdge) {
+      element.classList.toggle('visited', visitedEdges.has(id) && id !== activeEdge);
+      element.classList.toggle('active', id === activeEdge);
+    }
+
+    function render() {
+      const scenario = currentScenario();
+      const step = scenario.steps[state.step];
+      const history = scenario.steps.slice(0, state.step + 1);
+      const visitedNodes = new Set(history.map(item => item.node));
+      const visitedEdges = new Set(history.map(item => item.edge).filter(Boolean));
+      const inspectorNode = state.inspected || step.node;
+      const node = NODES[inspectorNode];
+      const detail = state.inspected ? node : step;
+      const manual = state.inspected !== null;
+
+      scenarioButtons.forEach((button, index) => button.setAttribute('aria-pressed', String(index === state.scenario)));
+      $('step-badge').textContent = manual ? `Inspecting: ${node.title}` : `Step ${state.step + 1} / ${scenario.steps.length}`;
+      $('step-badge').classList.toggle('inspecting', manual);
+      $('helper').hidden = manual;
+      $('resume').hidden = !manual;
+      $('resume').textContent = `Return to Step ${state.step + 1}`;
+      $('prev').disabled = state.step === 0;
+      $('next').disabled = state.step === scenario.steps.length - 1;
+
+      nodeElements.forEach(element => {
+        const id = element.dataset.node;
+        element.classList.toggle('visited', visitedNodes.has(id) && id !== step.node);
+        element.classList.toggle('active', id === step.node);
+        element.classList.toggle('inspected', id === state.inspected);
+        element.setAttribute('aria-pressed', String(id === inspectorNode));
+        if (id === step.node) element.setAttribute('aria-current', 'step');
+        else element.removeAttribute('aria-current');
+      });
+
+      edgeElements.forEach(element => markEdge(element, element.dataset.edge, visitedEdges, step.edge));
+      edgeLabels.forEach(element => markEdge(element, element.dataset.edgeLabel, visitedEdges, step.edge));
+
+      $('node-title').textContent = node.title;
+      $('lane-tag').textContent = node.lane;
+      inspectorFields.forEach(key => { $(key).textContent = detail[key]; });
+
+      const inspectorKey = manual ? `node:${inspectorNode}` : `${state.scenario}:${state.step}`;
+      if (lastInspector && lastInspector !== inspectorKey) {
+        if (inspectorAnimation) inspectorAnimation.cancel();
+        if (!reducedMotion.matches && typeof $('inspector-grid').animate === 'function') {
+          inspectorAnimation = $('inspector-grid').animate(
+            [{ opacity: .55, transform: 'translateY(2px)' }, { opacity: 1, transform: 'translateY(0)' }],
+            { duration: 170, easing: 'ease-out' }
+          );
+        }
+      }
+      if (lastInspector !== inspectorKey) revealNode(inspectorNode);
+      lastInspector = inspectorKey;
+
+      $('announcement').textContent = manual
+        ? `Inspecting ${node.title}. Scenario ${scenario.name}, step ${state.step + 1} of ${scenario.steps.length} retained.`
+        : `${scenario.name}, step ${state.step + 1} of ${scenario.steps.length}: ${node.title}.`;
+    }
+
+    scenarioButtons.forEach(button => button.addEventListener('click', () => selectScenario(Number(button.dataset.scenario))));
+    $('prev').addEventListener('click', () => moveStep(-1));
+    $('next').addEventListener('click', () => moveStep(1));
+    $('resume').addEventListener('click', () => {
+      resumeStep();
+      const active = nodeElements.find(element => element.dataset.node === currentScenario().steps[state.step].node);
+      if (active) active.focus({ preventScroll: true });
+    });
+
+    nodeElements.forEach(element => {
+      element.addEventListener('click', () => inspectNode(element.dataset.node));
+      element.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          inspectNode(element.dataset.node);
+        }
+      });
+    });
+
+    document.addEventListener('keydown', event => {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing) return;
+      if (event.target instanceof HTMLElement && (event.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName))) return;
+      if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+        event.preventDefault();
+        const fromNode = nodeElements.includes(event.target);
+        moveStep(event.key === 'ArrowRight' ? 1 : -1);
+        if (fromNode) {
+          const active = nodeElements.find(element => element.dataset.node === currentScenario().steps[state.step].node);
+          if (active) active.focus({ preventScroll: true });
+        }
+      } else if (/^[1-4]$/.test(event.key)) {
+        event.preventDefault();
+        selectScenario(Number(event.key) - 1);
+      }
+    });
+
+    window.addEventListener('resize', () => revealNode(state.inspected || currentScenario().steps[state.step].node));
+    render();
+  })();
+</script>
+</body>
+</html>

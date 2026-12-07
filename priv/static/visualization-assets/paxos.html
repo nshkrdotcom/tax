@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <title>Single-Decree Paxos: Quorum Promises &amp; Value Adoption</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --page: #090a0d; --card: #121318; --border: #22242e;
+      --tile: #181a22; --tile-border: #252834;
+      --text: #eef0f6; --muted: #8e95ab; --disabled: #555b70;
+      --accent: #7c98ff; --visited: #5264a8; --active-fill: #1e2b5c;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--page); color: var(--text); font-family: var(--sans); font-size: 14px; line-height: 1.5; }
+    main { width: min(100%, 900px); margin: 0 auto; padding: 32px 16px 28px; }
+    h1, h2, p { margin: 0; }
+    .eyebrow { font: 600 10px/1.4 var(--mono); letter-spacing: .15em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+    h1 { font-size: clamp(22px, 3.4vw, 28px); font-weight: 650; line-height: 1.25; letter-spacing: -.035em; text-wrap: balance; }
+    .intro { color: var(--muted); font-size: 14px; line-height: 1.6; margin: 9px 0 20px; max-width: 100%; }
+    .card { border: 1px solid var(--border); border-radius: 16px; background: var(--card); margin-top: 12px; }
+    .controls { padding: 16px; }
+    .scenario-list { display: flex; flex-wrap: wrap; gap: 8px; }
+    button { font: inherit; color: var(--text); cursor: pointer; border: 1px solid #35394a; border-radius: 999px; background: #181a22; min-height: 36px; padding: 7px 14px; transition: background-color 160ms, border-color 160ms, color 160ms; }
+    button:hover:not(:disabled) { border-color: #7c98ff; background: #242a3d; }
+    button:focus-visible, .diagram-scroll:focus-visible { outline: 2px solid #c0ccff; outline-offset: 4px; }
+    .scenario { font-size: 13px; font-weight: 550; white-space: nowrap; }
+    .scenario[aria-pressed="true"] { color: #fff; background: #25377a; border-color: var(--accent); }
+    .control-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
+    .control-context { min-width: 0; display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; flex: 1 1 330px; }
+    .step-badge { display: inline-flex; align-items: center; gap: 7px; border: 1px solid #35394a; border-radius: 999px; background: #181a22; padding: 5px 10px; font: 11px/1.45 var(--mono); color: var(--text); }
+    .step-badge::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: none; }
+    .step-badge.inspecting::before { background: #d1dbff; }
+    .helper { color: var(--muted); font-size: 12px; }
+    .return { color: #aebdff; padding: 4px 2px; border: none; border-radius: 3px; background: none; min-height: 24px; text-decoration: underline; text-underline-offset: 3px; font-size: 12px; }
+    .return:hover:not(:disabled) { background: none; color: #fff; }
+    .navigation { display: flex; gap: 8px; margin-left: auto; }
+    .navigation button { min-width: 82px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-size: 13px; font-weight: 600; }
+    .navigation svg { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+    #next { background: #2a43a8; border-color: var(--accent); color: #fff; }
+    #next:hover:not(:disabled) { background: #354fc1; }
+    button:disabled, #next:disabled { cursor: not-allowed; color: var(--disabled); border-color: #252834; background: #15171e; }
+    [hidden] { display: none !important; }
+    .diagram-card { padding: 12px; }
+    .diagram-scroll { overflow-x: auto; border-radius: 12px; scrollbar-color: #434961 #171921; scrollbar-width: thin; }
+    .diagram { display: block; width: 100%; height: auto; min-width: 720px; font-family: var(--sans); overflow: visible; }
+    .lane-shape { fill: #171921; stroke: #252834; stroke-width: 1; }
+    .lane-shape.boundary { fill: #14161e; stroke: #4b5066; stroke-width: 1.5; stroke-dasharray: 6 5; }
+    .lane-title { font: italic 11px var(--mono); fill: #a0a7bc; }
+    .edge-base, .edge-flow { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .edge-base { stroke: #555d75; stroke-width: 1.6; stroke-dasharray: 2 5; marker-end: url(#arrow-idle); transition: stroke 200ms, opacity 200ms; }
+    .edge-flow { opacity: 0; pointer-events: none; stroke: var(--accent); stroke-width: 2.3; stroke-dasharray: 7 6; }
+    .edge.visited .edge-base { stroke: var(--visited); stroke-dasharray: none; marker-end: url(#arrow-visited); }
+    .edge.active .edge-base { stroke: #5264a8; stroke-width: 2.2; stroke-dasharray: none; marker-end: none; }
+    .edge.active .edge-flow { opacity: 1; marker-end: url(#arrow-active); filter: drop-shadow(0 0 4px #7c98ff88); animation: march .8s linear infinite; }
+    @keyframes march { to { stroke-dashoffset: -26; } }
+    .edge-label { pointer-events: none; }
+    .edge-label rect { fill: var(--card); stroke: #292d3b; stroke-width: .75; }
+    .edge-label text { font: 10.5px var(--mono); fill: #a0a7bc; }
+    .edge-label.visited rect { stroke: #465580; fill: #1d2336; }
+    .edge-label.visited text { fill: #b0bde9; }
+    .edge-label.active rect { fill: #202d59; stroke: var(--accent); stroke-width: 1; }
+    .edge-label.active text { fill: #e3e9ff; }
+    .node { cursor: pointer; outline: none; --node-accent: var(--accent); --node-active-fill: var(--active-fill); --node-glow: #7c98ff59; }
+    .node[data-node="preempted"] { --node-accent: #d95f6a; --node-active-fill: #2b161a; --node-glow: #d95f6a4d; }
+    .node[data-node="accept"] { --node-accent: #d99b38; --node-active-fill: #2b2214; --node-glow: #d99b384d; }
+    .node[data-node="accepted"],
+    .node[data-node="learned"] { --node-accent: #3fa876; --node-active-fill: #14261e; --node-glow: #3fa8764d; }
+    .node-shape { fill: #161820; stroke: #35394a; stroke-width: 1.25; transition: fill 180ms, stroke 180ms, filter 180ms; }
+    .node-title { font-size: 13.5px; font-weight: 650; fill: #a3aabd; pointer-events: none; }
+    .node-subtitle { font: italic 10.5px var(--mono); fill: #8e95ab; pointer-events: none; }
+    .node.visited .node-shape { fill: #242a3d; stroke: var(--visited); }
+    .node.visited .node-title { fill: #d2d9f1; }
+    .node.active .node-shape { fill: var(--node-active-fill); stroke: var(--node-accent); stroke-width: 2; filter: drop-shadow(0 0 12px var(--node-glow)); }
+    .node.active .node-title, .node.inspected .node-title { fill: #fff; }
+    .node.active .node-subtitle, .node.inspected .node-subtitle { fill: #d7dff5; }
+    .node:hover .node-shape { stroke: #9faee8; }
+    .inspection-ring, .focus-ring { fill: none; pointer-events: none; opacity: 0; }
+    .inspection-ring { stroke: #d1dbff; stroke-width: 1.5; stroke-dasharray: 4 3; }
+    .focus-ring { stroke: #f0f3ff; stroke-width: 2; }
+    .node.inspected .inspection-ring, .node:focus-visible .focus-ring { opacity: 1; }
+    .node.inspected:not(.active) .node-shape { fill: #222a42; stroke: #b2c1ff; }
+    .diagram-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 9px 14px; padding: 4px 12px 6px; }
+    .legend { display: flex; gap: 7px 16px; flex-wrap: wrap; align-items: center; color: var(--muted); font-size: 11px; }
+    .legend-item { display: inline-flex; gap: 6px; align-items: center; white-space: nowrap; }
+    .legend-line { width: 17px; border-top: 2px dotted #555d75; }
+    .legend-line.visited { border-top: 2px solid var(--visited); }
+    .legend-line.active { border-top: 2px solid var(--accent); box-shadow: 0 0 5px #7c98ff66; }
+    .legend-ring { width: 16px; height: 10px; border: 1px dashed #d1dbff; border-radius: 5px; }
+    .keyboard-hint { color: var(--muted); font: 10px/1.5 var(--mono); }
+    .mobile-hint { display: none; color: var(--muted); font-size: 11px; padding: 0 12px 7px; }
+    .inspector { padding: 18px; }
+    .inspector-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 9px 14px; margin-bottom: 14px; }
+    .inspector-kicker { font: 10px/1.3 var(--mono); text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin-bottom: 5px; }
+    .inspector h2 { font-size: 20px; font-weight: 600; letter-spacing: -.025em; line-height: 1.25; }
+    .lane-tag { font: 10px/1.45 var(--mono); border: 1px solid #35394a; background: #181a22; border-radius: 999px; padding: 6px 10px; color: #aab1c7; max-width: 100%; }
+    .inspector-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .tile { min-height: 108px; background: var(--tile); border: 1px solid var(--tile-border); border-radius: 10px; padding: 13px; }
+    .tile h3 { margin: 0 0 7px; color: var(--muted); font: 11px/1.4 var(--mono); letter-spacing: .075em; }
+    .tile p { color: #e2e6f0; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    @media (max-width: 775px) { .mobile-hint { display: block; } }
+    @media (max-width: 560px) {
+      main { padding: 22px 10px; } .controls, .inspector { padding: 13px; } .diagram-card { padding: 7px; }
+      .scenario { font-size: 12px; padding: 8px 11px; min-height: 40px; }
+      .inspector-grid { grid-template-columns: 1fr; } .tile { min-height: 0; }
+      .navigation { width: 100%; } .navigation button { flex: 1; min-height: 42px; }
+      .diagram-footer { padding: 6px; } .mobile-hint { padding: 0 6px 6px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .edge.active .edge-flow { stroke-dasharray: none; } }
+  </style>
+</head>
+<body>
+<main>
+  <!-- Header -->
+  <header>
+    <p class="eyebrow">Interactive architecture / state machine</p>
+    <h1>Single-Decree Paxos: Quorum Promises &amp; Value Adoption</h1>
+    <p class="intro">Paxos separates ballot authority (Phase 1) from value commitment (Phase 2)—step through the scenarios below to see how quorum intersection forces proposers to adopt the highest previously accepted value, preserving consensus safety across crashes, partitions, and competing proposers.</p>
+  </header>
+
+  <!-- Scenario & Step Controls -->
+  <section class="card controls" aria-label="Scenario and step controls">
+    <div class="scenario-list" role="group" aria-label="Choose a scenario">
+      <button class="scenario" type="button" data-scenario="0" aria-pressed="true" aria-keyshortcuts="1">Clean Consensus</button>
+      <button class="scenario" type="button" data-scenario="1" aria-pressed="false" aria-keyshortcuts="2">Prior Value Adoption</button>
+      <button class="scenario" type="button" data-scenario="2" aria-pressed="false" aria-keyshortcuts="3">Dueling Proposers</button>
+      <button class="scenario" type="button" data-scenario="3" aria-pressed="false" aria-keyshortcuts="4">Stale Ballot Recovery</button>
+    </div>
+    <div class="control-row">
+      <div class="control-context">
+        <span class="step-badge" id="step-badge">Step 1 / 5</span>
+        <span class="helper" id="helper">Click any state node to inspect invariants</span>
+        <button type="button" class="return" id="resume" hidden>Return to Step 1</button>
+      </div>
+      <div class="navigation">
+        <button type="button" id="prev" aria-label="Previous step" aria-keyshortcuts="ArrowLeft" disabled><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>Prev</button>
+        <button type="button" id="next" aria-label="Next step" aria-keyshortcuts="ArrowRight">Next<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive Lifecycle Diagram -->
+  <section class="card diagram-card" aria-label="Interactive Single-Decree Paxos diagram">
+    <p class="mobile-hint">Swipe or scroll horizontally to explore the full diagram.</p>
+    <div class="diagram-scroll" id="diagram-scroll" tabindex="0" role="region" aria-label="Scrollable state machine">
+      <svg class="diagram" viewBox="0 0 840 520" xmlns="http://www.w3.org/2000/svg" role="group" aria-labelledby="diagram-title diagram-desc">
+        <title id="diagram-title">Single-Decree Paxos state machine</title>
+        <desc id="diagram-desc">Three horizontal swimlanes contain six interactive states: Phase 1a Prepare in the Proposer Domain; Phase 1b Promised, Preempted NACK, Phase 2a Accept, and Phase 2b Chosen in the Acceptor Quorum Boundary; and Learned and Applied in the Learner and Replicated Log Domain. Select any node to inspect its invariants.</desc>
+        <defs>
+          <marker id="arrow-idle" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L8 4 L0 8 Z" fill="#555d75"/></marker>
+          <marker id="arrow-visited" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L8 4 L0 8 Z" fill="#5264a8"/></marker>
+          <marker id="arrow-active" markerWidth="9" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L9 4.5 L0 9 Z" fill="#7c98ff"/></marker>
+        </defs>
+
+        <!-- Swimlanes -->
+        <g class="lane" data-lane="proposer">
+          <rect class="lane-shape" x="12" y="12" width="816" height="106" rx="12"/>
+          <text class="lane-title" x="814" y="32" text-anchor="end">Proposer Domain</text>
+        </g>
+        <g class="lane" data-lane="acceptor">
+          <rect class="lane-shape boundary" x="12" y="134" width="816" height="248" rx="12"/>
+          <text class="lane-title" x="814" y="154" text-anchor="end">Acceptor Quorum Boundary (Durable State)</text>
+        </g>
+        <g class="lane" data-lane="learner">
+          <rect class="lane-shape" x="12" y="398" width="816" height="106" rx="12"/>
+          <text class="lane-title" x="814" y="418" text-anchor="end">Learner &amp; Replicated Log Domain</text>
+        </g>
+
+        <!-- Edges -->
+        <g class="edge" data-edge="prepare-&gt;promised" aria-hidden="true">
+          <path class="edge-base" d="M118 93 V230"/>
+          <path class="edge-flow" d="M118 93 V230"/>
+        </g>
+        <g class="edge" data-edge="prepare-&gt;preempted" aria-hidden="true">
+          <path class="edge-base" d="M208 76 H386 Q398 76 398 88 V164"/>
+          <path class="edge-flow" d="M208 76 H386 Q398 76 398 88 V164"/>
+        </g>
+        <g class="edge" data-edge="preempted-&gt;prepare" aria-hidden="true">
+          <path class="edge-base" d="M444 164 V58 Q444 46 432 46 H208"/>
+          <path class="edge-flow" d="M444 164 V58 Q444 46 432 46 H208"/>
+        </g>
+        <g class="edge" data-edge="promised-&gt;accept" aria-hidden="true">
+          <path class="edge-base" d="M208 270 H220 Q232 270 232 282 V312 Q232 324 244 324 H330"/>
+          <path class="edge-flow" d="M208 270 H220 Q232 270 232 282 V312 Q232 324 244 324 H330"/>
+        </g>
+        <g class="edge" data-edge="accept-&gt;preempted" aria-hidden="true">
+          <path class="edge-base" d="M420 296 V220"/>
+          <path class="edge-flow" d="M420 296 V220"/>
+        </g>
+        <g class="edge" data-edge="accept-&gt;accepted" aria-hidden="true">
+          <path class="edge-base" d="M510 324 H554 Q566 324 566 312 V270 Q566 258 578 258 H622"/>
+          <path class="edge-flow" d="M510 324 H554 Q566 324 566 312 V270 Q566 258 578 258 H622"/>
+        </g>
+        <g class="edge" data-edge="accepted-&gt;learned" aria-hidden="true">
+          <path class="edge-base" d="M712 286 V423"/>
+          <path class="edge-flow" d="M712 286 V423"/>
+        </g>
+
+        <!-- Edge Labels -->
+        <g class="edge-label" data-edge-label="prepare-&gt;promised" aria-hidden="true">
+          <rect x="61" y="152" width="114" height="20" rx="7"/>
+          <text x="118" y="162" dy=".35em" text-anchor="middle">Prepare(n) → Q</text>
+        </g>
+        <g class="edge-label" data-edge-label="prepare-&gt;preempted" aria-hidden="true">
+          <rect x="252" y="66" width="100" height="20" rx="7"/>
+          <text x="302" y="76" dy=".35em" text-anchor="middle">NACK(n_high)</text>
+        </g>
+        <g class="edge-label" data-edge-label="preempted-&gt;prepare" aria-hidden="true">
+          <rect x="274" y="36" width="104" height="20" rx="7"/>
+          <text x="326" y="46" dy=".35em" text-anchor="middle">Backoff + n++</text>
+        </g>
+        <g class="edge-label" data-edge-label="promised-&gt;accept" aria-hidden="true">
+          <rect x="234" y="314" width="94" height="20" rx="7"/>
+          <text x="281" y="324" dy=".35em" text-anchor="middle">Adopt max(v)</text>
+        </g>
+        <g class="edge-label" data-edge-label="accept-&gt;preempted" aria-hidden="true">
+          <rect x="370" y="248" width="100" height="20" rx="7"/>
+          <text x="420" y="258" dy=".35em" text-anchor="middle">NACK(n' &gt; n)</text>
+        </g>
+        <g class="edge-label" data-edge-label="accept-&gt;accepted" aria-hidden="true">
+          <rect x="518" y="281" width="96" height="20" rx="7"/>
+          <text x="566" y="291" dy=".35em" text-anchor="middle">Majority ack</text>
+        </g>
+        <g class="edge-label" data-edge-label="accepted-&gt;learned" aria-hidden="true">
+          <rect x="653" y="345" width="118" height="20" rx="7"/>
+          <text x="712" y="355" dy=".35em" text-anchor="middle">Broadcast / Pull</text>
+        </g>
+
+        <!-- Interactive State Nodes -->
+        <g class="node" data-node="prepare" tabindex="0" role="button" aria-label="Inspect Phase 1a: Prepare(n): propose ballot n" aria-pressed="false">
+          <rect class="focus-ring" x="22" y="31" width="192" height="68" rx="34"/>
+          <rect class="inspection-ring" x="24" y="33" width="188" height="64" rx="32"/>
+          <rect class="node-shape" x="28" y="37" width="180" height="56" rx="28"/>
+          <text class="node-title" x="118" y="60" text-anchor="middle">Phase 1a: Prepare(n)</text>
+          <text class="node-subtitle" x="118" y="77" text-anchor="middle">propose ballot n</text>
+        </g>
+
+        <g class="node" data-node="promised" tabindex="0" role="button" aria-label="Inspect Phase 1b: Promised: min_ballot greater than or equal to n" aria-pressed="false">
+          <rect class="focus-ring" x="22" y="224" width="192" height="68" rx="34"/>
+          <rect class="inspection-ring" x="24" y="226" width="188" height="64" rx="32"/>
+          <rect class="node-shape" x="28" y="230" width="180" height="56" rx="28"/>
+          <text class="node-title" x="118" y="253" text-anchor="middle">Phase 1b: Promised</text>
+          <text class="node-subtitle" x="118" y="270" text-anchor="middle">min_ballot ≥ n</text>
+        </g>
+
+        <g class="node" data-node="preempted" tabindex="0" role="button" aria-label="Inspect Preempted (NACK): higher ballot seen" aria-pressed="false">
+          <rect class="focus-ring" x="324" y="158" width="192" height="68" rx="34"/>
+          <rect class="inspection-ring" x="326" y="160" width="188" height="64" rx="32"/>
+          <rect class="node-shape" x="330" y="164" width="180" height="56" rx="28"/>
+          <text class="node-title" x="420" y="187" text-anchor="middle">Preempted (NACK)</text>
+          <text class="node-subtitle" x="420" y="204" text-anchor="middle">higher ballot seen</text>
+        </g>
+
+        <g class="node" data-node="accept" tabindex="0" role="button" aria-label="Inspect Phase 2a: Accept(n, v): free or adopted v" aria-pressed="false">
+          <rect class="focus-ring" x="324" y="290" width="192" height="68" rx="34"/>
+          <rect class="inspection-ring" x="326" y="292" width="188" height="64" rx="32"/>
+          <rect class="node-shape" x="330" y="296" width="180" height="56" rx="28"/>
+          <text class="node-title" x="420" y="319" text-anchor="middle">Phase 2a: Accept(n, v)</text>
+          <text class="node-subtitle" x="420" y="336" text-anchor="middle">free or adopted v</text>
+        </g>
+
+        <g class="node" data-node="accepted" tabindex="0" role="button" aria-label="Inspect Phase 2b: Chosen: majority accepted" aria-pressed="false">
+          <rect class="focus-ring" x="616" y="224" width="192" height="68" rx="34"/>
+          <rect class="inspection-ring" x="618" y="226" width="188" height="64" rx="32"/>
+          <rect class="node-shape" x="622" y="230" width="180" height="56" rx="28"/>
+          <text class="node-title" x="712" y="253" text-anchor="middle">Phase 2b: Chosen</text>
+          <text class="node-subtitle" x="712" y="270" text-anchor="middle">majority accepted</text>
+        </g>
+
+        <g class="node" data-node="learned" tabindex="0" role="button" aria-label="Inspect Learned &amp; Applied: durable consensus" aria-pressed="false">
+          <rect class="focus-ring" x="616" y="417" width="192" height="68" rx="34"/>
+          <rect class="inspection-ring" x="618" y="419" width="188" height="64" rx="32"/>
+          <rect class="node-shape" x="622" y="423" width="180" height="56" rx="28"/>
+          <text class="node-title" x="712" y="446" text-anchor="middle">Learned &amp; Applied</text>
+          <text class="node-subtitle" x="712" y="463" text-anchor="middle">durable consensus</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="diagram-footer">
+      <div class="legend" aria-label="Diagram legend">
+        <span class="legend-item"><span class="legend-line active" aria-hidden="true"></span>Active transition</span>
+        <span class="legend-item"><span class="legend-line visited" aria-hidden="true"></span>Traversed</span>
+        <span class="legend-item"><span class="legend-line" aria-hidden="true"></span>Untouched</span>
+        <span class="legend-item"><span class="legend-ring" aria-hidden="true"></span>Inspecting</span>
+      </div>
+      <span class="keyboard-hint">← → steps · 1–4 scenarios</span>
+    </div>
+  </section>
+
+  <!-- Epistemic Proof Inspector -->
+  <section class="card inspector" aria-label="Epistemic Proof Inspector" id="inspector">
+    <div class="inspector-header">
+      <div>
+        <p class="inspector-kicker">Epistemic Proof Inspector</p>
+        <h2 id="node-title">Phase 1a: Prepare(n)</h2>
+      </div>
+      <span class="lane-tag" id="lane-tag">Proposer Domain</span>
+    </div>
+    <div class="inspector-grid" id="inspector-grid">
+      <article class="tile"><h3>LOCAL OBSERVATION</h3><p id="observation"></p></article>
+      <article class="tile"><h3>WHAT IS PROVEN</h3><p id="proven"></p></article>
+      <article class="tile"><h3>WHAT REMAINS UNKNOWN</h3><p id="unknown"></p></article>
+      <article class="tile"><h3>PROTOCOL ACTION</h3><p id="action"></p></article>
+    </div>
+  </section>
+
+  <p class="sr-only" id="announcement" role="status" aria-live="polite" aria-atomic="true"></p>
+  <noscript><p style="margin-top:12px;color:#d99b38">JavaScript is required for scenario stepping and node inspection. The diagram and initial step remain visible.</p></noscript>
+</main>
+
+<script>
+  (() => {
+    'use strict';
+
+    // General Paxos node invariants shown when a user clicks a state node directly.
+    const NODES = {
+      prepare: {
+        title: "Phase 1a: Prepare(n)",
+        subtitle: "propose ballot n",
+        lane: "Proposer Domain",
+        observation: "Proposer selects a globally unique, totally ordered ballot number n (e.g., sequence + node ID) and broadcasts Prepare(n) to acceptors.",
+        proven: "No value has been proposed at ballot n yet; Phase 1a only requests a promise and inspects durable acceptor history.",
+        unknown: "Whether acceptors have already promised a higher ballot n' > n or previously accepted a value at a lower ballot.",
+        action: "Wait for a majority quorum of Promise(n, accepted_ballot, accepted_value) replies before sending any Accept message."
+      },
+      promised: {
+        title: "Phase 1b: Promised",
+        subtitle: "min_ballot ≥ n",
+        lane: "Acceptor Quorum Boundary (Durable State)",
+        observation: "A majority quorum Q of acceptors durably persists min_ballot = n and returns their highest previously accepted (ballot, value) tuples.",
+        proven: "Every ballot < n is now fenced on Q, and because any two majorities intersect, Q is guaranteed to reveal any value already chosen at a lower ballot.",
+        unknown: "Whether a reported prior value was already chosen by a majority or only partially written, and whether a rival proposer is concurrently raising min_ballot > n.",
+        action: "If any acceptor in Q returned an accepted value, adopt the value with the highest accepted_ballot; otherwise propose your own value."
+      },
+      preempted: {
+        title: "Preempted (NACK)",
+        subtitle: "higher ballot seen",
+        lane: "Acceptor Quorum Boundary (Durable State)",
+        observation: "An acceptor rejects Prepare(n) or Accept(n, v) with NACK(min_ballot = n_high) because n < n_high.",
+        proven: "Ballot n is strictly superseded by a higher ballot n_high and can never achieve a majority quorum.",
+        unknown: "Whether the rival proposer at n_high will succeed in choosing a value or also be preempted.",
+        action: "Abort ballot n immediately, apply randomized backoff to avoid dueling-proposer livelock, and if retrying, jump strictly above n_high."
+      },
+      accept: {
+        title: "Phase 2a: Accept(n, v)",
+        subtitle: "free or adopted v",
+        lane: "Acceptor Quorum Boundary (Durable State)",
+        observation: "Proposer broadcasts Accept(n, v) where v is either the highest-ballot value adopted from Phase 1b or its own value if Q reported none.",
+        proven: "The Paxos P2c safety invariant is satisfied: v cannot contradict any value chosen at any ballot < n.",
+        unknown: "Whether a majority of acceptors still have min_ballot == n or have since been preempted by a higher Prepare(n' > n).",
+        action: "Await majority Accepted(n) acknowledgments from acceptors; if NACKed, transition to Preempted."
+      },
+      accepted: {
+        title: "Phase 2b: Chosen",
+        subtitle: "majority accepted",
+        lane: "Acceptor Quorum Boundary (Durable State)",
+        observation: "A majority quorum of acceptors verifies n >= min_ballot, durably writes (accepted_ballot = n, value = v), and replies Accepted(n).",
+        proven: "Value v is irrevocably CHOSEN—every future Phase 1b quorum must intersect this majority and will be forced to adopt v.",
+        unknown: "Whether all learners and clients have observed the chosen value yet.",
+        action: "Propagate the chosen value v to learners via broadcast or pull reconciliation."
+      },
+      learned: {
+        title: "Learned & Applied",
+        subtitle: "durable consensus",
+        lane: "Learner & Replicated Log Domain",
+        observation: "Learners observe that a majority of acceptors accepted (n, v) and commit v to the replicated state machine.",
+        proven: "Terminal agreement invariant satisfied: all honest learners converge on the exact same value v for this decree.",
+        unknown: "None for this single-decree instance.",
+        action: "Apply v deterministically, acknowledge the client, and advance to the next consensus slot."
+      }
+    };
+
+    // Scenario-specific step-by-step walkthroughs.
+    const SCENARIOS = [
+      {
+        name: "Clean Consensus",
+        steps: [
+          {
+            node: "prepare",
+            edge: null,
+            observation: "Proposer P1 chooses unique ballot n=1 (encoded with node ID for total ordering) and broadcasts Prepare(1) to all acceptors.",
+            proven: "Ballot n=1 is uniquely owned by P1; no Phase 2a value has been dispatched yet.",
+            unknown: "Whether any acceptor has already promised a higher ballot or accepted a prior value.",
+            action: "Collect a majority quorum of Promise(1) replies from acceptors."
+          },
+          {
+            node: "promised",
+            edge: "prepare->promised",
+            observation: "Majority quorum Q1={A1, A2} persists min_ballot=1 and replies Promise(1, accepted=null).",
+            proven: "No acceptor in Q1 will ever accept a ballot < 1, and no value was previously accepted by Q1.",
+            unknown: "Whether another proposer will start ballot n > 1 before Phase 2 finishes.",
+            action: "Free to choose own proposal v1; send Accept(1, v1)."
+          },
+          {
+            node: "accept",
+            edge: "promised->accept",
+            observation: "P1 dispatches Accept(1, v1) to acceptors.",
+            proven: "P1 satisfied the Phase 1 safety invariant (no prior accepted values reported).",
+            unknown: "Whether a competing Prepare(n'>1) raced ahead at the acceptors.",
+            action: "Await majority Accepted(1) acknowledgments."
+          },
+          {
+            node: "accepted",
+            edge: "accept->accepted",
+            observation: "Acceptors A1 and A2 verify 1 >= min_ballot, durably record (accepted_ballot=1, value=v1), and return Accepted(1).",
+            proven: "Value v1 is now irrevocably CHOSEN—every future quorum must intersect Q1 and observe v1.",
+            unknown: "Whether Learners or clients have received the committed outcome yet.",
+            action: "Emit chosen value v1 to Learners."
+          },
+          {
+            node: "learned",
+            edge: "accepted->learned",
+            observation: "Learner quorum observes majority Accepted(1, v1) and commits v1 to the state machine.",
+            proven: "Terminal consensus invariant satisfied; all honest learners will converge on v1.",
+            unknown: "None for this decree instance.",
+            action: "Apply v1 and acknowledge client."
+          }
+        ]
+      },
+      {
+        name: "Prior Value Adoption",
+        steps: [
+          {
+            node: "prepare",
+            edge: null,
+            observation: "Proposer P1 previously crashed after writing (1, v1) to A2 (unknown if chosen). Proposer P2 wants to propose v2, picks ballot n=2, and sends Prepare(2).",
+            proven: "P2 has initiated a higher ballot n=2 without knowing P1's partial progress.",
+            unknown: "Whether P1's value v1 reached a majority or only stranded on a single acceptor.",
+            action: "Gather a majority quorum of Promise(2) replies to inspect acceptor history."
+          },
+          {
+            node: "promised",
+            edge: "prepare->promised",
+            observation: "Quorum Q2={A2, A3} persists min_ballot=2. A3 returns (null), while A2 returns its prior acceptance (accepted_ballot=1, value=v1).",
+            proven: "Ballot 1 is now fenced on Q2, and v1 is the highest-numbered accepted value in Q2.",
+            unknown: "Whether v1 was already chosen by an earlier quorum {A1, A2} or only partially written to A2.",
+            action: "Safety invariant forbids proposing v2—P2 MUST adopt v1 (highest accepted_ballot) for Phase 2a."
+          },
+          {
+            node: "accept",
+            edge: "promised->accept",
+            observation: "P2 discards its own v2 and broadcasts Accept(2, v1) across acceptors.",
+            proven: "Adopting v1 preserves safety regardless of whether v1 was previously chosen or merely stranded on A2.",
+            unknown: "Whether acceptors will remain un-preempted long enough to persist ballot 2.",
+            action: "Collect majority Accepted(2) confirmations."
+          },
+          {
+            node: "accepted",
+            edge: "accept->accepted",
+            observation: "Quorum {A2, A3} verifies 2 >= min_ballot, persists (2, v1), and replies Accepted(2).",
+            proven: "v1 is durably chosen at ballot 2 without contradicting any possible earlier quorum choice.",
+            unknown: "Whether P2 or learners have propagated v1 to all replicas.",
+            action: "Notify learners of chosen value v1."
+          },
+          {
+            node: "learned",
+            edge: "accepted->learned",
+            observation: "Learners apply v1 (not P2's original v2) to the replicated state machine.",
+            proven: "Agreement invariant preserved across proposer crashes and overlapping quorums.",
+            unknown: "None—decree settled permanently as v1.",
+            action: "Return v1 to client (P2 must retry v2 in a new decree slot)."
+          }
+        ]
+      },
+      {
+        name: "Dueling Proposers",
+        steps: [
+          {
+            node: "prepare",
+            edge: null,
+            observation: "Proposers P1 (n=1) and P2 (n=2) contend concurrently for the same decree slot without a stable leader. P1 sends Prepare(1).",
+            proven: "P1 has initiated Phase 1a at ballot 1; no value is committed yet.",
+            unknown: "That P2 is simultaneously preparing a higher ballot n=2.",
+            action: "Wait for Phase 1b promises from a majority of acceptors."
+          },
+          {
+            node: "promised",
+            edge: "prepare->promised",
+            observation: "Quorum Q1={A1, A2} grants Promise(1, null) to P1. Meanwhile, P2's Prepare(2) is already in flight toward the same acceptors.",
+            proven: "P1 held the highest ballot at Q1 when promises were sent.",
+            unknown: "That P2 is simultaneously raising min_ballot to 2 on Q1.",
+            action: "P1 proceeds to Phase 2a with Accept(1, v1)."
+          },
+          {
+            node: "accept",
+            edge: "promised->accept",
+            observation: "P1 sends Accept(1, v1), but before it arrives, A1 and A2 process P2's Prepare(2) and durably advance min_ballot=2.",
+            proven: "P1 dispatched a valid Phase 2a message based on its Phase 1b quorum.",
+            unknown: "Whether Q1 still honors ballot 1.",
+            action: "Wait for acceptor responses (accept or NACK)."
+          },
+          {
+            node: "preempted",
+            edge: "accept->preempted",
+            observation: "A1 and A2 reject Accept(1, v1) with NACK(min_ballot=2) because 1 < 2.",
+            proven: "Ballot 1 is dead; no quorum can accept P1's proposal.",
+            unknown: "Whether P2 will succeed with ballot 2 or also be preempted if P1 retries immediately.",
+            action: "Do NOT retry instantly (avoids infinite livelock / FLP impossibility); apply randomized exponential backoff or defer to an elected Multi-Paxos leader."
+          },
+          {
+            node: "prepare",
+            edge: "preempted->prepare",
+            observation: "After randomized jitter, P1 (if no value was learned yet) bumps ballot to n=3 > 2 and issues Prepare(3).",
+            proven: "Ballot monotonicity maintained; backoff breaks symmetry with P2.",
+            unknown: "Whether P2 already drove v2 to a quorum during P1's backoff (if so, Phase 1b will safely reveal and adopt v2).",
+            action: "Restart Phase 1a at ballot 3 to either converge on P2's chosen value or win cleanly."
+          }
+        ]
+      },
+      {
+        name: "Stale Ballot Recovery",
+        steps: [
+          {
+            node: "prepare",
+            edge: null,
+            observation: "A partitioned proposer P1 reconnects and naively attempts Prepare(1), unaware the majority partition already advanced to ballot 4 and chose v4.",
+            proven: "P1 has only local stale state and has not yet contacted the majority partition.",
+            unknown: "That acceptors already promised ballot 4 and chose v4.",
+            action: "Broadcast Prepare(1) and inspect acceptor responses."
+          },
+          {
+            node: "preempted",
+            edge: "prepare->preempted",
+            observation: "Acceptors A2 and A3 immediately reject Prepare(1) with NACK(min_ballot=4) because 1 < 4.",
+            proven: "Ballot 1 is strictly stale; at least one acceptor has promised ballot 4.",
+            unknown: "Whether ballot 4 actually reached Phase 2b and chose a value, or stalled.",
+            action: "Learn highest seen ballot (4) and jump directly above it rather than stepping incrementally."
+          },
+          {
+            node: "prepare",
+            edge: "preempted->prepare",
+            observation: "P1 fast-forwards its ballot number to n=5 (higher than 4, unique to P1) and broadcasts Prepare(5).",
+            proven: "Ballot 5 strictly dominates the observed min_ballot=4.",
+            unknown: "What values, if any, were accepted under ballot 4.",
+            action: "Collect a majority Promise(5) quorum to inspect durable acceptor history."
+          },
+          {
+            node: "promised",
+            edge: "prepare->promised",
+            observation: "Quorum {A1, A2} sets min_ballot=5 and reports highest accepted tuple (4, v4) from A2.",
+            proven: "Ballot 4 is now fenced on {A1, A2}, and v4 is the highest-numbered value in the quorum.",
+            unknown: "Whether v4 was already chosen at ballot 4 or only partially accepted.",
+            action: "Adopt v4 unconditionally and drive Phase 2a to guarantee convergence."
+          },
+          {
+            node: "accept",
+            edge: "promised->accept",
+            observation: "P1 sends Accept(5, v4) to complete recovery of the already-chosen value.",
+            proven: "P1 is healing/re-driving the safe value v4 rather than risking split-brain divergence.",
+            unknown: "Whether all acceptors will persist ballot 5 without further preemption.",
+            action: "Gather majority Accepted(5) acknowledgments."
+          },
+          {
+            node: "accepted",
+            edge: "accept->accepted",
+            observation: "Majority {A1, A2} persists (5, v4) and returns Accepted(5).",
+            proven: "v4 is confirmed chosen across a live quorum at ballot 5.",
+            unknown: "Whether lagging learners (like P1's own partition) have applied v4 yet.",
+            action: "Deliver v4 to learners to close the knowledge gap."
+          },
+          {
+            node: "learned",
+            edge: "accepted->learned",
+            observation: "Learners record v4 and advance the local state machine.",
+            proven: "Partitioned node recovered the exact previously chosen consensus value without violating agreement.",
+            unknown: "None—decree settled and synchronized.",
+            action: "Resume normal log replication on subsequent decree slots."
+          }
+        ]
+      }
+    ];
+
+    const $ = id => document.getElementById(id);
+    const scenarioButtons = [...document.querySelectorAll('[data-scenario]')];
+    const nodeElements = [...document.querySelectorAll('[data-node]')];
+    const edgeElements = [...document.querySelectorAll('[data-edge]')];
+    const edgeLabels = [...document.querySelectorAll('[data-edge-label]')];
+    const inspectorFields = ['observation', 'proven', 'unknown', 'action'];
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const state = { scenario: 0, step: 0, inspected: null };
+    let inspectorAnimation = null;
+    let lastInspector = '';
+
+    function currentScenario() { return SCENARIOS[state.scenario]; }
+
+    function selectScenario(index) {
+      if (index < 0 || index >= SCENARIOS.length) return;
+      state.scenario = index;
+      state.step = 0;
+      state.inspected = null;
+      render();
+    }
+
+    function moveStep(delta) {
+      const last = currentScenario().steps.length - 1;
+      const next = Math.max(0, Math.min(last, state.step + delta));
+      if (next === state.step && state.inspected === null) return;
+      state.step = next;
+      state.inspected = null;
+      render();
+    }
+
+    function inspectNode(id) {
+      if (!NODES[id]) return;
+      state.inspected = id;
+      render();
+    }
+
+    function resumeStep() {
+      state.inspected = null;
+      render();
+    }
+
+    // Keep the selected state in the visible portion of the diagram on narrow screens.
+    function revealNode(id) {
+      const scroller = $('diagram-scroll');
+      const element = nodeElements.find(item => item.dataset.node === id);
+      if (!element || scroller.scrollWidth <= scroller.clientWidth) return;
+      const view = scroller.getBoundingClientRect();
+      const target = element.querySelector('.node-shape').getBoundingClientRect();
+      const margin = 12;
+      if (target.left < view.left + margin || target.right > view.right - margin) {
+        const offset = (target.left + target.right - view.left - view.right) / 2;
+        scroller.scrollLeft += offset;
+      }
+    }
+
+    function markEdge(element, id, visitedEdges, activeEdge) {
+      element.classList.toggle('visited', visitedEdges.has(id) && id !== activeEdge);
+      element.classList.toggle('active', id === activeEdge);
+    }
+
+    function render() {
+      const scenario = currentScenario();
+      const step = scenario.steps[state.step];
+      const history = scenario.steps.slice(0, state.step + 1);
+      const visitedNodes = new Set(history.map(item => item.node));
+      const visitedEdges = new Set(history.map(item => item.edge).filter(Boolean));
+      const inspectorNode = state.inspected || step.node;
+      const node = NODES[inspectorNode];
+      const detail = state.inspected ? node : step;
+      const manual = state.inspected !== null;
+
+      scenarioButtons.forEach((button, index) => button.setAttribute('aria-pressed', String(index === state.scenario)));
+      $('step-badge').textContent = manual ? `Inspecting: ${node.title}` : `Step ${state.step + 1} / ${scenario.steps.length}`;
+      $('step-badge').classList.toggle('inspecting', manual);
+      $('helper').hidden = manual;
+      $('resume').hidden = !manual;
+      $('resume').textContent = `Return to Step ${state.step + 1}`;
+      $('prev').disabled = state.step === 0;
+      $('next').disabled = state.step === scenario.steps.length - 1;
+
+      nodeElements.forEach(element => {
+        const id = element.dataset.node;
+        element.classList.toggle('visited', visitedNodes.has(id) && id !== step.node);
+        element.classList.toggle('active', id === step.node);
+        element.classList.toggle('inspected', id === state.inspected);
+        element.setAttribute('aria-pressed', String(id === inspectorNode));
+        if (id === step.node) element.setAttribute('aria-current', 'step');
+        else element.removeAttribute('aria-current');
+      });
+
+      edgeElements.forEach(element => markEdge(element, element.dataset.edge, visitedEdges, step.edge));
+      edgeLabels.forEach(element => markEdge(element, element.dataset.edgeLabel, visitedEdges, step.edge));
+
+      $('node-title').textContent = node.title;
+      $('lane-tag').textContent = node.lane;
+      inspectorFields.forEach(key => { $(key).textContent = detail[key]; });
+
+      const inspectorKey = manual ? `node:${inspectorNode}` : `${state.scenario}:${state.step}`;
+      if (lastInspector && lastInspector !== inspectorKey) {
+        if (inspectorAnimation) inspectorAnimation.cancel();
+        if (!reducedMotion.matches && typeof $('inspector-grid').animate === 'function') {
+          inspectorAnimation = $('inspector-grid').animate(
+            [{ opacity: .55, transform: 'translateY(2px)' }, { opacity: 1, transform: 'translateY(0)' }],
+            { duration: 170, easing: 'ease-out' }
+          );
+        }
+      }
+      if (lastInspector !== inspectorKey) revealNode(inspectorNode);
+      lastInspector = inspectorKey;
+
+      $('announcement').textContent = manual
+        ? `Inspecting ${node.title}. Scenario ${scenario.name}, step ${state.step + 1} of ${scenario.steps.length} retained.`
+        : `${scenario.name}, step ${state.step + 1} of ${scenario.steps.length}: ${node.title}.`;
+    }
+
+    scenarioButtons.forEach(button => button.addEventListener('click', () => selectScenario(Number(button.dataset.scenario))));
+    $('prev').addEventListener('click', () => moveStep(-1));
+    $('next').addEventListener('click', () => moveStep(1));
+    $('resume').addEventListener('click', () => {
+      resumeStep();
+      const active = nodeElements.find(element => element.dataset.node === currentScenario().steps[state.step].node);
+      if (active) active.focus({ preventScroll: true });
+    });
+
+    nodeElements.forEach(element => {
+      element.addEventListener('click', () => inspectNode(element.dataset.node));
+      element.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          inspectNode(element.dataset.node);
+        }
+      });
+    });
+
+    document.addEventListener('keydown', event => {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing) return;
+      if (event.target instanceof HTMLElement && (event.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName))) return;
+      if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+        event.preventDefault();
+        const fromNode = nodeElements.includes(event.target);
+        moveStep(event.key === 'ArrowRight' ? 1 : -1);
+        if (fromNode) {
+          const active = nodeElements.find(element => element.dataset.node === currentScenario().steps[state.step].node);
+          if (active) active.focus({ preventScroll: true });
+        }
+      } else if (/^[1-4]$/.test(event.key)) {
+        event.preventDefault();
+        selectScenario(Number(event.key) - 1);
+      }
+    });
+
+    window.addEventListener('resize', () => revealNode(state.inspected || currentScenario().steps[state.step].node));
+    render();
+  })();
+</script>
+</body>
+</html>

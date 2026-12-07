@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <title>Raft Leader Election &amp; Split-Vote Safety</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --page: #090a0d;
+      --card: #121318;
+      --border: #22242e;
+      --tile: #181a22;
+      --tile-border: #252834;
+      --text: #eef0f6;
+      --muted: #8e95ab;
+      --disabled: #555b70;
+      --accent: #7c98ff;
+      --visited: #5264a8;
+      --active-fill: #1e2b5c;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    main {
+      width: min(100%, 920px);
+      margin: 0 auto;
+      padding: 32px 16px 28px;
+    }
+
+    h1, h2, p { margin: 0; }
+
+    .eyebrow {
+      font: 600 10px/1.4 var(--mono);
+      letter-spacing: .15em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    h1 {
+      font-size: clamp(22px, 3.4vw, 28px);
+      font-weight: 650;
+      line-height: 1.25;
+      letter-spacing: -.035em;
+      text-wrap: balance;
+    }
+
+    .intro {
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.6;
+      margin: 9px 0 20px;
+      max-width: 100%;
+    }
+
+    .card {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: var(--card);
+      margin-top: 12px;
+    }
+
+    .controls { padding: 16px; }
+
+    .scenario-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      font: inherit;
+      color: var(--text);
+      cursor: pointer;
+      border: 1px solid #35394a;
+      border-radius: 999px;
+      background: #181a22;
+      min-height: 36px;
+      padding: 7px 14px;
+      transition: background-color 160ms, border-color 160ms, color 160ms;
+    }
+
+    button:hover:not(:disabled) {
+      border-color: #7c98ff;
+      background: #242a3d;
+    }
+
+    button:focus-visible,
+    .diagram-scroll:focus-visible {
+      outline: 2px solid #c0ccff;
+      outline-offset: 4px;
+    }
+
+    .scenario {
+      font-size: 13px;
+      font-weight: 550;
+      white-space: nowrap;
+    }
+
+    .scenario[aria-pressed="true"] {
+      color: #fff;
+      background: #25377a;
+      border-color: var(--accent);
+    }
+
+    .control-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .control-context {
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px 10px;
+      flex-wrap: wrap;
+      flex: 1 1 330px;
+    }
+
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      border: 1px solid #35394a;
+      border-radius: 999px;
+      background: #181a22;
+      padding: 5px 10px;
+      font: 11px/1.45 var(--mono);
+      color: var(--text);
+    }
+
+    .step-badge::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex: none;
+    }
+
+    .step-badge.inspecting::before { background: #d1dbff; }
+
+    .helper {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .return {
+      color: #aebdff;
+      padding: 4px 2px;
+      border: none;
+      border-radius: 3px;
+      background: none;
+      min-height: 24px;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      font-size: 12px;
+    }
+
+    .return:hover:not(:disabled) {
+      background: none;
+      color: #fff;
+    }
+
+    .navigation {
+      display: flex;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    .navigation button {
+      min-width: 82px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .navigation svg {
+      width: 13px;
+      height: 13px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.6;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    #next {
+      background: #2a43a8;
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    #next:hover:not(:disabled) { background: #354fc1; }
+
+    button:disabled,
+    #next:disabled {
+      cursor: not-allowed;
+      color: var(--disabled);
+      border-color: #252834;
+      background: #15171e;
+    }
+
+    [hidden] { display: none !important; }
+
+    .diagram-card { padding: 12px; }
+
+    .diagram-scroll {
+      overflow-x: auto;
+      border-radius: 12px;
+      scrollbar-color: #434961 #171921;
+      scrollbar-width: thin;
+    }
+
+    .diagram {
+      display: block;
+      width: 100%;
+      height: auto;
+      min-width: 740px;
+      font-family: var(--sans);
+      overflow: visible;
+    }
+
+    .lane-shape {
+      fill: #171921;
+      stroke: #252834;
+      stroke-width: 1;
+    }
+
+    .lane-shape.boundary {
+      fill: #14161e;
+      stroke: #4b5066;
+      stroke-width: 1.5;
+      stroke-dasharray: 6 5;
+    }
+
+    .lane-title {
+      font: italic 11px var(--mono);
+      fill: #a0a7bc;
+    }
+
+    .edge-base,
+    .edge-flow {
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .edge-base {
+      stroke: #555d75;
+      stroke-width: 1.6;
+      stroke-dasharray: 2 5;
+      marker-end: url(#arrow-idle);
+      transition: stroke 200ms, opacity 200ms;
+    }
+
+    .edge-flow {
+      opacity: 0;
+      pointer-events: none;
+      stroke: var(--accent);
+      stroke-width: 2.3;
+      stroke-dasharray: 7 6;
+    }
+
+    .edge.visited .edge-base {
+      stroke: var(--visited);
+      stroke-dasharray: none;
+      marker-end: url(#arrow-visited);
+    }
+
+    .edge.active .edge-base {
+      stroke: #5264a8;
+      stroke-width: 2.2;
+      stroke-dasharray: none;
+      marker-end: none;
+    }
+
+    .edge.active .edge-flow {
+      opacity: 1;
+      marker-end: url(#arrow-active);
+      filter: drop-shadow(0 0 4px #7c98ff88);
+      animation: march .8s linear infinite;
+    }
+
+    @keyframes march {
+      to { stroke-dashoffset: -26; }
+    }
+
+    .edge-label { pointer-events: none; }
+
+    .edge-label rect {
+      fill: var(--card);
+      stroke: #292d3b;
+      stroke-width: .75;
+    }
+
+    .edge-label text {
+      font: 10.5px var(--mono);
+      fill: #a0a7bc;
+    }
+
+    .edge-label.visited rect {
+      stroke: #465580;
+      fill: #1d2336;
+    }
+
+    .edge-label.visited text { fill: #b0bde9; }
+
+    .edge-label.active rect {
+      fill: #202d59;
+      stroke: var(--accent);
+      stroke-width: 1;
+    }
+
+    .edge-label.active text { fill: #e3e9ff; }
+
+    .node {
+      cursor: pointer;
+      outline: none;
+      --node-accent: var(--accent);
+      --node-active-fill: var(--active-fill);
+      --node-glow: #7c98ff59;
+    }
+
+    .node[data-node="split_or_denied"] {
+      --node-accent: #d99b38;
+      --node-active-fill: #2b2214;
+      --node-glow: #d99b384d;
+    }
+
+    .node[data-node="deposed"] {
+      --node-accent: #d95f6a;
+      --node-active-fill: #2b161a;
+      --node-glow: #d95f6a4d;
+    }
+
+    .node[data-node="leader"] {
+      --node-accent: #3fa876;
+      --node-active-fill: #14261e;
+      --node-glow: #3fa8764d;
+    }
+
+    .node-shape {
+      fill: #161820;
+      stroke: #35394a;
+      stroke-width: 1.25;
+      transition: fill 180ms, stroke 180ms, filter 180ms;
+    }
+
+    .node-title {
+      font-size: 13.5px;
+      font-weight: 650;
+      fill: #a3aabd;
+      pointer-events: none;
+    }
+
+    .node-subtitle {
+      font: italic 10.5px var(--mono);
+      fill: #8e95ab;
+      pointer-events: none;
+    }
+
+    .node.visited .node-shape {
+      fill: #242a3d;
+      stroke: var(--visited);
+    }
+
+    .node.visited .node-title { fill: #d2d9f1; }
+
+    .node.active .node-shape {
+      fill: var(--node-active-fill);
+      stroke: var(--node-accent);
+      stroke-width: 2;
+      filter: drop-shadow(0 0 12px var(--node-glow));
+    }
+
+    .node.active .node-title,
+    .node.inspected .node-title { fill: #fff; }
+
+    .node.active .node-subtitle,
+    .node.inspected .node-subtitle { fill: #d7dff5; }
+
+    .node:hover .node-shape { stroke: #9faee8; }
+
+    .inspection-ring,
+    .focus-ring {
+      fill: none;
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    .inspection-ring {
+      stroke: #d1dbff;
+      stroke-width: 1.5;
+      stroke-dasharray: 4 3;
+    }
+
+    .focus-ring {
+      stroke: #f0f3ff;
+      stroke-width: 2;
+    }
+
+    .node.inspected .inspection-ring,
+    .node:focus-visible .focus-ring { opacity: 1; }
+
+    .node.inspected:not(.active) .node-shape {
+      fill: #222a42;
+      stroke: #b2c1ff;
+    }
+
+    .diagram-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 9px 14px;
+      padding: 4px 12px 6px;
+    }
+
+    .legend {
+      display: flex;
+      gap: 7px 16px;
+      flex-wrap: wrap;
+      align-items: center;
+      color: var(--muted);
+      font-size: 11px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      gap: 6px;
+      align-items: center;
+      white-space: nowrap;
+    }
+
+    .legend-line {
+      width: 17px;
+      border-top: 2px dotted #555d75;
+    }
+
+    .legend-line.visited { border-top: 2px solid var(--visited); }
+
+    .legend-line.active {
+      border-top: 2px solid var(--accent);
+      box-shadow: 0 0 5px #7c98ff66;
+    }
+
+    .legend-ring {
+      width: 16px;
+      height: 10px;
+      border: 1px dashed #d1dbff;
+      border-radius: 5px;
+    }
+
+    .keyboard-hint {
+      color: var(--muted);
+      font: 10px/1.5 var(--mono);
+    }
+
+    .mobile-hint {
+      display: none;
+      color: var(--muted);
+      font-size: 11px;
+      padding: 0 12px 7px;
+    }
+
+    .inspector { padding: 18px; }
+
+    .inspector-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 9px 14px;
+      margin-bottom: 14px;
+    }
+
+    .inspector-kicker {
+      font: 10px/1.3 var(--mono);
+      text-transform: uppercase;
+      letter-spacing: .12em;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .inspector h2 {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -.025em;
+      line-height: 1.25;
+    }
+
+    .lane-tag {
+      font: 10px/1.45 var(--mono);
+      border: 1px solid #35394a;
+      background: #181a22;
+      border-radius: 999px;
+      padding: 6px 10px;
+      color: #aab1c7;
+      max-width: 100%;
+    }
+
+    .inspector-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .tile {
+      min-height: 108px;
+      background: var(--tile);
+      border: 1px solid var(--tile-border);
+      border-radius: 10px;
+      padding: 13px;
+    }
+
+    .tile h3 {
+      margin: 0 0 7px;
+      color: var(--muted);
+      font: 11px/1.4 var(--mono);
+      letter-spacing: .075em;
+    }
+
+    .tile p {
+      color: #e2e6f0;
+      font-size: 14px;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 790px) {
+      .mobile-hint { display: block; }
+    }
+
+    @media (max-width: 560px) {
+      main { padding: 22px 10px; }
+      .controls, .inspector { padding: 13px; }
+      .diagram-card { padding: 7px; }
+      .scenario { font-size: 12px; padding: 8px 11px; min-height: 40px; }
+      .inspector-grid { grid-template-columns: 1fr; }
+      .tile { min-height: 0; }
+      .navigation { width: 100%; }
+      .navigation button { flex: 1; min-height: 42px; }
+      .diagram-footer { padding: 6px; }
+      .mobile-hint { padding: 0 6px 6px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+      .edge.active .edge-flow { stroke-dasharray: none; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <!-- Header -->
+  <header>
+    <p class="eyebrow">MODULE 01 · INTERACTIVE ARCHITECTURE / STATE MACHINE</p>
+    <h1>Raft Leader Election &amp; Split-Vote Safety</h1>
+    <p class="intro">This interactive state machine maps Raft's election lifecycle across local node state, the term &amp; quorum proof boundary, and peer network exchanges—demonstrating why local timers and stale leases prove nothing without a monotonic-term majority.</p>
+  </header>
+
+  <!-- Scenario & Step Controls -->
+  <section class="card controls" aria-label="Scenario and step controls">
+    <div class="scenario-list" role="group" aria-label="Choose a scenario">
+      <button class="scenario" type="button" data-scenario="0" aria-pressed="true" aria-keyshortcuts="1">Clean Election</button>
+      <button class="scenario" type="button" data-scenario="1" aria-pressed="false" aria-keyshortcuts="2">Split Vote &amp; Backoff</button>
+      <button class="scenario" type="button" data-scenario="2" aria-pressed="false" aria-keyshortcuts="3">Stale Log Rejection</button>
+      <button class="scenario" type="button" data-scenario="3" aria-pressed="false" aria-keyshortcuts="4">Partitioned Zombie Leader</button>
+    </div>
+    <div class="control-row">
+      <div class="control-context">
+        <span class="step-badge" id="step-badge">Step 1 / 5</span>
+        <span class="helper" id="helper">Click any state node to inspect invariants</span>
+        <button type="button" class="return" id="resume" hidden>Return to Step 1</button>
+      </div>
+      <div class="navigation">
+        <button type="button" id="prev" aria-label="Previous step" aria-keyshortcuts="ArrowLeft" disabled>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5"/></svg>Prev
+        </button>
+        <button type="button" id="next" aria-label="Next step" aria-keyshortcuts="ArrowRight">
+          Next<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive SVG Diagram -->
+  <section class="card diagram-card" aria-label="Interactive Raft election diagram">
+    <p class="mobile-hint">Swipe or scroll horizontally to explore the full diagram.</p>
+    <div class="diagram-scroll" id="diagram-scroll" tabindex="0" role="region" aria-label="Scrollable state machine">
+      <svg class="diagram" viewBox="0 0 880 520" xmlns="http://www.w3.org/2000/svg" role="group" aria-labelledby="diagram-title diagram-desc">
+        <title id="diagram-title">Raft Leader Election and Split-Vote Safety State Machine</title>
+        <desc id="diagram-desc">Three horizontal swimlanes contain seven interactive Raft states: Follower and Quorum Leader in Local Node Role &amp; Persisted State; Candidate, Split / Denied, and Stale / Deposed in Term &amp; Quorum Proof Boundary; RequestVote RPC and AppendEntries RPC in Peer Cluster &amp; Network Domain. Select any node to inspect its invariants.</desc>
+        <defs>
+          <marker id="arrow-idle" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+            <path d="M0 0 L8 4 L0 8 Z" fill="#555d75"/>
+          </marker>
+          <marker id="arrow-visited" markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse">
+            <path d="M0 0 L8 4 L0 8 Z" fill="#5264a8"/>
+          </marker>
+          <marker id="arrow-active" markerWidth="9" markerHeight="9" refX="9" refY="4.5" orient="auto" markerUnits="userSpaceOnUse">
+            <path d="M0 0 L9 4.5 L0 9 Z" fill="#7c98ff"/>
+          </marker>
+        </defs>
+
+        <!-- Swimlanes -->
+        <g class="lane" data-lane="local">
+          <rect class="lane-shape" x="12" y="12" width="856" height="104" rx="12"/>
+          <text class="lane-title" x="854" y="32" text-anchor="end">Local Node Role &amp; Persisted State</text>
+        </g>
+        <g class="lane" data-lane="boundary">
+          <rect class="lane-shape boundary" x="12" y="132" width="856" height="254" rx="12"/>
+          <text class="lane-title" x="854" y="152" text-anchor="end">Term &amp; Quorum Proof Boundary</text>
+        </g>
+        <g class="lane" data-lane="network">
+          <rect class="lane-shape" x="12" y="402" width="856" height="106" rx="12"/>
+          <text class="lane-title" x="854" y="422" text-anchor="end">Peer Cluster &amp; Network Domain</text>
+        </g>
+
+        <!-- Edges -->
+        <g class="edge" data-edge="follower->candidate" aria-hidden="true">
+          <path class="edge-base" d="M114 98 V228"/>
+          <path class="edge-flow" d="M114 98 V228"/>
+        </g>
+        <g class="edge" data-edge="candidate->requesting" aria-hidden="true">
+          <path class="edge-base" d="M114 286 V430"/>
+          <path class="edge-flow" d="M114 286 V430"/>
+        </g>
+        <g class="edge" data-edge="requesting->leader" aria-hidden="true">
+          <path class="edge-base" d="M200 472 H624 Q636 472 636 460 V82 Q636 70 648 70 H674"/>
+          <path class="edge-flow" d="M200 472 H624 Q636 472 636 460 V82 Q636 70 648 70 H674"/>
+        </g>
+        <g class="edge" data-edge="requesting->split_or_denied" aria-hidden="true">
+          <path class="edge-base" d="M200 448 H270 Q282 448 282 436 V226 Q282 214 294 214 H334"/>
+          <path class="edge-flow" d="M200 448 H270 Q282 448 282 436 V226 Q282 214 294 214 H334"/>
+        </g>
+        <g class="edge" data-edge="split_or_denied->candidate" aria-hidden="true">
+          <path class="edge-base" d="M336 186 H250 Q238 186 238 198 V246 Q238 258 226 258 H202"/>
+          <path class="edge-flow" d="M336 186 H250 Q238 186 238 198 V246 Q238 258 226 258 H202"/>
+        </g>
+        <g class="edge" data-edge="split_or_denied->follower" aria-hidden="true">
+          <path class="edge-base" d="M424 170 V82 Q424 70 412 70 H202"/>
+          <path class="edge-flow" d="M424 170 V82 Q424 70 412 70 H202"/>
+        </g>
+        <g class="edge" data-edge="leader->replicating" aria-hidden="true">
+          <path class="edge-base" d="M764 98 V430"/>
+          <path class="edge-flow" d="M764 98 V430"/>
+        </g>
+        <g class="edge" data-edge="replicating->deposed" aria-hidden="true">
+          <path class="edge-base" d="M712 432 V336 Q712 324 700 324 H514"/>
+          <path class="edge-flow" d="M712 432 V336 Q712 324 700 324 H514"/>
+        </g>
+        <g class="edge" data-edge="deposed->follower" aria-hidden="true">
+          <path class="edge-base" d="M336 324 H230 Q218 324 218 312 V98 Q218 86 206 86 H202"/>
+          <path class="edge-flow" d="M336 324 H230 Q218 324 218 312 V98 Q218 86 206 86 H202"/>
+        </g>
+
+        <!-- Edge Labels (positioned with zero overlap) -->
+        <g class="edge-label" data-edge-label="follower->candidate" aria-hidden="true">
+          <rect x="60" y="152" width="108" height="20" rx="7"/>
+          <text x="114" y="162" dy=".35em" text-anchor="middle">timeout / T+1</text>
+        </g>
+        <g class="edge-label" data-edge-label="candidate->requesting" aria-hidden="true">
+          <rect x="50" y="348" width="128" height="20" rx="7"/>
+          <text x="114" y="358" dy=".35em" text-anchor="middle">RequestVote(T+1)</text>
+        </g>
+        <g class="edge-label" data-edge-label="requesting->leader" aria-hidden="true">
+          <rect x="372" y="462" width="128" height="20" rx="7"/>
+          <text x="436" y="472" dy=".35em" text-anchor="middle">quorum &gt;= N/2+1</text>
+        </g>
+        <g class="edge-label" data-edge-label="requesting->split_or_denied" aria-hidden="true">
+          <rect x="220" y="368" width="124" height="20" rx="7"/>
+          <text x="282" y="378" dy=".35em" text-anchor="middle">split / stale log</text>
+        </g>
+        <g class="edge-label" data-edge-label="split_or_denied->candidate" aria-hidden="true">
+          <rect x="234" y="176" width="98" height="20" rx="7"/>
+          <text x="283" y="186" dy=".35em" text-anchor="middle">jitter -&gt; T+2</text>
+        </g>
+        <g class="edge-label" data-edge-label="split_or_denied->follower" aria-hidden="true">
+          <rect x="256" y="60" width="120" height="20" rx="7"/>
+          <text x="316" y="70" dy=".35em" text-anchor="middle">yield to leader</text>
+        </g>
+        <g class="edge-label" data-edge-label="leader->replicating" aria-hidden="true">
+          <rect x="706" y="248" width="116" height="20" rx="7"/>
+          <text x="764" y="258" dy=".35em" text-anchor="middle">AppendEntries</text>
+        </g>
+        <g class="edge-label" data-edge-label="replicating->deposed" aria-hidden="true">
+          <rect x="520" y="314" width="108" height="20" rx="7"/>
+          <text x="574" y="324" dy=".35em" text-anchor="middle">term &gt; current</text>
+        </g>
+        <g class="edge-label" data-edge-label="deposed->follower" aria-hidden="true">
+          <rect x="176" y="118" width="84" height="20" rx="7"/>
+          <text x="218" y="128" dy=".35em" text-anchor="middle">step down</text>
+        </g>
+
+        <!-- State Nodes -->
+        <g class="node" data-node="follower" tabindex="0" role="button" aria-label="Inspect Follower: term T, timer active" aria-pressed="false">
+          <rect class="focus-ring" x="22" y="36" width="184" height="68" rx="34"/>
+          <rect class="inspection-ring" x="24" y="38" width="180" height="64" rx="32"/>
+          <rect class="node-shape" x="28" y="42" width="172" height="56" rx="28"/>
+          <text class="node-title" x="114" y="65" text-anchor="middle">Follower</text>
+          <text class="node-subtitle" x="114" y="82" text-anchor="middle">term T · timer active</text>
+        </g>
+
+        <g class="node" data-node="leader" tabindex="0" role="button" aria-label="Inspect Quorum Leader: majority attested" aria-pressed="false">
+          <rect class="focus-ring" x="670" y="36" width="188" height="68" rx="34"/>
+          <rect class="inspection-ring" x="672" y="38" width="184" height="64" rx="32"/>
+          <rect class="node-shape" x="676" y="42" width="176" height="56" rx="28"/>
+          <text class="node-title" x="764" y="65" text-anchor="middle">Quorum Leader</text>
+          <text class="node-subtitle" x="764" y="82" text-anchor="middle">majority attested</text>
+        </g>
+
+        <g class="node" data-node="candidate" tabindex="0" role="button" aria-label="Inspect Candidate: term T+1, self-voted" aria-pressed="false">
+          <rect class="focus-ring" x="22" y="224" width="184" height="68" rx="34"/>
+          <rect class="inspection-ring" x="24" y="226" width="180" height="64" rx="32"/>
+          <rect class="node-shape" x="28" y="230" width="172" height="56" rx="28"/>
+          <text class="node-title" x="114" y="253" text-anchor="middle">Candidate</text>
+          <text class="node-subtitle" x="114" y="270" text-anchor="middle">term T+1 · self-voted</text>
+        </g>
+
+        <g class="node" data-node="split_or_denied" tabindex="0" role="button" aria-label="Inspect Split / Denied: no quorum, backoff" aria-pressed="false">
+          <rect class="focus-ring" x="330" y="164" width="188" height="68" rx="34"/>
+          <rect class="inspection-ring" x="332" y="166" width="184" height="64" rx="32"/>
+          <rect class="node-shape" x="336" y="170" width="176" height="56" rx="28"/>
+          <text class="node-title" x="424" y="193" text-anchor="middle">Split / Denied</text>
+          <text class="node-subtitle" x="424" y="210" text-anchor="middle">no quorum · backoff</text>
+        </g>
+
+        <g class="node" data-node="deposed" tabindex="0" role="button" aria-label="Inspect Stale / Deposed: higher term fence" aria-pressed="false">
+          <rect class="focus-ring" x="330" y="290" width="188" height="68" rx="34"/>
+          <rect class="inspection-ring" x="332" y="292" width="184" height="64" rx="32"/>
+          <rect class="node-shape" x="336" y="296" width="176" height="56" rx="28"/>
+          <text class="node-title" x="424" y="319" text-anchor="middle">Stale / Deposed</text>
+          <text class="node-subtitle" x="424" y="336" text-anchor="middle">higher term fence</text>
+        </g>
+
+        <g class="node" data-node="requesting" tabindex="0" role="button" aria-label="Inspect RequestVote RPC: log up-to-date check" aria-pressed="false">
+          <rect class="focus-ring" x="22" y="426" width="184" height="68" rx="34"/>
+          <rect class="inspection-ring" x="24" y="428" width="180" height="64" rx="32"/>
+          <rect class="node-shape" x="28" y="432" width="172" height="56" rx="28"/>
+          <text class="node-title" x="114" y="455" text-anchor="middle">RequestVote RPC</text>
+          <text class="node-subtitle" x="114" y="472" text-anchor="middle">log up-to-date check</text>
+        </g>
+
+        <g class="node" data-node="replicating" tabindex="0" role="button" aria-label="Inspect AppendEntries RPC: heartbeat and log sync" aria-pressed="false">
+          <rect class="focus-ring" x="670" y="426" width="188" height="68" rx="34"/>
+          <rect class="inspection-ring" x="672" y="428" width="184" height="64" rx="32"/>
+          <rect class="node-shape" x="676" y="432" width="176" height="56" rx="28"/>
+          <text class="node-title" x="764" y="455" text-anchor="middle">AppendEntries RPC</text>
+          <text class="node-subtitle" x="764" y="472" text-anchor="middle">heartbeat &amp; log sync</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="diagram-footer">
+      <div class="legend" aria-label="Diagram legend">
+        <span class="legend-item"><span class="legend-line active" aria-hidden="true"></span>Active transition</span>
+        <span class="legend-item"><span class="legend-line visited" aria-hidden="true"></span>Traversed</span>
+        <span class="legend-item"><span class="legend-line" aria-hidden="true"></span>Untouched</span>
+        <span class="legend-item"><span class="legend-ring" aria-hidden="true"></span>Inspecting</span>
+      </div>
+      <span class="keyboard-hint">← → steps · 1–4 scenarios</span>
+    </div>
+  </section>
+
+  <!-- Epistemic Proof Inspector -->
+  <section class="card inspector" aria-label="Epistemic Proof Inspector" id="inspector">
+    <div class="inspector-header">
+      <div>
+        <p class="inspector-kicker">Epistemic Proof Inspector</p>
+        <h2 id="node-title">Follower</h2>
+      </div>
+      <span class="lane-tag" id="lane-tag">Local Node Role &amp; Persisted State</span>
+    </div>
+    <div class="inspector-grid" id="inspector-grid">
+      <article class="tile">
+        <h3>LOCAL OBSERVATION</h3>
+        <p id="observation"></p>
+      </article>
+      <article class="tile">
+        <h3>WHAT IS PROVEN</h3>
+        <p id="proven"></p>
+      </article>
+      <article class="tile">
+        <h3>WHAT REMAINS UNKNOWN</h3>
+        <p id="unknown"></p>
+      </article>
+      <article class="tile">
+        <h3>PROTOCOL ACTION</h3>
+        <p id="action"></p>
+      </article>
+    </div>
+  </section>
+
+  <p class="sr-only" id="announcement" role="status" aria-live="polite" aria-atomic="true"></p>
+  <noscript>
+    <p style="margin-top:12px;color:#d99b38">JavaScript is required for scenario stepping and node inspection. The diagram remains visible.</p>
+  </noscript>
+</main>
+
+<script>
+  (() => {
+    'use strict';
+
+    // General node invariants displayed when a user manually inspects any node.
+    const NODES = {
+      follower: {
+        title: "Follower",
+        lane: "Local Node Role & Persisted State",
+        observation: "Node operates passively in persisted currentTerm T, resetting its randomized election timer on valid AppendEntries RPCs.",
+        proven: "No authority to append client writes; at-most-one vote may be durably granted per term.",
+        unknown: "Whether the current leader is still alive between heartbeats or whether a partition has isolated this node.",
+        action: "Respond to RPCs according to term and log-freshness rules; if the election timer elapses, transition to Candidate."
+      },
+      candidate: {
+        title: "Candidate",
+        lane: "Term & Quorum Proof Boundary",
+        observation: "Node durably increments currentTerm to T+1 and fsyncs votedFor = self before emitting network RPCs.",
+        proven: "Local vote for Term T+1 is irrevocably bound to self (enforcing at-most-one-vote-per-term across crashes).",
+        unknown: "Whether a majority of peers are reachable, hold older logs, or have already advanced to a higher term.",
+        action: "Broadcast RequestVote(term: T+1, lastLogTerm, lastLogIndex) to all peers and await majority attestation."
+      },
+      requesting: {
+        title: "RequestVote RPC",
+        lane: "Peer Cluster & Network Domain",
+        observation: "Peers evaluate candidate's term and compare (lastLogTerm, lastLogIndex) against their own persisted logs.",
+        proven: "Peers grant a vote only if candidate's term >= currentTerm, votedFor is empty/matching, and candidate's log is at least as up-to-date (§5.4.1).",
+        unknown: "Network arrival order, packet drops, or whether competing candidates are simultaneously splitting the cluster.",
+        action: "Tally distinct VoteGranted replies for the exact currentTerm; step down immediately if any reply carries a higher term."
+      },
+      split_or_denied: {
+        title: "Split / Denied",
+        lane: "Term & Quorum Proof Boundary",
+        observation: "Election timer expires without reaching >= N/2 + 1 votes, or peers explicitly deny votes due to a stale log.",
+        proven: "Election Safety and Leader Completeness are preserved: neither a split cluster nor a stale log can form a majority.",
+        unknown: "Whether a rival candidate won on another path or is also backing off for a new term.",
+        action: "Refuse leadership, draw a fresh randomized backoff timeout to break symmetry, or yield to an authoritative AppendEntries."
+      },
+      leader: {
+        title: "Quorum Leader",
+        lane: "Local Node Role & Persisted State",
+        observation: "Node has collected distinct VoteGranted replies from a strict majority (>= N/2 + 1) in its currentTerm.",
+        proven: "Election Safety holds: no other node can win a majority in this term, and this leader's log contains all previously committed entries.",
+        unknown: "Whether followers have learned of the election result or hold conflicting uncommitted suffixes.",
+        action: "Initialize nextIndex/matchIndex for all peers, emit immediate heartbeats, and replicate entries before committing."
+      },
+      replicating: {
+        title: "AppendEntries RPC",
+        lane: "Peer Cluster & Network Domain",
+        observation: "Leader streams heartbeats and log entries carrying its currentTerm, prevLogIndex, and prevLogTerm.",
+        proven: "An entry is committed only once replicated to a majority in the leader's current term (never solely via local append).",
+        unknown: "Whether unreachable peers are crashed or have elected a higher-term leader on the majority side of a partition.",
+        action: "Maintain heartbeat cadence; advance commitIndex only on quorum ACK, and abort leadership if any peer reports term > currentTerm."
+      },
+      deposed: {
+        title: "Stale / Deposed",
+        lane: "Term & Quorum Proof Boundary",
+        observation: "Node receives an RPC or reply carrying a term strictly greater than its own currentTerm.",
+        proven: "Monotonic term fence triggered: this node's leadership or candidacy is immediately and irrevocably revoked.",
+        unknown: "How many new entries the higher-term leader has committed since this node was partitioned.",
+        action: "Immediately abandon Leader/Candidate role, persist the higher term, clear votedFor, and step down to Follower."
+      }
+    };
+
+    // Scenario-specific walkthroughs with senior-fellow-level Raft accuracy.
+    const SCENARIOS = [
+      {
+        name: "Clean Election",
+        steps: [
+          {
+            node: "follower",
+            edge: null,
+            observation: "Election timer elapses with no valid AppendEntries heartbeat from a Term 1 leader.",
+            proven: "Local timer expired without hearing from a leader.",
+            unknown: "Whether the leader crashed, paused, or the network dropped heartbeats.",
+            action: "Transition to Candidate, increment term to 2, persist votedFor = self."
+          },
+          {
+            node: "candidate",
+            edge: "follower->candidate",
+            observation: "Node fsyncs currentTerm = 2 and votedFor = self before sending RPCs.",
+            proven: "Node cannot vote for any rival in Term 2 (at-most-one-vote-per-term invariant).",
+            unknown: "Whether peers are reachable, already in a higher term, or hold newer logs.",
+            action: "Broadcast RequestVote(term: 2, lastLogIndex, lastLogTerm) to all peers."
+          },
+          {
+            node: "requesting",
+            edge: "candidate->requesting",
+            observation: "Peers receive RequestVote(term: 2) and compare candidate's (lastLogTerm, lastLogIndex) against their own logs.",
+            proven: "RPCs dispatched carrying immutable Term 2 and log freshness metadata.",
+            unknown: "How many peers will grant votes before election timeout expires.",
+            action: "Await responses and tally distinct vote grants for Term 2 only."
+          },
+          {
+            node: "leader",
+            edge: "requesting->leader",
+            observation: "Node collects distinct VoteGranted replies from a majority (>= N/2 + 1) in Term 2.",
+            proven: "Election Safety satisfied—no other node can win a majority in Term 2, and this leader holds all previously committed entries.",
+            unknown: "Whether followers know who won or have diverged uncommitted suffixes.",
+            action: "Promote to Leader, initialize nextIndex/matchIndex, and emit immediate heartbeats."
+          },
+          {
+            node: "replicating",
+            edge: "leader->replicating",
+            observation: "Leader broadcasts empty AppendEntries(term: 2) heartbeats across the cluster.",
+            proven: "Term 2 leadership is actively asserted to reachable peers, resetting their election timers.",
+            unknown: "Whether a partitioned minority node is still running stale Term 1 logic.",
+            action: "Maintain heartbeat cadence and commit entries only after majority replication in Term 2."
+          }
+        ]
+      },
+      {
+        name: "Split Vote & Backoff",
+        steps: [
+          {
+            node: "follower",
+            edge: null,
+            observation: "Term 1 leader crashes; two followers have nearly identical election timeouts.",
+            proven: "Local election timer fired with no leader heartbeat.",
+            unknown: "That a peer simultaneously timed out and is starting a competing election.",
+            action: "Increment term to 2, persist self-vote, and enter Candidate state."
+          },
+          {
+            node: "candidate",
+            edge: "follower->candidate",
+            observation: "Both competing nodes durably record currentTerm = 2 and votedFor = self.",
+            proven: "Each candidate has consumed its single Term 2 vote on itself.",
+            unknown: "Whether the remaining N-2 peers will tip a majority to either candidate.",
+            action: "Dispatch RequestVote(term: 2) to all peers in parallel."
+          },
+          {
+            node: "requesting",
+            edge: "candidate->requesting",
+            observation: "Remaining peers receive competing RequestVote(term: 2) RPCs in different arrival orders and split their votes (e.g., 2 vs 2 in a 4-node or 2-2-1 in a 5-node cluster).",
+            proven: "Votes are cast monotonically once per term; neither candidate can reach majority in Term 2.",
+            unknown: "Whether in-flight replies are delayed or already permanently lost to the rival.",
+            action: "Continue waiting only until the local election timer expires."
+          },
+          {
+            node: "split_or_denied",
+            edge: "requesting->split_or_denied",
+            observation: "Election timeout fires while vote tally remains strictly below N/2 + 1.",
+            proven: "Term 2 failed to produce a quorum for this node; safety was preserved by refusing partial-quorum leadership.",
+            unknown: "Whether the competing candidate also failed or barely crossed quorum on another path.",
+            action: "Abandon Term 2 and draw a fresh randomized election timeout (e.g., 150–300ms) to break symmetry."
+          },
+          {
+            node: "candidate",
+            edge: "split_or_denied->candidate",
+            observation: "Randomized backoff expires first on this node; it fsyncs currentTerm = 3 and votedFor = self.",
+            proven: "New monotonic Term 3 supersedes stalled Term 2 votes on all peers.",
+            unknown: "Whether another node already started Term 3 first.",
+            action: "Launch fresh RequestVote(term: 3) round before rivals' randomized timers expire."
+          }
+        ]
+      },
+      {
+        name: "Stale Log Rejection",
+        steps: [
+          {
+            node: "follower",
+            edge: null,
+            observation: "Previously partitioned follower reconnects missing committed entries from Term 2, then times out before receiving a heartbeat.",
+            proven: "Local timer expired; node holds lastLog = (term: 1, index: 4).",
+            unknown: "That the majority committed entries up to (term: 2, index: 7) while it was isolated.",
+            action: "Increment term to 3, persist self-vote, and attempt election."
+          },
+          {
+            node: "candidate",
+            edge: "follower->candidate",
+            observation: "Stale node persists currentTerm = 3 and votedFor = self.",
+            proven: "Local term is now 3, strictly higher than the current leader's Term 2.",
+            unknown: "That its own log is stale and violates the Leader Completeness requirement.",
+            action: "Send RequestVote(term: 3, lastLogTerm: 1, lastLogIdx: 4) to peers."
+          },
+          {
+            node: "requesting",
+            edge: "candidate->requesting",
+            observation: "Up-to-date peers inspect candidate's log tuple (1, 4) against their own (2, 7).",
+            proven: "Candidate's term (3) forces peers to step up their term, but log comparison fails Raft's §5.4.1 up-to-date check.",
+            unknown: "Whether Pre-Vote was enabled to avoid disrupting the Term 2 leader.",
+            action: "Peers update currentTerm to 3 but reply voteGranted = false."
+          },
+          {
+            node: "split_or_denied",
+            edge: "requesting->split_or_denied",
+            observation: "Candidate receives majority VoteDenied replies; it cannot assemble a quorum despite holding the higher term.",
+            proven: "Leader Completeness invariant held—a stale log can never intersect a majority of voters who hold committed entries.",
+            unknown: "Which up-to-date peer will win the next term.",
+            action: "Refrain from asserting leadership and listen for an authoritative AppendEntries RPC."
+          },
+          {
+            node: "follower",
+            edge: "split_or_denied->follower",
+            observation: "An up-to-date peer wins Term 4 and sends AppendEntries(term: 4) to the stale candidate.",
+            proven: "Higher valid term with authoritative log prefix supersedes the stale candidate.",
+            unknown: "Exact conflict index until AppendEntries consistency check backtracks.",
+            action: "Step down to Follower, persist Term 4, and overwrite diverged suffix from the new leader."
+          }
+        ]
+      },
+      {
+        name: "Partitioned Zombie Leader",
+        steps: [
+          {
+            node: "leader",
+            edge: null,
+            observation: "Node A won Term 1 legitimately; a network partition now isolates Node A with only 1 follower (2 of 5 nodes).",
+            proven: "Node A was validly elected in Term 1 prior to the cut.",
+            unknown: "That a partition occurred and the remaining 3 nodes are electing a Term 2 leader.",
+            action: "Continue sending AppendEntries(term: 1) heartbeats and attempting to replicate client writes."
+          },
+          {
+            node: "replicating",
+            edge: "leader->replicating",
+            observation: "Node A appends a new client command at index 10 (Term 1) and sends AppendEntries, receiving only 1 peer ACK (total 2/5 < majority).",
+            proven: "Local write is NOT committed—cannot advance commitIndex or serve linearizable reads without a quorum round-trip.",
+            unknown: "Whether the 3 unreachable peers are dead or operating under a newer Term 2 leader.",
+            action: "Refuse to commit index 10; keep retrying AppendEntries without returning success to the client."
+          },
+          {
+            node: "deposed",
+            edge: "replicating->deposed",
+            observation: "Partition heals; a majority peer responds to Node A's AppendEntries with currentTerm = 2 (or new leader sends AppendEntries(term: 2)).",
+            proven: "Term 1 is strictly fenced—any RPC carrying term > currentTerm immediately revokes Node A's authority.",
+            unknown: "How far the Term 2 leader's committed log has progressed past index 9.",
+            action: "Immediately abandon Leader role, reject pending client writes as uncertain/not-leader, and fence Term 1."
+          },
+          {
+            node: "follower",
+            edge: "deposed->follower",
+            observation: "Node A persists currentTerm = 2, clears votedFor, and reverts to Follower.",
+            proven: "Split-brain prevented—uncommitted Term 1 entry at index 10 will be truncated upon Term 2 log reconciliation.",
+            unknown: "None for election safety; awaiting leader's AppendEntries to converge state machine.",
+            action: "Accept AppendEntries(term: 2), truncate conflicting uncommitted suffix, and resume normal follower duties."
+          }
+        ]
+      }
+    ];
+
+    const $ = id => document.getElementById(id);
+    const scenarioButtons = [...document.querySelectorAll('[data-scenario]')];
+    const nodeElements = [...document.querySelectorAll('[data-node]')];
+    const edgeElements = [...document.querySelectorAll('[data-edge]')];
+    const edgeLabels = [...document.querySelectorAll('[data-edge-label]')];
+    const inspectorFields = ['observation', 'proven', 'unknown', 'action'];
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    const state = { scenario: 0, step: 0, inspected: null };
+    let inspectorAnimation = null;
+    let lastInspector = '';
+
+    function currentScenario() {
+      return SCENARIOS[state.scenario];
+    }
+
+    function selectScenario(index) {
+      if (index < 0 || index >= SCENARIOS.length) return;
+      state.scenario = index;
+      state.step = 0;
+      state.inspected = null;
+      render();
+    }
+
+    function moveStep(delta) {
+      const last = currentScenario().steps.length - 1;
+      const next = Math.max(0, Math.min(last, state.step + delta));
+      if (next === state.step && state.inspected === null) return;
+      state.step = next;
+      state.inspected = null;
+      render();
+    }
+
+    function inspectNode(id) {
+      if (!NODES[id]) return;
+      state.inspected = id;
+      render();
+    }
+
+    function resumeStep() {
+      state.inspected = null;
+      render();
+    }
+
+    // Keep the active or inspected node visible inside the horizontally scrollable diagram on narrow screens.
+    function revealNode(id) {
+      const scroller = $('diagram-scroll');
+      const element = nodeElements.find(item => item.dataset.node === id);
+      if (!element || scroller.scrollWidth <= scroller.clientWidth) return;
+      const view = scroller.getBoundingClientRect();
+      const target = element.querySelector('.node-shape').getBoundingClientRect();
+      const margin = 12;
+      if (target.left < view.left + margin || target.right > view.right - margin) {
+        const offset = (target.left + target.right - view.left - view.right) / 2;
+        scroller.scrollLeft += offset;
+      }
+    }
+
+    function markEdge(element, id, visitedEdges, activeEdge) {
+      element.classList.toggle('visited', visitedEdges.has(id) && id !== activeEdge);
+      element.classList.toggle('active', id === activeEdge);
+    }
+
+    function render() {
+      const scenario = currentScenario();
+      const step = scenario.steps[state.step];
+      const history = scenario.steps.slice(0, state.step + 1);
+      const visitedNodes = new Set(history.map(item => item.node));
+      const visitedEdges = new Set(history.map(item => item.edge).filter(Boolean));
+      const inspectorNode = state.inspected || step.node;
+      const node = NODES[inspectorNode];
+      const detail = state.inspected ? node : step;
+      const manual = state.inspected !== null;
+
+      scenarioButtons.forEach((button, index) => {
+        button.setAttribute('aria-pressed', String(index === state.scenario));
+      });
+
+      $('step-badge').textContent = manual
+        ? `Inspecting: ${node.title}`
+        : `Step ${state.step + 1} / ${scenario.steps.length}`;
+      $('step-badge').classList.toggle('inspecting', manual);
+      $('helper').hidden = manual;
+      $('resume').hidden = !manual;
+      $('resume').textContent = `Return to Step ${state.step + 1}`;
+      $('prev').disabled = state.step === 0;
+      $('next').disabled = state.step === scenario.steps.length - 1;
+
+      nodeElements.forEach(element => {
+        const id = element.dataset.node;
+        element.classList.toggle('visited', visitedNodes.has(id) && id !== step.node);
+        element.classList.toggle('active', id === step.node);
+        element.classList.toggle('inspected', id === state.inspected);
+        element.setAttribute('aria-pressed', String(id === inspectorNode));
+        if (id === step.node) {
+          element.setAttribute('aria-current', 'step');
+        } else {
+          element.removeAttribute('aria-current');
+        }
+      });
+
+      edgeElements.forEach(element => markEdge(element, element.dataset.edge, visitedEdges, step.edge));
+      edgeLabels.forEach(element => markEdge(element, element.dataset.edgeLabel, visitedEdges, step.edge));
+
+      $('node-title').textContent = node.title;
+      $('lane-tag').textContent = node.lane;
+      inspectorFields.forEach(key => {
+        $(key).textContent = detail[key];
+      });
+
+      const inspectorKey = manual ? `node:${inspectorNode}` : `${state.scenario}:${state.step}`;
+      if (lastInspector && lastInspector !== inspectorKey) {
+        if (inspectorAnimation) inspectorAnimation.cancel();
+        if (!reducedMotion.matches && typeof $('inspector-grid').animate === 'function') {
+          inspectorAnimation = $('inspector-grid').animate(
+            [
+              { opacity: 0.55, transform: 'translateY(2px)' },
+              { opacity: 1, transform: 'translateY(0)' }
+            ],
+            { duration: 170, easing: 'ease-out' }
+          );
+        }
+      }
+
+      if (lastInspector !== inspectorKey) {
+        revealNode(inspectorNode);
+      }
+      lastInspector = inspectorKey;
+
+      $('announcement').textContent = manual
+        ? `Inspecting ${node.title}. Scenario ${scenario.name}, step ${state.step + 1} of ${scenario.steps.length} retained.`
+        : `${scenario.name}, step ${state.step + 1} of ${scenario.steps.length}: ${node.title}.`;
+    }
+
+    // Event wiring
+    scenarioButtons.forEach(button => {
+      button.addEventListener('click', () => selectScenario(Number(button.dataset.scenario)));
+    });
+
+    $('prev').addEventListener('click', () => moveStep(-1));
+    $('next').addEventListener('click', () => moveStep(1));
+
+    $('resume').addEventListener('click', () => {
+      resumeStep();
+      const active = nodeElements.find(element => element.dataset.node === currentScenario().steps[state.step].node);
+      if (active) active.focus({ preventScroll: true });
+    });
+
+    nodeElements.forEach(element => {
+      element.addEventListener('click', () => inspectNode(element.dataset.node));
+      element.addEventListener('keydown', event => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          inspectNode(element.dataset.node);
+        }
+      });
+    });
+
+    document.addEventListener('keydown', event => {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.isComposing) return;
+      if (event.target instanceof HTMLElement && (event.target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName))) return;
+
+      if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+        event.preventDefault();
+        const fromNode = nodeElements.includes(event.target);
+        moveStep(event.key === 'ArrowRight' ? 1 : -1);
+        if (fromNode) {
+          const active = nodeElements.find(element => element.dataset.node === currentScenario().steps[state.step].node);
+          if (active) active.focus({ preventScroll: true });
+        }
+      } else if (/^[1-4]$/.test(event.key)) {
+        event.preventDefault();
+        selectScenario(Number(event.key) - 1);
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      revealNode(state.inspected || currentScenario().steps[state.step].node);
+    });
+
+    render();
+  })();
+</script>
+</body>
+</html>
