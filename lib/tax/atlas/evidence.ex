@@ -214,11 +214,7 @@ defmodule Tax.Atlas.Evidence do
             "Recorded commit counter disagrees with complete effect history"
           )
 
-        ((map_size(instances) > 0 and store) &&
-           get_in(instances, ["lab.store", :incarnation_id]) ==
-             get_in(prefix.states, ["lab.store", :incarnation_id])) and
-            store[:record_version] ==
-              get_in(prefix.states, ["lab.store", :state, :record_version]) ->
+        matching_store_sample?(store, instances, prefix.states) ->
           verdict(
             store[:commit_count] == recorded_count,
             ids(commits) ++ refs,
@@ -300,6 +296,16 @@ defmodule Tax.Atlas.Evidence do
       "Quiescent replacement compares actual Store snapshot and independent file read; no OS crash claim"
     )
   end
+
+  defp matching_store_sample?(store, instances, states) when is_map(store) do
+    sampled = instances["lab.store"]
+    retained = states["lab.store"]
+
+    is_map(sampled) and sampled[:incarnation_id] == retained[:incarnation_id] and
+      store[:record_version] == get_in(retained, [:state, :record_version])
+  end
+
+  defp matching_store_sample?(_, _, _), do: false
 
   defp missing_commit_evidence?(keys, initial_count, recorded_count) do
     Enum.any?(keys, &is_nil/1) or not is_integer(initial_count) or not is_integer(recorded_count)

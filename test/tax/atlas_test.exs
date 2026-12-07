@@ -1,6 +1,6 @@
 defmodule Tax.AtlasTest do
   use ExUnit.Case, async: false
-  alias Tax.Atlas.{Capture, Descriptor, Evidence, Self, SourceLinks}
+  alias Tax.Atlas.{Capture, Descriptor, Evidence, Sampler, Self, SourceLinks}
   alias Tax.Lab.{Storage, StoreLogic}
   alias Tax.Runtime.Observe
 
@@ -222,7 +222,7 @@ defmodule Tax.AtlasTest do
       metrics: %{memory: 1024}
     }
 
-    totals = Tax.Atlas.Sampler.group_totals(%{"lab.store" => sample})
+    totals = Sampler.group_totals(%{"lab.store" => sample})
     assert totals["lab"].mapped_processes == 1
     assert totals["lab"].memory_bytes == 1024
     assert totals["lab"].memory_sampled_count == 1

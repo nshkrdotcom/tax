@@ -131,22 +131,28 @@ defmodule Tax.Lab.Channel do
         {:noreply, s}
 
       true ->
-        edge = if e.worker in ["a", "b"], do: "lab.worker-#{e.worker}:messages:lab.channel"
-        event = report(s, "channel_received", e, parent, edge)
-
-        if s.rules[:hold] == e.worker do
-          next = %{s | held: Map.put(s.held, e.id, e), rules: Map.delete(s.rules, :hold)}
-          held_event = report(next, "message_held", e, event)
-          {:noreply, put_in(next.held[e.id][:held_event], held_event)}
-        else
-          {:noreply, forward(s, e, event)}
-        end
+        {:noreply, receive_envelope(s, e, parent)}
     end
   end
 
-  defp forward(%{blocked: true} = s, e, _parent) do
-    send(e.pid, {:lab_unknown, e.id})
-    s
+  defp receive_envelope(s, envelope, parent) do
+    edge =
+      if envelope.worker in ["a", "b"], do: "lab.worker-#{envelope.worker}:messages:lab.channel"
+
+    event = report(s, "channel_received", envelope, parent, edge)
+
+    if s.rules[:hold] == envelope.worker do
+      next = %{
+        s
+        | held: Map.put(s.held, envelope.id, envelope),
+          rules: Map.delete(s.rules, :hold)
+      }
+
+      held_event = report(next, "message_held", envelope, event)
+      put_in(next.held[envelope.id][:held_event], held_event)
+    else
+      forward(s, envelope, event)
+    end
   end
 
   defp forward(s, e, parent) do

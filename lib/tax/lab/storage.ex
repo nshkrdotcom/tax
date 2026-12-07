@@ -54,10 +54,14 @@ defmodule Tax.Lab.Storage do
 
   # Deterministic test errors at the acknowledgement boundary, not a claim
   # about physical crash atomicity. Test-only and never a browser argument.
-  defp storage_step(step, operation) do
-    if @test_faults and Application.get_env(:tax, :lab_test_storage_fault) == step,
-      do: {:error, :injected_storage_failure},
-      else: operation.()
+  if @test_faults do
+    defp storage_step(step, operation) do
+      if Application.get_env(:tax, :lab_test_storage_fault) == step,
+        do: {:error, :injected_storage_failure},
+        else: operation.()
+    end
+  else
+    defp storage_step(_step, operation), do: operation.()
   end
 
   def read(path, run) do

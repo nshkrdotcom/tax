@@ -1,15 +1,15 @@
-# Atlas continuation (00020)
+# Atlas continuation
 
 This tree continues the stabilized `2034e4d` handoff. It is a development
 candidate, not a release-certified build. The separate `00020_handoff.md`
-records the pre-QC delivery. The separate `00030_handoff.md` records the
-current host verification and remaining implementation work.
+records the earlier delivery. The separate `00050_handoff.md` records the
+latest host verification and remaining implementation work.
 
 ## Normal entry points
 
 - `/` and `/atlas`: system overview, drill to `/atlas/lab/lab.controller`.
 - `/mechanisms/:id`: unchanged original workbench; its catalog, discovery
-  and reducer exports were regenerated during the 00030 host QC pass.
+  and reducer exports were regenerated during the 00050 host QC pass.
 - `TAX_LAB=1 mix phx.server`: fixed local lab operations, no remote evaluator.
 - `preview/atlas.html`: shared offline renderer, declared topology; the explicit
   Lab walkthrough is illustrative and has no mutation transport.
@@ -27,7 +27,7 @@ python3 scripts/check_source.py --write
 python3 scripts/check_source.py
 ```
 
-The 00030 host QC pass regenerated the catalog, AST index and reducer exports.
+The 00050 host QC pass regenerated the catalog, AST index and reducer exports.
 Full generation requires Elixir/OTP/Mix, locked dependencies and
 `python3 scripts/regenerate.py` (then `--check`). Do not downgrade the AST index
 or fabricate reducer frames. After formatting or source fixes, regenerate.
@@ -64,10 +64,9 @@ context after a reset acknowledgement, exposes collapsed boundaries, measured
 subsystem totals, sample gaps and AST evidence with exact byte checks. Playback
 is currently limited to the explicitly illustrative walkthrough.
 
-The separate 00040 handoff is the verification and remaining-work ledger. The
-last genuine AST, machinery catalog and reducer exports remain from the 00030
-revision if Mix is absent. Inspect `MANIFEST.json` for the current/retained
-revision distinction. Do not publish or waive strict validation on that basis.
-On the compatible host, run the chapter 12 suite and the isolated, test-only
-negative controls (`python3 scripts/check_lab_mutants.py`). No mutant is applied
-to the delivered source tree. Review exact failures before acceptance.
+The separate 00040 handoff records the implementation delivered for host QC.
+The 00050 host pass compiled and verified that delivery, refreshed the derived
+artifacts, and updated the remaining-work ledger. Inspect `MANIFEST.json` for
+artifact revisions. Run the chapter 12 suite and the isolated, test-only
+negative controls (`python3 scripts/check_lab_mutants.py`) on a compatible host.
+The mutation harness applies changes in private copies of the checkout.

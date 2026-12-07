@@ -130,14 +130,10 @@ defmodule Tax.Lab.Controller do
       "args" => args
     } = request
 
-    capability =
-      Enum.find(
-        Descriptor.document()["capabilities"],
-        &(&1["id"] == name and target in &1["targets"])
-      )
+    capability = find_capability(name, target)
 
     cond do
-      not String.valid?(id) or String.contains?(id, <<0>>) ->
+      not valid_command_id?(id) ->
         {:error, :invalid_request}
 
       is_nil(capability) ->
@@ -149,7 +145,7 @@ defmodule Tax.Lab.Controller do
       not current_incarnation?(pid, incarnation) ->
         {:error, :stale_incarnation}
 
-      Enum.any?(s.commands, &(&1.command_id == id)) ->
+      duplicate_command?(s, id) ->
         {:error, :duplicate_command}
 
       not valid_args?(args, capability["args"]) ->
@@ -162,6 +158,16 @@ defmodule Tax.Lab.Controller do
         :ok
     end
   end
+
+  defp find_capability(name, target) do
+    Enum.find(
+      Descriptor.document()["capabilities"],
+      &(&1["id"] == name and target in &1["targets"])
+    )
+  end
+
+  defp valid_command_id?(id), do: String.valid?(id) and not String.contains?(id, <<0>>)
+  defp duplicate_command?(s, id), do: Enum.any?(s.commands, &(&1.command_id == id))
 
   # Resolve the secondary physical owner before the first permit or Store mutation.
   defp secondary_target("transfer_authority", %{"worker_id" => worker}, request) do
@@ -269,7 +275,9 @@ defmodule Tax.Lab.Controller do
               command_id: record.command_id,
               domain_outcome: domain,
               observation: observation
-            }, parents: Enum.filter([ack], &is_binary/1))
+            },
+            parents: Enum.filter([ack], &is_binary/1)
+          )
 
         if is_binary(event) do
           observed =
@@ -359,6 +367,34 @@ defmodule Tax.Lab.Controller do
   defp valid_arg?(_, _), do: false
 
   defp dispatch(name, target, args, s, pid) do
+    dispatch_owner(name, target, args, s, pid)
+  catch
+    :exit, _ -> {{:error, :outcome_unknown}, after_dispatch_exit(name, s)}
+  end
+
+  defp after_dispatch_exit(name, s) do
+    cond do
+      name in ["reset_lab", "restart_sink"] ->
+        block(s)
+
+      name in [
+        "retry_authorized",
+        "dispatch_granted",
+        "pause_worker",
+        "resume_worker",
+        "set_capacity",
+        "hold_next_request",
+        "drop_next_reply",
+        "release_held_request"
+      ] ->
+        uncertain_grant(s)
+
+      true ->
+        s
+    end
+  end
+
+  defp dispatch_owner(name, target, args, s, pid) do
     cond do
       name in ["pause_worker", "resume_worker", "crash_worker"] ->
         worker_control(name, target, s, pid)
@@ -382,28 +418,6 @@ defmodule Tax.Lab.Controller do
       true ->
         do_dispatch(name, target, args, s)
     end
-  catch
-    :exit, _ ->
-      {{:error, :outcome_unknown},
-       cond do
-         name in ["reset_lab", "restart_sink"] ->
-           block(s)
-
-         name in [
-           "retry_authorized",
-           "dispatch_granted",
-           "pause_worker",
-           "resume_worker",
-           "set_capacity",
-           "hold_next_request",
-           "drop_next_reply",
-           "release_held_request"
-         ] ->
-           uncertain_grant(s)
-
-         true ->
-           s
-       end}
   end
 
   defp baseline(s) do
@@ -670,7 +684,13 @@ defmodule Tax.Lab.Controller do
   end
 
   defp monitored_pid(s, name) do
-    case Enum.find_value(s.monitors, fn {_, {owner, pid}} -> if owner == name, do: pid end) do
+    pid =
+      Enum.find_value(s.monitors, fn
+        {_, {^name, pid}} -> pid
+        _ -> nil
+      end)
+
+    case pid do
       pid when is_pid(pid) -> pid
       _ -> exit(:owner_unavailable)
     end
@@ -679,10 +699,14 @@ defmodule Tax.Lab.Controller do
   # Test-only fixed acknowledgement-loss seam: the real owner call has already
   # returned, but the coordinator treats the outcome as ambiguous. No browser
   # operation or production configuration exposes this seam.
-  defp lost_ack(step, reply) do
-    if @test_faults and Application.get_env(:tax, :lab_test_lost_ack) == step,
-      do: exit(:injected_lost_ack),
-      else: reply
+  if @test_faults do
+    defp lost_ack(step, reply) do
+      if Application.get_env(:tax, :lab_test_lost_ack) == step,
+        do: exit(:injected_lost_ack),
+        else: reply
+    end
+  else
+    defp lost_ack(_step, reply), do: reply
   end
 
   defp activate_grant(s, job, worker, pid, attempt, payload, pool, store) do

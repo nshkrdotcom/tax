@@ -1,7 +1,7 @@
 defmodule Tax.LabTest do
   use ExUnit.Case, async: false
   alias Tax.Atlas.{Capture, Descriptor, Evidence}
-  alias Tax.Lab.{Channel, Controller, Pool, Store, Worker}
+  alias Tax.Lab.{Channel, Controller, Pool, Scenarios, Storage, Store, Worker}
   alias Tax.Runtime.Observe
 
   setup do
@@ -209,6 +209,41 @@ defmodule Tax.LabTest do
     assert Enum.count(records, &(&1.kind == "write_rejected")) == 5
     assert Enum.any?(records, &(&1.kind == "ingress_rejected"))
     assert Pool.snapshot().held_count == 0
+  end
+
+  test "Store rejects a future epoch and reuses an exact duplicate through Channel" do
+    assert :ok = reset()
+    script("S01")
+
+    channel = Process.whereis(Channel)
+    %{before: before, message_id: invalid_id} = Scenarios.conflict(:epoch)
+    assert_receive {:lab_reply, ^channel, ^invalid_id, kind, result, _}, 1_000
+    assert {kind, result} == {:write_rejected, :stale_authority}
+
+    request = Enum.find(Capture.read().records, &(&1.kind == "effect_committed")).fields.request
+    duplicate_id = Observe.run_id()
+
+    Channel.submit(
+      %{id: duplicate_id, pid: self(), worker: "scenario-probe", request: request},
+      nil
+    )
+
+    assert_receive {:lab_reply, ^channel, ^duplicate_id, kind, result, _}, 1_000
+    assert {kind, result} == {:duplicate_reused, before.records["job"].effect}
+    assert Store.snapshot() == before
+  end
+
+  test "Pool rejects the next permit exactly at capacity" do
+    assert :ok = reset()
+    assert :ok = command("set_capacity", "lab.pool", %{"value" => 1})
+    %{run_id: run} = Pool.snapshot()
+    pool = Process.whereis(Pool)
+    first = Controller.target_pid("lab.worker-a")
+    second = Controller.target_pid("lab.worker-b")
+
+    assert :ok = Pool.acquire(pool, run, "first", first)
+    assert Pool.acquire(pool, run, "second", second) == {:error, :capacity}
+    assert Pool.snapshot().held_count == 1
   end
 
   test "S08 suspended owner probe is unavailable without releasing its permit" do
@@ -422,7 +457,7 @@ defmodule Tax.LabTest do
       run = Controller.snapshot().run_id
       root = Application.fetch_env!(:tax, :lab_storage_root)
       file = Path.join([root, "tax-atlas-" <> Observe.vm_id(), run <> ".json"])
-      assert {:ok, before} = Tax.Lab.Storage.read(file, run)
+      assert {:ok, before} = Storage.read(file, run)
       bytes = File.read!(file)
       Application.put_env(:tax, :lab_test_storage_fault, step)
 
@@ -434,7 +469,7 @@ defmodule Tax.LabTest do
 
       Application.delete_env(:tax, :lab_test_storage_fault)
       assert File.read!(file) == bytes
-      assert {:ok, ^before} = Tax.Lab.Storage.read(file, run)
+      assert {:ok, ^before} = Storage.read(file, run)
       assert Path.wildcard(file <> ".tmp-*") == []
       refute Enum.any?(Capture.read().records, &(&1.kind == "authority_activated"))
       eventually(fn -> Controller.snapshot().readiness != "ready" end)

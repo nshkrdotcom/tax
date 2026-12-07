@@ -14,14 +14,14 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 MUTANTS = [
     ('exact-epoch', 'lib/tax/lab/store_logic.ex', 'record.epoch == epoch and',
-     'record.epoch <= epoch and', 'S04 conflicting requests'),
+     'record.epoch <= epoch and', 'Store rejects a future epoch'),
     ('dedup', 'lib/tax/lab/store_logic.ex', 'r.effect != nil ->',
-     'r.effect != nil and r.effect.payload != payload ->', 'S03 actual lost reply'),
+     'r.effect != nil and r.effect.payload != payload ->', 'Store rejects a future epoch'),
     ('reply-validation', 'lib/tax/lab/worker.ex',
      'channel == Process.whereis(Channel) and matching_reply?(kind, result, d.grant)',
      'channel == Process.whereis(Channel)', 'wrong reply result and old message identity'),
     ('capacity', 'lib/tax/lab/pool.ex', 'map_size(s.held) >= s.capacity ->',
-     'map_size(s.held) > s.capacity ->', 'S06 actual bounded queue'),
+     'map_size(s.held) > s.capacity ->', 'Pool rejects the next permit'),
     ('storage-ack', 'lib/tax/lab/store.ex',
      'defp persist(%{file: file}, data), do: Storage.write(file, data)',
      'defp persist(%{file: file}, data) do\n    Storage.write(file, data)\n    :ok\n  end',
@@ -62,8 +62,8 @@ def main():
             print(f'--- {label} ---\n{run.stdout}')
             if not run.returncode:
                 raise SystemExit(f'SURVIVED: {label}')
-            if not re.search(r'\b1 test, 1 failure\b', run.stdout) or not re.search(
-                    r'Assertion with|match \(=\) failed|Independent barrier did not become true', run.stdout):
+            if not re.search(r'^Failed: 1 test$', run.stdout, re.MULTILINE) or not re.search(
+                    r'Assertion with|match \(=\) failed', run.stdout):
                 raise SystemExit(f'BLOCKED: not an assertion failure: {label}')
             print(f'KILLED: {label}')
 

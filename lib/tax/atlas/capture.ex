@@ -75,16 +75,16 @@ defmodule Tax.Atlas.Capture do
   defp correlation(fields, post) when is_map(fields) do
     request = map_or_empty(fields[:request])
     grant = map_or_empty(fields[:grant] || map_or_empty(post)[:grant])
-    scope = fields[:scope] || request[:scope] || grant[:scope]
+    scope = first_present(:scope, fields, request, grant)
     message = fields[:message_id]
 
     %{
       command_id: fields[:command_id],
       job_id: fields[:job_id] || scope,
-      operation_key: fields[:operation_key] || request[:operation_key] || grant[:operation_key],
+      operation_key: first_present(:operation_key, fields, request, grant),
       authority_scope: scope,
-      epoch: fields[:epoch] || request[:epoch] || grant[:epoch],
-      attempt_id: fields[:attempt_id] || request[:attempt_id] || grant[:attempt_id],
+      epoch: first_present(:epoch, fields, request, grant),
+      attempt_id: first_present(:attempt_id, fields, request, grant),
       message_id: message,
       correlation_id: message
     }
@@ -92,6 +92,9 @@ defmodule Tax.Atlas.Capture do
   end
 
   defp correlation(_, _), do: %{}
+
+  defp first_present(key, fields, request, grant), do: fields[key] || request[key] || grant[key]
+
   defp map_or_empty(value) when is_map(value), do: value
   defp map_or_empty(_), do: %{}
 
@@ -236,11 +239,7 @@ defmodule Tax.Atlas.Capture do
 
   defp valid_baseline?(run, baseline) when is_binary(run) and is_map(baseline) do
     byte_size(run) in 1..64 and map_size(baseline) <= length(@roles) and
-      Enum.all?(baseline, fn {role, sample} ->
-        role in @roles and match?(%{state: _state, incarnation_id: _inc}, sample) and
-          (is_map(sample.state) or is_nil(sample.state)) and
-          (is_binary(sample.incarnation_id) or is_nil(sample.incarnation_id))
-      end) and
+      Enum.all?(baseline, &valid_baseline_entry?/1) and
       case Jason.encode(baseline) do
         {:ok, bytes} -> byte_size(bytes) <= @byte_limit
         _ -> false
@@ -248,6 +247,12 @@ defmodule Tax.Atlas.Capture do
   end
 
   defp valid_baseline?(_, _), do: false
+
+  defp valid_baseline_entry?({role, %{state: state, incarnation_id: inc}}) do
+    role in @roles and (is_map(state) or is_nil(state)) and (is_binary(inc) or is_nil(inc))
+  end
+
+  defp valid_baseline_entry?(_), do: false
 
   # Bounded diagnostics preserve the first incomplete boundary even when
   # a producer never emits another report. No untrusted field payload retained.
@@ -461,12 +466,6 @@ defmodule Tax.Atlas.Capture do
           event |> fold(acc) |> lifecycle(event)
         end)
 
-      samples =
-        case Enum.find(Map.get(capture, :independent_samples, []), &(&1.position == pos)) do
-          %{instances: instances} -> instances
-          _ -> %{}
-        end
-
       {:ok,
        %{
          states: states,
@@ -474,7 +473,7 @@ defmodule Tax.Atlas.Capture do
          pos: pos,
          head: head,
          run_id: run,
-         independent_samples: samples
+         independent_samples: samples_at(capture, pos)
        }}
     else
       {:error, :history_unavailable}
@@ -482,6 +481,13 @@ defmodule Tax.Atlas.Capture do
   end
 
   def frame_at(_, _, _, _), do: {:error, :history_unavailable}
+
+  defp samples_at(capture, pos) do
+    case Enum.find(Map.get(capture, :independent_samples, []), &(&1.position == pos)) do
+      %{instances: instances} -> instances
+      _ -> %{}
+    end
+  end
 
   defp accepted_prefix?(records, run, epoch, pos) do
     length(records) == pos and
