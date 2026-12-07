@@ -3,15 +3,15 @@
   "version": "0.1.0",
   "baseline_commit": "739de443f2aa2ce7eab90eb90b7d886694a8e7bb",
   "kind": "local next-build source inventory; not runtime evidence",
-  "revision": "sha256:30d7cb3fb804f9c4453add6d0a855d2853a165847343a0c06ff1ea15f15dddd9",
+  "revision": "sha256:09a55117ad3230b3c878827713cf66d7bdcec1c98dae75162dada6b269753dd1",
   "derived": {
-    "implementation_revision": "sha256:011e474904a57f0e6fdf4b1491f35435d256e76a13bea77c6c279fd6d3f9edc5",
-    "legacy_matches_implementation": false,
-    "atlas_revision": "sha256:293ae7cc2c7a2d08ea051c6f7fc53158317a22332e48af7477ea2e243115bb87",
-    "discovery_revision": "sha256:7156452306619d8e60281c7414910469be37a75805d3e008481f4018e4497086",
+    "implementation_revision": "sha256:09a55117ad3230b3c878827713cf66d7bdcec1c98dae75162dada6b269753dd1",
+    "legacy_matches_implementation": true,
+    "atlas_revision": "sha256:04489c480b9e5d10fca004c830945586b310119d3c604de52c90734ea524ae86",
+    "discovery_revision": "sha256:b26d1e223b50b14aff8d400d95873cbff82c456c330dbef6488742c5e56006d4",
     "discovery_parser": "ast-v1",
-    "preview_catalog_revision": "sha256:30d7cb3fb804f9c4453add6d0a855d2853a165847343a0c06ff1ea15f15dddd9",
-    "preview_frames_revision": "sha256:30d7cb3fb804f9c4453add6d0a855d2853a165847343a0c06ff1ea15f15dddd9",
+    "preview_catalog_revision": "sha256:09a55117ad3230b3c878827713cf66d7bdcec1c98dae75162dada6b269753dd1",
+    "preview_frames_revision": "sha256:09a55117ad3230b3c878827713cf66d7bdcec1c98dae75162dada6b269753dd1",
     "preview_status": "reducer-exported illustrative fixture"
   },
   "files": [
@@ -107,8 +107,8 @@
     },
     {
       "path": "docs/atlas-continuation.md",
-      "bytes": 6307,
-      "sha256": "c9cd90cda833fd9d9a9207550bd6fd7c0ce549541786b2eeea8e01db8dc99880"
+      "bytes": 6121,
+      "sha256": "c0d97912d3dc39aa83662b87cf31eb8c118543a1945743784028d4cd6a944ebd"
     },
     {
       "path": "docs/atlas-spec/01-baseline-and-gap-register.md",
@@ -382,8 +382,8 @@
     },
     {
       "path": "lib/tax/atlas/capture.ex",
-      "bytes": 27192,
-      "sha256": "5d65e71cd7f3a68fe3692590cf14a414b52fd9255561a0d0b3d85df871af1f71"
+      "bytes": 27204,
+      "sha256": "9e495d209892dea34ee41374874fc5aa02d72611c050017f3299deca61eac2c7"
     },
     {
       "path": "lib/tax/atlas/descriptor.ex",
@@ -392,8 +392,8 @@
     },
     {
       "path": "lib/tax/atlas/evidence.ex",
-      "bytes": 20465,
-      "sha256": "0ef85292c56a16f9b51462a4456b55fd74a29543cc38836a02a2bba3af5a3b43"
+      "bytes": 20633,
+      "sha256": "ef75b09c22934cf0cb6f79c7939833328e3751b39869ce513d13d91612a3e9a4"
     },
     {
       "path": "lib/tax/atlas/sampler.ex",
@@ -502,18 +502,18 @@
     },
     {
       "path": "lib/tax/lab/channel.ex",
-      "bytes": 7377,
-      "sha256": "93cb02cdd6d497d4b140a8848786a855ac1b5e84e0e1130a9f1f96678e245839"
+      "bytes": 7389,
+      "sha256": "48cb5411b581dc0bfb27ae69b24a475a1f261aaf412df15d6c586c3172e39654"
     },
     {
       "path": "lib/tax/lab/controller.ex",
-      "bytes": 41641,
-      "sha256": "e3bd3cc04f90755629473fdf2c1c1d118df860298fbc7f9a1a54ac9ba5aa6703"
+      "bytes": 41696,
+      "sha256": "02665c51a7bfc8779dfabdca3fde9203e192090691954a5e9cacfc75103f7ad0"
     },
     {
       "path": "lib/tax/lab/pool.ex",
-      "bytes": 4025,
-      "sha256": "d0d794831a21050e96df4de5aef943cb70749fba38b3b186cd5df428d214122f"
+      "bytes": 4073,
+      "sha256": "c76f05a745c9956d56821d97f1899ebae2487b01b98149cd8268a63084054ce2"
     },
     {
       "path": "lib/tax/lab/scenarios.ex",
@@ -632,18 +632,18 @@
     },
     {
       "path": "preview/atlas.html",
-      "bytes": 3207014,
-      "sha256": "0fd88755035e6d20930c95c884a9a30681e59c3284e97f4954222a94306d6525"
+      "bytes": 3217870,
+      "sha256": "423663374254b3aee656dc1415f07ad8521ca0b7e4e878d307969c99e1dabc72"
     },
     {
       "path": "preview/frames.json",
       "bytes": 29379,
-      "sha256": "a67ff2a25696c0c05f840dd44600489f756d25bc406b16bce53193e68b995e52"
+      "sha256": "77950dd8570d6085f72914c057fb15473177c0dee7435c8e7b439ea482ccfc35"
     },
     {
       "path": "preview/index.html",
-      "bytes": 492625,
-      "sha256": "d2240c11914e58e2354193950f8a12028cf28747b32ea33cbf1b3d6c6b351a8e"
+      "bytes": 503919,
+      "sha256": "0f8301de44afbbfdb4eb32d7710ff1e614ecf192433ca2d896526a7ff6e1912b"
     },
     {
       "path": "priv/catalog/atlas-schema.json",
@@ -652,18 +652,18 @@
     },
     {
       "path": "priv/catalog/atlas.json",
-      "bytes": 4344038,
-      "sha256": "d84750a294b9e867047933015df9c3dad52b78290419ac55f23f11dfe81f6cec"
+      "bytes": 4357857,
+      "sha256": "0c8d5235c28fa542b614164726775b73fc069794fea7435e2989665156b3ba21"
     },
     {
       "path": "priv/catalog/discovery.json",
-      "bytes": 1392371,
-      "sha256": "e2179c099e630ad98ceb483a195d5e23480ecfa5ec06cd756b32fb0164a8b111"
+      "bytes": 1443138,
+      "sha256": "4fb4a94710a75e017f6acc8515b57ef4f2aa34a37762261be13816fb6c9e752a"
     },
     {
       "path": "priv/catalog/machinery.json",
       "bytes": 113762,
-      "sha256": "3253078784a814140f819d1f19ec8f39688a1de414f1b95d25a6b473e3e0fc18"
+      "sha256": "708288d0bd96222d4b3c378ac8865782bd9ec2cd09667b3b4e470d92e6b44b52"
     },
     {
       "path": "priv/catalog/rules.json",
@@ -857,8 +857,8 @@
     },
     {
       "path": "test/tax/atlas_test.exs",
-      "bytes": 11849,
-      "sha256": "757f971c4e93d791fd73081ade74bb196b97694507e56db6a5453751bf7e8b8a"
+      "bytes": 11850,
+      "sha256": "e68b75b993ea3eb69e0d5794b16035bd07e3e9ccd9f716da4aad7d43af2e8af5"
     },
     {
       "path": "test/tax/catalog_test.exs",

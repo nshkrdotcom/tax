@@ -11,7 +11,7 @@ and the actual verification limitations for that delivery.
 
 - `/` and `/atlas`: system overview, drill to `/atlas/lab/lab.controller`.
 - `/mechanisms/:id`: unchanged original workbench; its catalog, discovery
-  and reducer exports were regenerated during the 00090 host QC pass.
+  and reducer exports were regenerated during the 01110 host QC pass.
 - `TAX_LAB=1 mix phx.server`: fixed local lab operations, no remote evaluator.
 - `preview/atlas.html`: shared offline renderer, declared topology; the explicit
   Lab walkthrough is illustrative and has no mutation transport.
@@ -29,7 +29,7 @@ python3 scripts/check_source.py --write
 python3 scripts/check_source.py
 ```
 
-The 00090 host QC pass regenerated the catalog, AST index and reducer exports.
+The 01110 host QC pass regenerated the catalog, AST index and reducer exports.
 Full generation requires Elixir/OTP/Mix, locked dependencies and
 `python3 scripts/regenerate.py` (then `--check`). Do not downgrade the AST index
 or fabricate reducer frames. After formatting or source fixes, regenerate.
@@ -102,13 +102,11 @@ additional illustrative cases. The 00090 handoff records the current host
 checks and remaining product behavior. The manifest records the regenerated
 catalog, AST index, reducer exports, and atlas revisions.
 
-## 00100 implementation candidate
+## 00100 implementation and 01110 host verification
 
-The 00100 working tree extends observed Lab boundaries, retained incarnation
+The 00100 implementation extends observed Lab boundaries, retained incarnation
 positions, command outcome joins and readbacks, contextual graph selection and
-source navigation, and authored walkthroughs. Its Python-only atlas artifacts
-are regenerated from the current inputs. The genuine 00090 machinery catalog,
-AST discovery, reducer export and legacy preview are preserved; they are not
-current implementation exports. The manifest records this mismatch. Run full
-regeneration and host checks with the locked BEAM toolchain before treating
-these paths as verified. See the separate 00100 handoff for results and limits.
+source navigation, and authored walkthroughs. The 01110 host pass refreshed the
+machinery catalog, AST index, reducer frames and previews. The manifest records
+the current revisions. See the separate 01110 handoff for host verification and
+remaining behavior.

@@ -2,8 +2,8 @@ defmodule Tax.Lab.Pool do
   @moduledoc "Actual permit ownership, monitored independently of worker timeout or belief."
   use GenServer
   alias Tax.Atlas.Capture
-  alias Tax.Runtime.Observe
   alias Tax.Lab.Worker
+  alias Tax.Runtime.Observe
   def start_link(run), do: GenServer.start_link(__MODULE__, run, name: __MODULE__)
   def snapshot(pool \\ __MODULE__), do: GenServer.call(pool, :snapshot, 250)
 
