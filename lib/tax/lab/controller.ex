@@ -1,7 +1,7 @@
 defmodule Tax.Lab.Controller do
   @moduledoc "Shared, local-only lab coordinator. All browser operations use fixed typed dispatch."
   use GenServer
-  alias Tax.Atlas.{Capture, Descriptor}
+  alias Tax.Atlas.{Capture, Descriptor, Self}
   alias Tax.Lab.{Channel, Pool, RunSupervisor, Scenarios, Storage, Store, Worker}
   alias Tax.Runtime.Observe
   @test_faults Application.compile_env(:tax, :lab_test_faults, false)
@@ -150,19 +150,24 @@ defmodule Tax.Lab.Controller do
       duplicate_command?(s, id) ->
         {:error, :duplicate_command}
 
-      name != "reset_lab" and MapSet.size(s.command_ids) >= 2_048 ->
+      command_history_full?(s, name) ->
         {:error, :command_history_full}
 
-      not valid_args?(args, capability["args"]) ->
-        {:error, :invalid_arguments}
-
-      confirmation_missing?(capability, request) ->
-        {:error, :confirmation_required}
-
       true ->
-        :ok
+        validate_command_args(args, capability, request)
     end
   end
+
+  defp validate_command_args(args, capability, request) do
+    cond do
+      not valid_args?(args, capability["args"]) -> {:error, :invalid_arguments}
+      confirmation_missing?(capability, request) -> {:error, :confirmation_required}
+      true -> :ok
+    end
+  end
+
+  defp command_history_full?(_, "reset_lab"), do: false
+  defp command_history_full?(s, _), do: MapSet.size(s.command_ids) >= 2_048
 
   defp find_capability(name, target) do
     Enum.find(
@@ -265,16 +270,9 @@ defmodule Tax.Lab.Controller do
       )
 
     next =
-      cond do
-        outcome == :ok ->
-          observe_command(next, record, args, pid, secondary, ack)
-
-        outcome == {:error, :held_exceeds_capacity} and name == "set_capacity" ->
-          observe_command(next, record, args, pid, secondary, ack)
-
-        true ->
-          next
-      end
+      if readback_allowed?(outcome, name),
+        do: observe_command(next, record, args, pid, secondary, ack),
+        else: next
 
     {outcome, next}
   end
@@ -282,6 +280,10 @@ defmodule Tax.Lab.Controller do
   # The sampler, not this callback, later reads Controller-owned commands.
   # Retain a bounded identity expectation so a later sample can match the
   # specific accepted operation instead of treating arbitrary state as its result.
+  defp readback_allowed?(:ok, _), do: true
+  defp readback_allowed?({:error, :held_exceeds_capacity}, "set_capacity"), do: true
+  defp readback_allowed?(_, _), do: false
+
   defp owner_expectation("submit_job", %{"job_id" => job, "payload" => payload}, _, _, :ok),
     do: %{kind: "jobs", jobs: [%{job_id: job, payload: payload}]}
 
@@ -431,7 +433,7 @@ defmodule Tax.Lab.Controller do
 
   defp command_observation(_s, name, _, pid, _)
        when name in ["pause_worker", "resume_worker"] do
-    case Tax.Atlas.Self.system_status(pid) do
+    case Self.system_status(pid) do
       status when status in [:running, :suspended] ->
         if (name == "pause_worker" and status == :suspended) or
              (name == "resume_worker" and status == :running) do

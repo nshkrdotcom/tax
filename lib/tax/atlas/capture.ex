@@ -567,42 +567,40 @@ defmodule Tax.Atlas.Capture do
 
         changes =
           Enum.flat_map(after_states, fn {role, sample} ->
-            old = before[role]
-
-            if is_nil(old) or old.incarnation_id != sample.incarnation_id or
-                 Map.get(old, :runtime_status) != Map.get(sample, :runtime_status) do
-              prior =
-                if old && old.incarnation_id != sample.incarnation_id,
-                  do: [
-                    %{
-                      role: role,
-                      incarnation_id: old.incarnation_id,
-                      position: e.capture_pos,
-                      event_id: e.event_id,
-                      status: "superseded in retained reports"
-                    }
-                  ],
-                  else: []
-
-              prior ++
-                [
-                  %{
-                    role: role,
-                    incarnation_id: sample.incarnation_id,
-                    position: e.capture_pos,
-                    event_id: e.event_id,
-                    status: Map.get(sample, :runtime_status, "owner report")
-                  }
-                ]
-            else
-              []
-            end
+            lifecycle_changes(role, before[role], sample, e)
           end)
 
         {next, Enum.take(rows ++ changes, -128)}
       end)
 
     rows
+  end
+
+  defp lifecycle_changes(role, old, sample, event) do
+    if is_nil(old) or old.incarnation_id != sample.incarnation_id or
+         Map.get(old, :runtime_status) != Map.get(sample, :runtime_status) do
+      detail = %{role: role, position: event.capture_pos, event_id: event.event_id}
+
+      current =
+        Map.merge(detail, %{
+          incarnation_id: sample.incarnation_id,
+          status: Map.get(sample, :runtime_status, "owner report")
+        })
+
+      if old && old.incarnation_id != sample.incarnation_id do
+        prior =
+          Map.merge(detail, %{
+            incarnation_id: old.incarnation_id,
+            status: "superseded in retained reports"
+          })
+
+        [prior, current]
+      else
+        [current]
+      end
+    else
+      []
+    end
   end
 
   @doc "Independent metric points retained at or before the selected prefix."

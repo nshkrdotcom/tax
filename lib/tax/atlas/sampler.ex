@@ -62,10 +62,7 @@ defmodule Tax.Atlas.Sampler do
     retired = retired_instances(s, instances, now)
     page = if capture, do: Capture.page(capture, capture.head, capture.head)
 
-    stable_prefix =
-      before && capture && before.run_id == capture.run_id &&
-        before.epoch == capture.epoch && before.head == capture.head
-
+    stable_prefix = stable_prefix?(before, capture)
     evidence = Evidence.project(capture, if(stable_prefix, do: instances, else: %{}))
     seq = s.seq + 1
 
@@ -90,8 +87,8 @@ defmodule Tax.Atlas.Sampler do
       instances: instances,
       sample_scope: %{
         retained_prefix_matched: !!stable_prefix,
-        observed_before: before && Map.take(before, [:run_id, :epoch, :head]),
-        observed_after: capture && Map.take(capture, [:run_id, :epoch, :head])
+        observed_before: sample_reference(before),
+        observed_after: sample_reference(capture)
       },
       retired_instances: retired,
       lifecycle: evidence.lifecycle,
@@ -105,16 +102,16 @@ defmodule Tax.Atlas.Sampler do
           schedulers_online: :erlang.system_info(:schedulers_online)
         }
       },
-      events: if(page, do: page.events, else: []),
-      event_page: page && Map.delete(page, :events),
+      events: sample_events(page),
+      event_page: sample_metadata(page),
       laws: evidence.laws,
       owner_reports: evidence.owner_reports,
       evidence: evidence.evidence,
       command_readbacks: evidence.command_readbacks,
       edge_activity: evidence.edge_activity,
-      legacy_events: if(journal, do: journal.events, else: []),
+      legacy_events: sample_events(journal),
       capture: capture_summary(capture),
-      journal: journal && Map.delete(journal, :events),
+      journal: sample_metadata(journal),
       quality: %{
         status: "point samples, not an atomic cut",
         capture_status: capture && capture.status,
@@ -142,6 +139,24 @@ defmodule Tax.Atlas.Sampler do
         waiters: %{}
     }
   end
+
+  defp stable_prefix?(%{run_id: run, epoch: epoch, head: head}, %{
+         run_id: run,
+         epoch: epoch,
+         head: head
+       }),
+       do: true
+
+  defp stable_prefix?(_, _), do: false
+
+  defp sample_reference(nil), do: nil
+  defp sample_reference(capture), do: Map.take(capture, [:run_id, :epoch, :head])
+
+  defp sample_events(nil), do: []
+  defp sample_events(%{events: events}), do: events
+
+  defp sample_metadata(nil), do: nil
+  defp sample_metadata(sample), do: Map.delete(sample, :events)
 
   defp live_cursor(nil), do: %{pos: nil, head_pos: nil, event_id: nil, follow: true}
 
@@ -297,25 +312,24 @@ defmodule Tax.Atlas.Sampler do
         Enum.map(i.metrics, fn {metric, value} ->
           key = {id, metric, i.incarnation_id}
 
-          samples =
-            Enum.take(
-              Map.get(old_history, key, []) ++
-                [
-                  %{
-                    timestamp_ms: i.sample_at_ms,
-                    value: value,
-                    quality: i.quality.status,
-                    sample_id: "sample:#{id}:#{i.incarnation_id}:#{i.sample_at_ms}"
-                  }
-                ],
-              if(String.starts_with?(id, "dynamic:"), do: -12, else: -60)
-            )
+          samples = append_metric_sample(Map.get(old_history, key, []), id, i, value)
 
           {key, samples}
         end)
 
       Map.merge(acc, Map.new(rows))
     end)
+  end
+
+  defp append_metric_sample(history, id, instance, value) do
+    point = %{
+      timestamp_ms: instance.sample_at_ms,
+      value: value,
+      quality: instance.quality.status,
+      sample_id: "sample:#{id}:#{instance.incarnation_id}:#{instance.sample_at_ms}"
+    }
+
+    Enum.take(history ++ [point], if(String.starts_with?(id, "dynamic:"), do: -12, else: -60))
   end
 
   defp metric_samples(history) do

@@ -68,7 +68,7 @@ defmodule Tax.Atlas.Self do
       suspended = system == :suspended
       # Never send an ordinary state call to a worker whose system status
       # cannot be established; a bounded metric probe is still independent.
-      state = if system == :running, do: safe(fn -> probe.(pid) end)
+      state = probe_state(system, probe, pid)
       current = Process.whereis(name) == pid and Process.alive?(pid)
 
       %{
@@ -80,21 +80,28 @@ defmodule Tax.Atlas.Self do
         state: if(current, do: state),
         state_origin: "independent_sample",
         sample_at_ms: sampled_at,
-        quality: %{
-          status: if(current && state != nil, do: "fresh", else: "unavailable"),
-          reason:
-            cond do
-              not current -> "Owner replaced during probe"
-              is_nil(system) -> "OTP system status unavailable; state probe skipped"
-              true -> probe_reason(suspended, state)
-            end
-        },
+        quality: probe_quality(current, system, state),
         metrics: if(current, do: Map.new(info), else: %{})
       }
     else
       _ -> unavailable(id, now)
     end
   end
+
+  defp probe_state(:running, probe, pid), do: safe(fn -> probe.(pid) end)
+  defp probe_state(_, _, _), do: nil
+
+  defp probe_quality(false, _, _),
+    do: %{status: "unavailable", reason: "Owner replaced during probe"}
+
+  defp probe_quality(true, nil, _),
+    do: %{status: "unavailable", reason: "OTP system status unavailable; state probe skipped"}
+
+  defp probe_quality(true, system, state),
+    do: %{
+      status: if(is_nil(state), do: "unavailable", else: "fresh"),
+      reason: probe_reason(system == :suspended, state)
+    }
 
   defp runtime_status(false, _), do: "unknown"
   defp runtime_status(true, true), do: "suspended"
@@ -156,16 +163,7 @@ defmodule Tax.Atlas.Self do
 
     rows = if is_list(rows), do: Enum.sort_by(rows, fn {kind, id, _, _} -> {kind, id} end)
 
-    selected =
-      if rows do
-        rows
-        |> Enum.group_by(fn {kind, _, _, _} ->
-          if kind == :run, do: "runtime.tasks", else: "web.session"
-        end)
-        |> Enum.flat_map(fn {_, entries} -> Enum.take(entries, 32) end)
-      else
-        []
-      end
+    selected = select_registrations(rows)
 
     state =
       if rows do
@@ -191,6 +189,17 @@ defmodule Tax.Atlas.Self do
 
     {aggregate, selected}
   end
+
+  defp select_registrations(nil), do: []
+
+  defp select_registrations(rows) do
+    rows
+    |> Enum.group_by(fn {kind, _, _, _} -> registration_parent(kind) end)
+    |> Enum.flat_map(fn {_, entries} -> Enum.take(entries, 32) end)
+  end
+
+  defp registration_parent(:run), do: "runtime.tasks"
+  defp registration_parent(_), do: "web.session"
 
   defp registry_entry({kind, id, pid, metadata}) do
     %{
@@ -218,28 +227,11 @@ defmodule Tax.Atlas.Self do
         {"lab.runs", Tax.Lab.Runs},
         {"lab.run", Tax.Lab.RunSupervisor}
       ]
-      |> Enum.flat_map(fn {parent, name} ->
-        children = bounded(fn -> Supervisor.which_children(name) end) || []
-
-        children
-        |> Enum.take(32)
-        |> Enum.flat_map(fn {id, pid, type, _} ->
-          if is_pid(pid),
-            do: [
-              {pid, parent,
-               %{
-                 kind: :supervised_child,
-                 child: if(is_atom(id), do: Atom.to_string(id), else: "dynamic child"),
-                 type: type
-               }}
-            ],
-            else: []
-        end)
-      end)
+      |> Enum.flat_map(&supervised_aliases/1)
 
     rows =
       Enum.map(registered, fn {kind, id, pid, metadata} ->
-        parent = if kind == :run, do: "runtime.tasks", else: "web.session"
+        parent = registration_parent(kind)
         {pid, parent, %{kind: kind, id: id, metadata: registration_metadata(metadata)}}
       end) ++ Enum.map(Enum.take(tasks, 16), &{&1, "runtime.tasks", %{kind: :task}}) ++ supervised
 
@@ -275,6 +267,15 @@ defmodule Tax.Atlas.Self do
           Map.put(acc, id, sample)
       end
     end)
+  end
+
+  defp supervised_aliases({parent, name}) do
+    children = bounded(fn -> Supervisor.which_children(name) end) || []
+
+    for {id, pid, type, _} <- Enum.take(children, 32), is_pid(pid) do
+      child = if is_atom(id), do: Atom.to_string(id), else: "dynamic child"
+      {pid, parent, %{kind: :supervised_child, child: child, type: type}}
+    end
   end
 
   # Supervisor queries do not expose a timeout in their public APIs. Run one

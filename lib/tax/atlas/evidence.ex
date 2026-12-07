@@ -1,6 +1,8 @@
 defmodule Tax.Atlas.Evidence do
   @moduledoc "Scoped checks of retained observations, never a proof of all executions."
-  alias Tax.Atlas.Capture
+  alias Tax.Atlas.{Capture, Descriptor}
+  alias Tax.Knowledge.Catalog
+  alias Tax.Runtime.Observe
 
   @laws [
     {"L1", "Pool capacity and unique permits"},
@@ -37,9 +39,9 @@ defmodule Tax.Atlas.Evidence do
         instances = if is_nil(position), do: instances, else: prefix.independent_samples
 
         context = %{
-          vm_id: Tax.Runtime.Observe.vm_id(),
-          descriptor_revision: Tax.Atlas.Descriptor.revision(),
-          catalog_revision: Tax.Knowledge.Catalog.revision(),
+          vm_id: Observe.vm_id(),
+          descriptor_revision: Descriptor.revision(),
+          catalog_revision: Catalog.revision(),
           run_id: capture.run_id,
           journal_epoch: capture.epoch,
           position: pos
@@ -58,39 +60,7 @@ defmodule Tax.Atlas.Evidence do
           owner_reports: prefix.states,
           lifecycle: prefix.lifecycle,
           command_readbacks: command_readbacks(prefix, instances, context),
-          evidence:
-            instances
-            |> Enum.filter(fn {role, sample} ->
-              String.starts_with?(role, "lab.") and is_map(sample.state) and
-                sample.state[:run_id] == capture.run_id
-            end)
-            |> Enum.map(fn {role, sample} ->
-              %{
-                id: "sample:#{role}:#{sample.incarnation_id}:#{sample.sample_at_ms}",
-                subject: role,
-                subject_ref: %{
-                  logical_id: role,
-                  physical_instance_id: sample.physical_instance_id,
-                  incarnation_id: sample.incarnation_id
-                },
-                observer: "shared read-only sampler",
-                kind: "owner_snapshot",
-                scope_keys: Map.take(sample.state, [:run_id, :record_version, :worker_id]),
-                incarnation_id: sample.incarnation_id,
-                observed_at_ms: sample.sample_at_ms,
-                record_version: if(is_map(sample.state), do: sample.state[:record_version]),
-                provenance:
-                  if(is_nil(position),
-                    do: "independent_sample",
-                    else: "retained_independent_sample"
-                  ),
-                quality: sample.quality,
-                scope: context,
-                matches_retained_state:
-                  get_in(prefix.states, [role, :incarnation_id]) == sample.incarnation_id and
-                    get_in(prefix.states, [role, :state]) == sample.state
-              }
-            end),
+          evidence: sample_evidence(instances, prefix, context, position),
           edge_activity:
             prefix.events
             |> Enum.filter(&is_binary(&1.edge_id))
@@ -122,6 +92,41 @@ defmodule Tax.Atlas.Evidence do
     end
   end
 
+  defp sample_evidence(instances, prefix, context, position) do
+    instances
+    |> Enum.filter(fn {role, sample} ->
+      String.starts_with?(role, "lab.") and is_map(sample.state) and
+        sample.state[:run_id] == context.run_id
+    end)
+    |> Enum.map(fn {role, sample} ->
+      %{
+        id: "sample:#{role}:#{sample.incarnation_id}:#{sample.sample_at_ms}",
+        subject: role,
+        subject_ref: %{
+          logical_id: role,
+          physical_instance_id: sample.physical_instance_id,
+          incarnation_id: sample.incarnation_id
+        },
+        observer: "shared read-only sampler",
+        kind: "owner_snapshot",
+        scope_keys: Map.take(sample.state, [:run_id, :record_version, :worker_id]),
+        incarnation_id: sample.incarnation_id,
+        observed_at_ms: sample.sample_at_ms,
+        record_version: sample.state[:record_version],
+        provenance:
+          if(is_nil(position),
+            do: "independent_sample",
+            else: "retained_independent_sample"
+          ),
+        quality: sample.quality,
+        scope: context,
+        matches_retained_state:
+          get_in(prefix.states, [role, :incarnation_id]) == sample.incarnation_id and
+            get_in(prefix.states, [role, :state]) == sample.state
+      }
+    end)
+  end
+
   # Controller's independently sampled state confirms its own queue/script
   # transitions. A later phase may satisfy the same accepted start, but a
   # different script token or run may never satisfy an old command.
@@ -134,30 +139,27 @@ defmodule Tax.Atlas.Evidence do
         sample_at_ms: at
       }
       when run == prefix.run_id ->
-        commands
-        |> Enum.filter(fn c ->
-          c[:resulting_run_id] == run and c[:target_incarnation_id] == inc
-        end)
-        |> Enum.flat_map(fn c ->
-          if expectation_matches?(c[:owner_expectation], state) do
-            [
-              %{
-                command_id: c.command_id,
-                domain_outcome: "controller_state_observed",
-                scope: scope,
-                observed_at_ms: at,
-                subject_incarnation_id: inc,
-                evidence_refs: ["sample:lab.controller:#{inc}:#{at}"],
-                expectation: c.owner_expectation
-              }
-            ]
-          else
-            []
-          end
-        end)
+        command_readbacks_for(commands, state, scope, inc, at)
 
       _ ->
         []
+    end
+  end
+
+  defp command_readbacks_for(commands, state, scope, inc, at) do
+    for command <- commands,
+        command[:resulting_run_id] == state.run_id,
+        command[:target_incarnation_id] == inc,
+        expectation_matches?(command[:owner_expectation], state) do
+      %{
+        command_id: command.command_id,
+        domain_outcome: "controller_state_observed",
+        scope: scope,
+        observed_at_ms: at,
+        subject_incarnation_id: inc,
+        evidence_refs: ["sample:lab.controller:#{inc}:#{at}"],
+        expectation: command.owner_expectation
+      }
     end
   end
 

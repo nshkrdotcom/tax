@@ -11,7 +11,7 @@ and the actual verification limitations for that delivery.
 
 - `/` and `/atlas`: system overview, drill to `/atlas/lab/lab.controller`.
 - `/mechanisms/:id`: unchanged original workbench; its catalog, discovery
-  and reducer exports were regenerated during the 00070 host QC pass.
+  and reducer exports were regenerated during the 00090 host QC pass.
 - `TAX_LAB=1 mix phx.server`: fixed local lab operations, no remote evaluator.
 - `preview/atlas.html`: shared offline renderer, declared topology; the explicit
   Lab walkthrough is illustrative and has no mutation transport.
@@ -29,7 +29,7 @@ python3 scripts/check_source.py --write
 python3 scripts/check_source.py
 ```
 
-The 00070 host QC pass regenerated the catalog, AST index and reducer exports.
+The 00090 host QC pass regenerated the catalog, AST index and reducer exports.
 Full generation requires Elixir/OTP/Mix, locked dependencies and
 `python3 scripts/regenerate.py` (then `--check`). Do not downgrade the AST index
 or fabricate reducer frames. After formatting or source fixes, regenerate.
@@ -92,3 +92,12 @@ are authored illustrations with no law verdicts or runtime metrics. The
 separate 00070 handoff records the host suite and measured lifecycle probes. The host pass refreshed the catalog, AST index, reducer
 frames, legacy preview, and atlas artifacts. Inspect `MANIFEST.json` for the
 current revisions and regenerate after changes to the mapped inputs.
+
+
+## 00080 implementation and 00090 host verification
+
+The 00080 implementation adds bounded dynamic-owner views, retained lifecycle
+and command observations, contextual navigation and realization links, and
+additional illustrative cases. The 00090 handoff records the current host
+checks and remaining product behavior. The manifest records the regenerated
+catalog, AST index, reducer exports, and atlas revisions.
