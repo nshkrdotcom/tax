@@ -22,10 +22,14 @@ Use the existing locked Elixir/OTP toolchain:
 
 ```sh
 mix setup
-mix format
+mix format --check-formatted
 python3 scripts/regenerate.py
-mix test test/tax_web
+mix compile --warnings-as-errors
+mix test
+mix credo --strict
+MIX_ENV=test mix dialyzer
+mix assets.build
 mix phx.server
 ```
 
-Check the four section links, each machine tab, browser back/forward, cinema playback and supervision views, and the atlas and workbench live actions. `test/tax_web/visualization_test.exs` adds route/static-asset coverage. The integration environment did not have Elixir or Mix; the existing reducer-exported frame and AST discovery artifacts are retained rather than faking a new export. The Python-generated atlas descriptor, offline HTML previews and source inventory are refreshed using those existing inputs. Full `scripts/regenerate.py` on the host is needed to synchronize the catalog implementation revision and AST discovery index with the modified web code, before running the repository's full QC gates. No runtime evidence is claimed by the static documents. Chromium content-only smoke checks exercised the original six documents inside sandboxed frames with no page errors. Actual localhost navigation was blocked by the environment, so Phoenix routing, live actions, download and clipboard permissions, and history navigation still need host QC. Cinema-generated atlas address copies refer to the standalone document, which is intentionally preserved as-is.
+Check the four section links, each machine tab, browser back/forward, cinema playback and supervision views, and the atlas and workbench live actions. `test/tax_web/visualization_test.exs` adds route/static-asset coverage. Regeneration synchronizes the source inventory, AST discovery index, reducer export, and offline previews. Cinema-generated atlas address copies refer to the standalone document.

@@ -4,7 +4,7 @@
     "id": "tax",
     "title": "Tax / Living codebase atlas"
   },
-  "catalog_revision": "sha256:fee3432967995fc0b4a7f5183c1805f97ff9ed5c5cb2c064e294a9b0f0350892",
+  "catalog_revision": "sha256:16e3568acdc29d5a796e7690b2a9ebf6ed772c10b8e082ba10c772aa0cb8e26c",
   "nodes": [
     {
       "id": "app",
@@ -9246,7 +9246,7 @@
       "symbol": "file",
       "start": 1,
       "end": 14,
-      "sha256": "23f9eb683bc0e43d24fa8af6c180c1bc231ae5fd08af829457781be2a375f8bf",
+      "sha256": "d44e7ee931d02f10a312a58b4a58e9d17f63e9d12f9e0994c62335da266bd046",
       "excerpt": ":root{color-scheme:dark;--page:#101318;--panel:#171b22;--panel2:#1b2029;--line:#2b333e;--soft:#232a35;--text:#e8edf2;--muted:#95a0b0;--dim:#687487;--accent:#a0b0ed;--accent2:#7387c1;--green:#a2bfa9;--amber:#d0af79;--red:#d49191;--mono:ui-monospace,SFMono-Regular,Consolas,\"Liberation Mono\",monospace;--sans:Inter,system-ui,-apple-system,BlinkMacSystemFont,\"Segoe UI\",sans-serif}*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--text);font:0.8125rem/1.5 var(--sans);-webkit-font-smoothing:antialiased}button,input{font:inherit}button,a,input{outline-offset:3px}button:focus-visible,a:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid #c4cdef}button{border:1px solid var(--line);color:var(--text);background:#202631;border-radius:7px;cursor:pointer;padding:7px 11px;line-height:1.3;white-space:nowrap}button:hover:not(:disabled){border-color:#63718b;background:#2b3443}button:disabled{opacity:.4;cursor:not-allowed}button.selected,button[aria-pressed=true]{background:#293548;border-color:#6075a1;color:#dfe7ff}a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}h1,h2,h3,h4,p{margin:0}h1{font-size:clamp(23px,2.5vw,33px);line-height:1.16;letter-spacing:-.045em;font-weight:670}h2{font-size:0.9375rem;font-weight:650;letter-spacing:-.02em}h3{font-size:0.6875rem}small,.muted{color:var(--muted)}.kicker{font:0.625rem/1.5 var(--mono);letter-spacing:.10em;color:#8f9eb3;text-transform:uppercase}.topbar{height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 24px 0 16px;border-bottom:1px solid var(--line);background:#15191f;position:sticky;top:0;z-index:10;gap:12px}.brand{display:flex;align-items:center;gap:11px;color:var(--text);white-space:nowrap}.brand:hover{text-decoration:none}.brand img{width:43px;height:43px}.wordmark{font-size:1.6875rem;font-weight:720;letter-spacing:-.06em}.wordmark>span{color:var(--dim);font-weight:300}.wordmark small{font-size:0.75rem;letter-spacing:.005em;font-weight:500}.top-meta{display:flex;gap:20px;align-items:center;color:var(--muted);font:0.625rem var(--mono);white-space:nowrap}.rev{display:flex;gap:7px;align-items:center}.rev i,.status-dot{width:6px;height:6px;border-radius:50%;background:var(--accent2);display:inline-block;flex:none}.connection{color:var(--green);letter-spacing:.08em}.connection.offline{color:var(--amber)}.app-grid{display:grid;grid-template-columns:242px minmax(0,1fr) 310px;min-height:calc(100vh - 64px);max-width:1900px;margin:auto}.sidebar,.inspector{background:#14181e;position:sticky;top:64px;height:calc(100vh - 64px);display:flex;flex-direction:column;min-width:0}.sidebar{border-right:1px solid var(--line)}.nav-heading{padding:19px 15px 14px}.nav-heading h2{display:flex;align-items:center;justify-content:space-between;font-size:1.0625rem;margin:4px 0 13px}.nav-heading h2 small{font:0.6875rem var(--mono);background:var(--soft);border:1px solid var(--line);padding:3px 6px;border-radius:5px}.search{display:flex;align-items:center;gap:7px;border:1px solid #353f4c;padding:7px 9px;border-radius:7px;background:#101419;color:var(--muted)}.search span{font-size:1.3125rem;line-height:1}.search input{background:transparent;border:0;width:100%;color:var(--text);min-width:0;outline:0}.search:focus-within{border-color:var(--accent2)}.nav-scroll{overflow-y:auto;flex:1;padding:0 10px 14px}.nav-group{margin:6px 0 18px}.nav-label{padding:0 7px 7px;display:flex;gap:6px;align-items:center;color:#a1aebc;font:0.625rem var(--mono);text-transform:uppercase;letter-spacing:.045em}.nav-label small{margin-left:auto;font:0.5625rem var(--mono)}.nav-item{display:flex;align-items:center;width:100%;gap:8px;padding:8px 8px;border:1px solid transparent;background:transparent;text-align:left;white-space:normal;color:#abb6c6;font-size:0.75rem;min-height:36px}.nav-item span:nth-child(2){flex:1}.nav-item small{font-size:0.5rem;color:#7f8b9d}.nav-mark{height:4px;width:4px;border-radius:50%;background:#667286;flex:none}.nav-item.current{border:1px solid #41516b;background:#253047;color:#e8efff}.nav-item.current .nav-mark{background:var(--accent);box-shadow:0 0 8px #a0b0ed77}.nav-footer{display:flex;flex-direction:column;gap:5px;padding:14px 17px;border-top:1px solid var(--line);color:var(--dim);font:0.625rem var(--mono)}.nav-footer a{margin-top:8px}.workspace{min-width:0;padding:23px 24px 40px}.crumb{display:flex;gap:8px;align-items:center;color:var(--muted);font:0.625rem var(--mono);text-transform:uppercase;letter-spacing:.035em;margin-bottom:13px}.crumb .tag{margin-left:auto}.tag{font:0.625rem var(--mono);color:#aab6c8;background:#20262f;border:1px solid #353e4b;border-radius:5px;padding:4px 7px;white-space:nowrap}.hero{display:flex;justify-content:space-between;gap:12px;align-items:start;margin-bottom:21px}.hero p{color:#a7b2c1;font-size:0.8125rem;max-width:650px;line-height:1.65;margin-top:8px}.provenance{display:flex;gap:6px;align-items:center;flex:none;color:#a9b9d1;font:0.5625rem var(--mono);letter-spacing:.035em;padding-top:6px}.control-panel,.panel{border:1px solid var(--line);border-radius:11px;background:var(--panel);margin-bottom:13px;overflow:hidden}.control-panel{padding:13px}.mode-bar{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap}.segmented{display:flex;gap:3px;padding:3px;background:#101419;border:1px solid #292f39;border-radius:9px;flex-wrap:wrap}.segmented button{border:1px solid transparent;background:transparent;color:var(--muted);font-size:0.6875rem;padding:7px 8px}.segmented button.selected{background:#293548;border-color:#465b7b;color:#e1e8fa}.run-actions{display:flex;gap:6px;flex-wrap:wrap}.run-actions button{font-size:0.6875rem}.primary{background:#344460;border-color:#6079a0;color:#e4ebfc;font-weight:600}.scenarios{margin-top:11px;padding-top:11px;border-top:1px solid var(--line);display:flex;align-items:center;gap:7px;flex-wrap:wrap}.scenarios button{font-size:0.6875rem}.scenario-desc{margin-top:8px;color:var(--muted);font-size:0.6875rem;line-height:1.4}.panel-head{padding:13px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line)}.panel-head h2{margin-top:3px}.graph-actions{display:flex;gap:5px}.graph-actions button{padding:5px 8px;font:0.6875rem var(--mono)}.diagram-scroll{overflow-x:auto;background:#12171e;scrollbar-color:#47556a #171c24}.machinery{display:block;min-width:650px;height:auto;max-width:none}.boundary{fill:#141a23;fill-opacity:.48;stroke:#65758b;stroke-opacity:.45;stroke-dasharray:4 5}.lane-label{font:0.5625rem var(--mono);fill:#7c899f;letter-spacing:.09em}.edge-base{fill:none;stroke:#596577;stroke-width:1.4;stroke-dasharray:3 4;stroke-linecap:round}.edge.ownership .edge-base{stroke:#687d79;stroke-dasharray:6 4}.edge.visited .edge-base{stroke:#788aba;stroke-dasharray:none}.edge.active .edge-base{stroke:#a5b7f5;stroke-width:2;stroke-dasharray:none}.edge-flow{fill:none;stroke:#c1cdfa;stroke-width:2.5;stroke-dasharray:6 8;animation:march .8s linear infinite;filter:drop-shadow(0 0 4px #8fa3ec)}@keyframes march{to{stroke-dashoffset:-28}}.edge-label rect{fill:#171d26;stroke:#333e4e;stroke-width:.8}.edge-label text{font:0.5625rem var(--mono);fill:#a3afc2}.edge.active .edge-label rect{stroke:#8fa5dd;fill:#293854}.edge.active .edge-label text{fill:#e0e8ff}.graph-node{cursor:pointer;--node:#9aafea;--node-fill:#283952}.graph-node.good{--node:#a6c6b1;--node-fill:#23382f}.graph-node.warn{--node:#d1b27c;--node-fill:#392e20}.node-frame{fill:#1d242e;stroke:#3a4656;stroke-width:1.3}.node-dot{fill:#647386}.node-caption{font:0.5rem var(--mono);letter-spacing:.1em;fill:#8391a5}.node-title{font-size:0.7625rem;font-weight:650;fill:#d1d9e4}.node-sub{font:0.5625rem var(--mono);fill:#9da9ba}.graph-node.visited .node-frame{stroke:#6477a1}.graph-node.active .node-frame{stroke:var(--node);fill:var(--node-fill);stroke-width:1.9;filter:drop-shadow(0 0 8px #8c9cce30)}.graph-node.active .node-dot{fill:var(--node)}.graph-node.active .node-caption{fill:var(--node)}.graph-node.active .node-title{fill:#f0f2f7}.graph-node:hover .node-frame{stroke:#a4b2cc}.inspection-ring{fill:none;stroke:#d7e2ff;stroke-width:1.3;stroke-dasharray:4 3;opacity:0}.graph-node.inspected .inspection-ring,.graph-node:focus-visible .inspection-ring{opacity:1}.legend{display:flex;gap:13px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding:9px 14px;color:#a0adbf;font:0.625rem var(--mono)}.legend span{display:inline-flex;gap:5px;align-items:center}.legend .muted{margin-left:auto;font:0.625rem var(--sans)}.dash,.solid{width:15px;border-top:2px dashed #7b899a}.solid{border-top-style:solid;border-color:var(--accent)}.ring{width:13px;height:10px;border:1px dashed #d0d9ee;border-radius:3px}.playback{padding:13px 14px}.play-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.play-head h2{font-size:1rem;margin-top:3px}.counter{font:1.375rem var(--mono);color:#dce4f4}.counter span{font-size:0.8125rem;color:var(--dim)}.transport{display:flex;gap:7px;align-items:center;margin-top:12px}.transport button{min-height:31px}.transport .square{width:34px;padding:5px}.transport input{min-width:0;flex:1;accent-color:#a0b0ed;cursor:pointer}.keyhint{font:0.625rem var(--mono)}.step-note{display:flex;justify-content:space-between;gap:8px;border-top:1px solid var(--line);margin-top:12px;padding-top:8px;font:0.625rem var(--mono);color:#8996a8;flex-wrap:wrap}.lower-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:13px}.event-scroll{max-height:220px;overflow:auto;padding:5px 7px 8px}.timeline-row{display:grid;grid-template-columns:29px 12px minmax(0,1fr) auto;align-items:center;gap:5px;border:1px solid transparent;background:transparent;text-align:left;width:100%;padding:8px 6px;color:#b7c2d1;white-space:normal;font-size:0.6875rem}.timeline-row.selected{background:#263147;border-color:#435674;color:#eef1fb}.event-index,.event-origin{font:0.5625rem var(--mono);color:#8795a9}.event-node i{display:block;background:#6b798d;width:6px;height:6px;border-radius:50%}.timeline-row.selected .event-node i{background:var(--accent);box-shadow:0 0 6px var(--accent2)}.event-label{overflow-wrap:anywhere}.state-content{padding:7px 14px;min-height:72px}.state-row{display:flex;justify-content:space-between;gap:9px;padding:8px 0;border-bottom:1px solid var(--line);font-size:0.6875rem;color:var(--muted)}.state-row code{color:#d0dae8;font:0.625rem/1.5 var(--mono);text-align:right;max-width:72%;overflow-wrap:anywhere}.state-row code.changed{color:#b0c8ae}.state-note{padding:8px 14px 12px;font-size:0.625rem;color:var(--dim)}.empty-small{padding:12px;font-size:0.75rem}.law{border-top:1px solid var(--line)}.law:first-of-type{border-top:0}.law summary{cursor:pointer;display:flex;gap:8px;align-items:center;padding:12px 14px;list-style:none;font-size:0.75rem}.law summary::before{content:'▸';color:#7a8aa4}.law[open] summary::before{content:'▾'}.law-id{font:0.625rem var(--mono);color:#a7b8df}.law-status{margin-left:auto;font:0.625rem var(--mono);color:#a2adbd}.law-status.holds{color:var(--green)}.law-status.violated{color:var(--red)}.law-body{padding:0 15px 14px;color:var(--muted);font-size:0.75rem}.law-body h4{font-size:0.6875rem;text-transform:uppercase;letter-spacing:.07em;margin-top:10px;color:#b0bed3}.law-body ul,.law-body ol{padding-left:20px;margin:5px 0}.formula{font:0.8125rem var(--mono);padding:10px 12px;border:1px solid #364356;border-radius:6px;background:#111720;color:#d4e0f5;overflow-wrap:anywhere}.inspector{border-left:1px solid var(--line)}.inspector-header{padding:22px 16px 15px;border-bottom:1px solid var(--line)}.inspector-header h2{font-size:1.3125rem;margin:5px 0 3px;letter-spacing:-.035em;line-height:1.25}.inspector-header p{font:0.6875rem var(--mono);color:var(--muted)}.text-button{background:none;border:0;color:var(--accent);padding:7px 0;text-decoration:underline;font-size:0.6875rem}.inspector-tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);padding:10px 12px}.inspector-tabs button{background:transparent;border-color:transparent;flex:1;font-size:0.6875rem;padding:6px 5px;color:var(--muted)}.inspector-tabs button.selected{background:#273448;border-color:#4d607e;color:#dce6f7}.inspector-content{flex:1;overflow:auto;padding:13px 15px}.inspector-warning{font:0.625rem/1.5 var(--mono);color:#a5b5d1;margin:0 0 11px}.tile{border:1px solid #2e3947;background:#1b222b;border-radius:8px;padding:11px 12px;margin-bottom:8px}.tile h3{font:0.5625rem var(--mono);letter-spacing:.09em;color:#9eaec4;margin-bottom:7px}.tile p{font-size:0.75rem;color:#c7d0dd;line-height:1.55}.tile.uncertain{border-color:#524737;background:#26231f}.tile.uncertain h3{color:var(--amber)}.inspector-divider{height:1px;background:var(--line);margin:16px 0 12px}.anchor{display:flex;justify-content:space-between;align-items:center;text-align:left;white-space:normal;width:100%;margin-top:6px;background:#1b232e}.anchor code{overflow-wrap:anywhere;font:0.625rem var(--mono);color:#aabbe4}.inspector-foot{padding:13px 16px;border-top:1px solid var(--line);font:0.5625rem var(--mono);color:#7f8a9d;letter-spacing:.1em}.source-tabs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:12px}.source-tabs button{font:0.625rem var(--mono);padding:5px 7px}.source-meta{display:grid;gap:5px;margin-bottom:7px;font:0.625rem/1.4 var(--mono);overflow-wrap:anywhere}.source-code{font:0.625rem/1.7 var(--mono);margin:0 0 10px;background:#11161d;border:1px solid #303b48;border-radius:7px;padding:7px;overflow:auto}.source-code span{display:block;white-space:pre}.source-code i{display:inline-block;width:29px;color:#7b8ba0;font-style:normal;user-select:none}.source-link{display:block;margin-top:10px;font-size:0.6875rem}.assumptions{margin:8px 0 20px;padding-left:17px;color:#c0cad6;font-size:0.75rem}.assumptions li{margin-bottom:8px}.related{white-space:normal;display:block;text-align:left;width:100%;margin:7px 0;font-size:0.75rem}.related:last-of-type{margin-bottom:20px}.loading{padding:30px}.loading p{color:var(--muted)}@media(min-width:1500px){.app-grid{grid-template-columns:260px minmax(0,1fr) 340px}.workspace{padding:28px 32px}.tile p{font-size:0.8125rem}}@media(max-width:1180px){.app-grid{grid-template-columns:205px minmax(0,1fr) 270px}.workspace{padding:19px 15px}.hero{flex-direction:column}.provenance{padding:0}.lower-grid{grid-template-columns:1fr}.nav-heading{padding:15px 12px}.nav-item{font-size:0.6875rem}.inspector-content{padding:11px}.tile{padding:10px}}@media(max-width:900px){.app-grid{grid-template-columns:190px minmax(0,1fr)}.inspector{grid-column:2;position:relative;top:0;height:auto;border:1px solid var(--line);margin:0 15px 25px;border-radius:10px}.inspector-content{overflow:visible}.sidebar{grid-row:1 / span 2}.hero{margin-bottom:14px}.lower-grid{grid-template-columns:1fr 1fr}.top-meta .rev{display:none}.inspector-content:has(.tile){display:grid;grid-template-columns:1fr 1fr;gap:8px}.inspector-warning,.inspector-divider,.inspector-content>.kicker,.anchor{grid-column:1/-1}.tile{margin:0}}@media(max-width:620px){.topbar{height:54px;padding:0 11px}.brand img{width:34px;height:34px}.wordmark{font-size:1.375rem}.wordmark small{font-size:0.625rem}.top-meta{gap:8px}.top-meta a{display:none}.app-grid{display:block}.sidebar{position:relative;top:0;height:auto;border-right:0;border-bottom:1px solid var(--line)}.nav-heading{padding:10px 12px}.nav-heading .kicker,.nav-heading h2,.nav-footer{display:none}.nav-scroll{display:flex;gap:8px;overflow-x:auto;padding:0 9px 10px}.nav-group{display:flex;gap:5px;align-items:center;margin:0}.nav-label{display:none}.nav-item{width:auto;white-space:nowrap;background:#1b222b;padding:7px 9px;min-height:30px}.nav-item small{display:none}.workspace{padding:14px 11px 10px}.inspector{margin:0 11px 15px}.lower-grid{grid-template-columns:1fr}.topbar .connection{font-size:0.5625rem}.inspector-content:has(.tile){display:block}.tile{margin-bottom:8px}.legend .muted{margin-left:0}.law summary{flex-wrap:wrap}.keyhint{display:none}.wordmark small{max-width:100px}.transport{gap:4px}}@media(prefers-reduced-motion:reduce){.edge-flow{animation:none}*{scroll-behavior:auto!important}}\n\n.check-result{padding:12px 14px;border-bottom:1px solid var(--line);color:#b8c7d8;font:0.6875rem var(--mono)}.check-result p{font:0.6875rem var(--sans);color:var(--muted);margin-top:5px}.check-result pre{overflow:auto}\n\n/* Typed lens and evidence surfaces. Native controls and tables remain keyboard readable. */\n.lens-table{width:100%;border-collapse:collapse;text-align:left;table-layout:fixed;overflow-wrap:anywhere;font-size:.8rem}\n.lens-table caption{text-align:left;color:var(--muted);padding:.5rem 0}\n.lens-table th,.lens-table td{padding:.6rem .5rem;border-bottom:1px solid var(--line);vertical-align:top}\n.lens-table th{font-weight:600;color:var(--text)}.lens-table td small{display:block;color:var(--muted);overflow-wrap:anywhere}\n.lens-table code{white-space:pre-wrap;overflow-wrap:anywhere}.lens-table .cursor-row{background:#293548}\n.quorum-view,.sequence-view,.manifest-body{padding:1rem;min-width:0;overflow-wrap:anywhere}\n.quorum-context{display:flex;gap:.6rem;flex-wrap:wrap;margin:.8rem 0}\n.quorum-context>div{flex:1 1 7rem;min-width:0;padding:.8rem;background:var(--panel2);border:1px solid var(--line);border-radius:7px}\n.quorum-context span{display:block;color:var(--muted)}.quorum-context strong{font:600 1.1rem var(--mono);overflow-wrap:anywhere}",
       "nodes": [
         "web.renderer"
@@ -10746,7 +10746,7 @@
       "symbol": "file",
       "start": 1,
       "end": 14,
-      "sha256": "fff6d9370c2bea641a84fb33c5e25e53abd7b413d6a7a4194ad84cb190323386",
+      "sha256": "91cbf7b51eed561a8dcf6976c463b171e3c7a016bac9ead173f88dc7b4772a2a",
       "excerpt": "# Static visualization integration\n\nThe supplied standalone documents are stored unmodified in `priv/static/visualization-assets/`. They are served by the existing `Plug.Static`, with no new dependency or build step. Their filenames are shortened only for stable URLs.\n\n| App route | Experience |\n| --- | --- |\n| `/` | 00211 execution cinema and supervision (featured, full remaining viewport) |\n| `/visualizations` | Machine visualization tabs; defaults to OTP execution boundary |\n| `/visualizations/otp-execution-boundary` | OTP execution boundary |\n| `/visualizations/beam-execution-boundary-stack` | BEAM execution-boundary stack |\n| `/visualizations/raft` | Raft leader election / split vote |\n| `/visualizations/paxos` | Single-decree Paxos |\n| `/visualizations/two-phase-commit` | Two-phase commit |\n| `/atlas` | Existing dynamic Living Codebase Atlas (all prior nested routes unchanged) |",
       "nodes": [
         "tooling.docs"
@@ -23207,7 +23207,7 @@
       "symbol": "file",
       "start": 1,
       "end": 14,
-      "sha256": "545efccc3b59afed9f360feb61a026ffe944546812e2c0f97c122b4a8fd3ef50",
+      "sha256": "0c2e86ceace4b6f7fbe6a5d1e19e94d97f1765a2da03454868730fc897c86168",
       "excerpt": "defmodule TaxWeb.Layouts do\n  use Phoenix.Component\n\n  def root(assigns) do\n    path = assigns.conn.request_path\n\n    section =\n      cond do\n        String.starts_with?(path, \"/atlas\") -> :atlas\n        String.starts_with?(path, \"/mechanisms\") -> :workbench\n        String.starts_with?(path, \"/visualizations\") -> :machines\n        true -> :cinema\n      end\n",
       "nodes": [
         "web.renderer"
@@ -23219,7 +23219,7 @@
       "symbol": "TaxWeb.Layouts",
       "start": 1,
       "end": 14,
-      "sha256": "545efccc3b59afed9f360feb61a026ffe944546812e2c0f97c122b4a8fd3ef50",
+      "sha256": "0c2e86ceace4b6f7fbe6a5d1e19e94d97f1765a2da03454868730fc897c86168",
       "excerpt": "defmodule TaxWeb.Layouts do\n  use Phoenix.Component\n\n  def root(assigns) do\n    path = assigns.conn.request_path\n\n    section =\n      cond do\n        String.starts_with?(path, \"/atlas\") -> :atlas\n        String.starts_with?(path, \"/mechanisms\") -> :workbench\n        String.starts_with?(path, \"/visualizations\") -> :machines\n        true -> :cinema\n      end\n",
       "nodes": [
         "web.renderer"
@@ -23231,8 +23231,8 @@
       "symbol": "root",
       "start": 4,
       "end": 17,
-      "sha256": "545efccc3b59afed9f360feb61a026ffe944546812e2c0f97c122b4a8fd3ef50",
-      "excerpt": "  def root(assigns) do\n    path = assigns.conn.request_path\n\n    section =\n      cond do\n        String.starts_with?(path, \"/atlas\") -> :atlas\n        String.starts_with?(path, \"/mechanisms\") -> :workbench\n        String.starts_with?(path, \"/visualizations\") -> :machines\n        true -> :cinema\n      end\n\n    assigns = assign(assigns, :section, section)\n\n    ~H\"\"\"",
+      "sha256": "0c2e86ceace4b6f7fbe6a5d1e19e94d97f1765a2da03454868730fc897c86168",
+      "excerpt": "  def root(assigns) do\n    path = assigns.conn.request_path\n\n    section =\n      cond do\n        String.starts_with?(path, \"/atlas\") -> :atlas\n        String.starts_with?(path, \"/mechanisms\") -> :workbench\n        String.starts_with?(path, \"/visualizations\") -> :machines\n        true -> :cinema\n      end\n\n    assigns = Map.put(assigns, :section, section)\n\n    ~H\"\"\"",
       "nodes": [
         "web.renderer"
       ]
@@ -23243,7 +23243,7 @@
       "symbol": "section_title",
       "start": 56,
       "end": 60,
-      "sha256": "545efccc3b59afed9f360feb61a026ffe944546812e2c0f97c122b4a8fd3ef50",
+      "sha256": "0c2e86ceace4b6f7fbe6a5d1e19e94d97f1765a2da03454868730fc897c86168",
       "excerpt": "  defp section_title(:cinema), do: \"00211 Execution Cinema\"\n  defp section_title(:machines), do: \"Machine visualizations\"\n  defp section_title(:atlas), do: \"Living codebase atlas\"\n  defp section_title(:workbench), do: \"Machinery workbench\"\nend",
       "nodes": [
         "web.renderer"
@@ -23255,7 +23255,7 @@
       "symbol": "section_title",
       "start": 57,
       "end": 60,
-      "sha256": "545efccc3b59afed9f360feb61a026ffe944546812e2c0f97c122b4a8fd3ef50",
+      "sha256": "0c2e86ceace4b6f7fbe6a5d1e19e94d97f1765a2da03454868730fc897c86168",
       "excerpt": "  defp section_title(:machines), do: \"Machine visualizations\"\n  defp section_title(:atlas), do: \"Living codebase atlas\"\n  defp section_title(:workbench), do: \"Machinery workbench\"\nend",
       "nodes": [
         "web.renderer"
@@ -23267,7 +23267,7 @@
       "symbol": "section_title",
       "start": 58,
       "end": 60,
-      "sha256": "545efccc3b59afed9f360feb61a026ffe944546812e2c0f97c122b4a8fd3ef50",
+      "sha256": "0c2e86ceace4b6f7fbe6a5d1e19e94d97f1765a2da03454868730fc897c86168",
       "excerpt": "  defp section_title(:atlas), do: \"Living codebase atlas\"\n  defp section_title(:workbench), do: \"Machinery workbench\"\nend",
       "nodes": [
         "web.renderer"
@@ -23279,7 +23279,7 @@
       "symbol": "section_title",
       "start": 59,
       "end": 60,
-      "sha256": "545efccc3b59afed9f360feb61a026ffe944546812e2c0f97c122b4a8fd3ef50",
+      "sha256": "0c2e86ceace4b6f7fbe6a5d1e19e94d97f1765a2da03454868730fc897c86168",
       "excerpt": "  defp section_title(:workbench), do: \"Machinery workbench\"\nend",
       "nodes": [
         "web.renderer"
@@ -23291,7 +23291,7 @@
       "symbol": "file",
       "start": 1,
       "end": 14,
-      "sha256": "b3d14b3d6987da2960d3d10b2879ac9e5a74e1cf17d30984157bacff33b36a8c",
+      "sha256": "1f4c6866cab6135055d3ddd3062c9e0c2497b6ab98ac4d248e5093f73efecb65",
       "excerpt": "defmodule TaxWeb.VisualizationController do\n  @moduledoc \"Serves the supplied standalone visualizations without a LiveView session.\"\n  use Phoenix.Controller, formats: [:html]\n\n  @machines [\n    %{\n      id: \"otp-execution-boundary\",\n      label: \"OTP execution boundary\",\n      file: \"otp-execution-boundary.html\"\n    },\n    %{\n      id: \"beam-execution-boundary-stack\",\n      label: \"BEAM boundary stack\",\n      file: \"beam-execution-boundary-stack.html\"",
       "nodes": [
         "web.renderer"
@@ -23303,7 +23303,7 @@
       "symbol": "TaxWeb.VisualizationController",
       "start": 1,
       "end": 14,
-      "sha256": "b3d14b3d6987da2960d3d10b2879ac9e5a74e1cf17d30984157bacff33b36a8c",
+      "sha256": "1f4c6866cab6135055d3ddd3062c9e0c2497b6ab98ac4d248e5093f73efecb65",
       "excerpt": "defmodule TaxWeb.VisualizationController do\n  @moduledoc \"Serves the supplied standalone visualizations without a LiveView session.\"\n  use Phoenix.Controller, formats: [:html]\n\n  @machines [\n    %{\n      id: \"otp-execution-boundary\",\n      label: \"OTP execution boundary\",\n      file: \"otp-execution-boundary.html\"\n    },\n    %{\n      id: \"beam-execution-boundary-stack\",\n      label: \"BEAM boundary stack\",\n      file: \"beam-execution-boundary-stack.html\"",
       "nodes": [
         "web.renderer"
@@ -23315,8 +23315,8 @@
       "symbol": "cinema",
       "start": 21,
       "end": 34,
-      "sha256": "b3d14b3d6987da2960d3d10b2879ac9e5a74e1cf17d30984157bacff33b36a8c",
-      "excerpt": "  def cinema(conn, params) do\n    # Older atlas permalinks used the root with a query string. Keep their context.\n    if Enum.any?(~w(mode lens run epoch pos fixture fixture_pos focus inc), &Map.has_key?(params, &1)) do\n      redirect(conn, to: \"/atlas?\" <> conn.query_string)\n    else\n      show(conn, [], %{\n        id: \"00211\",\n        label: \"00211 execution cinema and supervision\",\n        file: \"00211.html\"\n      })\n    end\n  end\n\n  def machines(conn, params) do",
+      "sha256": "1f4c6866cab6135055d3ddd3062c9e0c2497b6ab98ac4d248e5093f73efecb65",
+      "excerpt": "  def cinema(conn, params) do\n    # Older atlas permalinks used the root with a query string. Keep their context.\n    if Enum.any?(\n         ~w(mode lens run epoch pos fixture fixture_pos focus inc),\n         &Map.has_key?(params, &1)\n       ) do\n      redirect(conn, to: \"/atlas?\" <> conn.query_string)\n    else\n      show(conn, [], %{\n        id: \"00211\",\n        label: \"00211 execution cinema and supervision\",\n        file: \"00211.html\"\n      })\n    end",
       "nodes": [
         "web.renderer"
       ]
@@ -23325,9 +23325,9 @@
       "id": "source:lib/tax_web/controllers/visualization_controller.ex:machines:1",
       "path": "lib/tax_web/controllers/visualization_controller.ex",
       "symbol": "machines",
-      "start": 34,
-      "end": 47,
-      "sha256": "b3d14b3d6987da2960d3d10b2879ac9e5a74e1cf17d30984157bacff33b36a8c",
+      "start": 37,
+      "end": 50,
+      "sha256": "1f4c6866cab6135055d3ddd3062c9e0c2497b6ab98ac4d248e5093f73efecb65",
       "excerpt": "  def machines(conn, params) do\n    id = Map.get(params, \"machine\", hd(@machines).id)\n\n    case Enum.find(@machines, &(&1.id == id)) do\n      nil -> redirect(conn, to: \"/visualizations\")\n      machine -> show(conn, @machines, machine)\n    end\n  end\n\n  defp show(conn, tabs, selected) do\n    conn\n    |> put_layout(false)\n    |> put_view(html: TaxWeb.VisualizationHTML)\n    |> render(:show, tabs: tabs, selected: selected)",
       "nodes": [
         "web.renderer"
@@ -23337,9 +23337,9 @@
       "id": "source:lib/tax_web/controllers/visualization_controller.ex:show:1",
       "path": "lib/tax_web/controllers/visualization_controller.ex",
       "symbol": "show",
-      "start": 43,
-      "end": 49,
-      "sha256": "b3d14b3d6987da2960d3d10b2879ac9e5a74e1cf17d30984157bacff33b36a8c",
+      "start": 46,
+      "end": 52,
+      "sha256": "1f4c6866cab6135055d3ddd3062c9e0c2497b6ab98ac4d248e5093f73efecb65",
       "excerpt": "  defp show(conn, tabs, selected) do\n    conn\n    |> put_layout(false)\n    |> put_view(html: TaxWeb.VisualizationHTML)\n    |> render(:show, tabs: tabs, selected: selected)\n  end\nend",
       "nodes": [
         "web.renderer"
@@ -23351,7 +23351,7 @@
       "symbol": "file",
       "start": 1,
       "end": 14,
-      "sha256": "19e39e9775f781ab88c439ddc41c56f48f7c3ff47ec4af9d017976555eada647",
+      "sha256": "0c731876727bb302c76fac3cde6c96a057c7b1fb2e617e9ca39ce3d915d25aad",
       "excerpt": "defmodule TaxWeb.VisualizationHTML do\n  @moduledoc false\n  use Phoenix.Component\n\n  def show(assigns) do\n    ~H\"\"\"\n    <main class=\"tax-visualization\" aria-label={@selected.label}>\n      <div :if={@tabs != []} class=\"tax-visualization-toolbar\">\n        <nav class=\"tax-visualization-tabs\" aria-label=\"Machine visualizations\">\n          <a\n            :for={tab <- @tabs}\n            href={\"/visualizations/\" <> tab.id}\n            aria-current={if(tab.id == @selected.id, do: \"page\")}\n          >",
       "nodes": [
         "web.renderer"
@@ -23363,7 +23363,7 @@
       "symbol": "TaxWeb.VisualizationHTML",
       "start": 1,
       "end": 14,
-      "sha256": "19e39e9775f781ab88c439ddc41c56f48f7c3ff47ec4af9d017976555eada647",
+      "sha256": "0c731876727bb302c76fac3cde6c96a057c7b1fb2e617e9ca39ce3d915d25aad",
       "excerpt": "defmodule TaxWeb.VisualizationHTML do\n  @moduledoc false\n  use Phoenix.Component\n\n  def show(assigns) do\n    ~H\"\"\"\n    <main class=\"tax-visualization\" aria-label={@selected.label}>\n      <div :if={@tabs != []} class=\"tax-visualization-toolbar\">\n        <nav class=\"tax-visualization-tabs\" aria-label=\"Machine visualizations\">\n          <a\n            :for={tab <- @tabs}\n            href={\"/visualizations/\" <> tab.id}\n            aria-current={if(tab.id == @selected.id, do: \"page\")}\n          >",
       "nodes": [
         "web.renderer"
@@ -23375,7 +23375,7 @@
       "symbol": "show",
       "start": 5,
       "end": 18,
-      "sha256": "19e39e9775f781ab88c439ddc41c56f48f7c3ff47ec4af9d017976555eada647",
+      "sha256": "0c731876727bb302c76fac3cde6c96a057c7b1fb2e617e9ca39ce3d915d25aad",
       "excerpt": "  def show(assigns) do\n    ~H\"\"\"\n    <main class=\"tax-visualization\" aria-label={@selected.label}>\n      <div :if={@tabs != []} class=\"tax-visualization-toolbar\">\n        <nav class=\"tax-visualization-tabs\" aria-label=\"Machine visualizations\">\n          <a\n            :for={tab <- @tabs}\n            href={\"/visualizations/\" <> tab.id}\n            aria-current={if(tab.id == @selected.id, do: \"page\")}\n          >\n            {tab.label}\n          </a>\n        </nav>\n        <span class=\"tax-visualization-note\">Illustrative · not live runtime evidence</span>",
       "nodes": [
         "web.renderer"
@@ -143672,7 +143672,7 @@
       "path": "lib/tax/application.ex",
       "start": 1,
       "end": 32,
-      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
+      "revision": "sha256:e042699a451731688e6322dec3ca473bbd2e9b334b88a23bfb381a04a12e28c8",
       "parser": "ast-v1",
       "source_status": "matching bytes",
       "status": "candidate",
@@ -143696,7 +143696,7 @@
       "path": "lib/tax/atlas/capture.ex",
       "start": 1,
       "end": 852,
-      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
+      "revision": "sha256:e042699a451731688e6322dec3ca473bbd2e9b334b88a23bfb381a04a12e28c8",
       "parser": "ast-v1",
       "source_status": "matching bytes",
       "status": "candidate",
@@ -143736,7 +143736,7 @@
       "path": "lib/tax/atlas/sampler.ex",
       "start": 1,
       "end": 359,
-      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
+      "revision": "sha256:e042699a451731688e6322dec3ca473bbd2e9b334b88a23bfb381a04a12e28c8",
       "parser": "ast-v1",
       "source_status": "matching bytes",
       "status": "candidate",
@@ -143764,7 +143764,7 @@
       "path": "lib/tax/atlas/self.ex",
       "start": 1,
       "end": 329,
-      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
+      "revision": "sha256:e042699a451731688e6322dec3ca473bbd2e9b334b88a23bfb381a04a12e28c8",
       "parser": "ast-v1",
       "source_status": "matching bytes",
       "status": "candidate",
@@ -143792,7 +143792,7 @@
       "path": "lib/tax/lab/channel.ex",
       "start": 1,
       "end": 267,
-      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
+      "revision": "sha256:e042699a451731688e6322dec3ca473bbd2e9b334b88a23bfb381a04a12e28c8",
       "parser": "ast-v1",
       "source_status": "matching bytes",
       "status": "candidate",
@@ -143838,7 +143838,7 @@
       "path": "lib/tax/lab/controller.ex",
       "start": 1,
       "end": 1434,
-      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
+      "revision": "sha256:e042699a451731688e6322dec3ca473bbd2e9b334b88a23bfb381a04a12e28c8",
       "parser": "ast-v1",
       "source_status": "matching bytes",
       "status": "candidate",
@@ -143870,7 +143870,7 @@
       "path": "lib/tax/lab/pool.ex",
       "start": 1,
       "end": 158,
-      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
+      "revision": "sha256:e042699a451731688e6322dec3ca473bbd2e9b334b88a23bfb381a04a12e28c8",
       "parser": "ast-v1",
       "source_status": "matching bytes",
       "status": "candidate",
@@ -143908,7 +143908,7 @@
       "path": "lib/tax/lab/store.ex",
       "start": 1,
       "end": 193,
-      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
+      "revision": "sha256:e042699a451731688e6322dec3ca473bbd2e9b334b88a23bfb381a04a12e28c8",
       "parser": "ast-v1",
       "source_status": "matching bytes",
       "status": "candidate",
@@ -143946,7 +143946,7 @@
       "path": "lib/tax/lab/worker.ex",
       "start": 1,
       "end": 214,
-      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
+      "revision": "sha256:e042699a451731688e6322dec3ca473bbd2e9b334b88a23bfb381a04a12e28c8",
       "parser": "ast-v1",
       "source_status": "matching bytes",
       "status": "candidate",
@@ -143990,7 +143990,7 @@
       "path": "lib/tax/runtime/delivery.ex",
       "start": 1,
       "end": 27,
-      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
+      "revision": "sha256:e042699a451731688e6322dec3ca473bbd2e9b334b88a23bfb381a04a12e28c8",
       "parser": "ast-v1",
       "source_status": "matching bytes",
       "status": "candidate",
@@ -144020,7 +144020,7 @@
       "path": "lib/tax/runtime/experiments.ex",
       "start": 1,
       "end": 182,
-      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
+      "revision": "sha256:e042699a451731688e6322dec3ca473bbd2e9b334b88a23bfb381a04a12e28c8",
       "parser": "ast-v1",
       "source_status": "matching bytes",
       "status": "candidate",
@@ -144045,7 +144045,7 @@
       "path": "lib/tax/runtime/experiments.ex",
       "start": 1,
       "end": 182,
-      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
+      "revision": "sha256:e042699a451731688e6322dec3ca473bbd2e9b334b88a23bfb381a04a12e28c8",
       "parser": "ast-v1",
       "source_status": "matching bytes",
       "status": "candidate",
@@ -144070,7 +144070,7 @@
       "path": "lib/tax/runtime/experiments.ex",
       "start": 1,
       "end": 182,
-      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
+      "revision": "sha256:e042699a451731688e6322dec3ca473bbd2e9b334b88a23bfb381a04a12e28c8",
       "parser": "ast-v1",
       "source_status": "matching bytes",
       "status": "candidate",
@@ -144097,7 +144097,7 @@
       "path": "lib/tax/runtime/experiments.ex",
       "start": 1,
       "end": 182,
-      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
+      "revision": "sha256:e042699a451731688e6322dec3ca473bbd2e9b334b88a23bfb381a04a12e28c8",
       "parser": "ast-v1",
       "source_status": "matching bytes",
       "status": "candidate",
@@ -144123,7 +144123,7 @@
       "path": "lib/tax/runtime/journal.ex",
       "start": 1,
       "end": 86,
-      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
+      "revision": "sha256:e042699a451731688e6322dec3ca473bbd2e9b334b88a23bfb381a04a12e28c8",
       "parser": "ast-v1",
       "source_status": "matching bytes",
       "status": "candidate",
@@ -144153,7 +144153,7 @@
       "path": "lib/tax/runtime/ledger.ex",
       "start": 1,
       "end": 80,
-      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
+      "revision": "sha256:e042699a451731688e6322dec3ca473bbd2e9b334b88a23bfb381a04a12e28c8",
       "parser": "ast-v1",
       "source_status": "matching bytes",
       "status": "candidate",
@@ -144183,7 +144183,7 @@
       "path": "lib/tax/runtime/run_worker.ex",
       "start": 1,
       "end": 26,
-      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
+      "revision": "sha256:e042699a451731688e6322dec3ca473bbd2e9b334b88a23bfb381a04a12e28c8",
       "parser": "ast-v1",
       "source_status": "matching bytes",
       "status": "candidate",
@@ -144209,7 +144209,7 @@
       "path": "lib/tax_web/live/atlas_live.ex",
       "start": 1,
       "end": 407,
-      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
+      "revision": "sha256:e042699a451731688e6322dec3ca473bbd2e9b334b88a23bfb381a04a12e28c8",
       "parser": "ast-v1",
       "source_status": "matching bytes",
       "status": "candidate",
@@ -144235,7 +144235,7 @@
       "path": "lib/tax_web/live/workbench_live.ex",
       "start": 1,
       "end": 416,
-      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
+      "revision": "sha256:e042699a451731688e6322dec3ca473bbd2e9b334b88a23bfb381a04a12e28c8",
       "parser": "ast-v1",
       "source_status": "matching bytes",
       "status": "candidate",
@@ -144375,5 +144375,5 @@
       ]
     }
   ],
-  "descriptor_revision": "sha256:1ba72a5fc7f3c28406622a3d66dd72284bf070003c351fff06daa7d44787065c"
+  "descriptor_revision": "sha256:c7c87db5141579f2b2270e3520063ee99cb8407c3484107b43931326b811bbd0"
 }

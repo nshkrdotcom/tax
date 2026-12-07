@@ -3,15 +3,15 @@
   "version": "0.1.0",
   "baseline_commit": "739de443f2aa2ce7eab90eb90b7d886694a8e7bb",
   "kind": "local next-build source inventory; not runtime evidence",
-  "revision": "sha256:fee3432967995fc0b4a7f5183c1805f97ff9ed5c5cb2c064e294a9b0f0350892",
+  "revision": "sha256:16e3568acdc29d5a796e7690b2a9ebf6ed772c10b8e082ba10c772aa0cb8e26c",
   "derived": {
-    "implementation_revision": "sha256:02c0c10d0ae6c582cfc04d311df145951904f9cb44a432066d9d717a4bd91b9e",
-    "legacy_matches_implementation": false,
-    "atlas_revision": "sha256:1ba72a5fc7f3c28406622a3d66dd72284bf070003c351fff06daa7d44787065c",
-    "discovery_revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
+    "implementation_revision": "sha256:16e3568acdc29d5a796e7690b2a9ebf6ed772c10b8e082ba10c772aa0cb8e26c",
+    "legacy_matches_implementation": true,
+    "atlas_revision": "sha256:c7c87db5141579f2b2270e3520063ee99cb8407c3484107b43931326b811bbd0",
+    "discovery_revision": "sha256:e042699a451731688e6322dec3ca473bbd2e9b334b88a23bfb381a04a12e28c8",
     "discovery_parser": "ast-v1",
-    "preview_catalog_revision": "sha256:fee3432967995fc0b4a7f5183c1805f97ff9ed5c5cb2c064e294a9b0f0350892",
-    "preview_frames_revision": "sha256:fee3432967995fc0b4a7f5183c1805f97ff9ed5c5cb2c064e294a9b0f0350892",
+    "preview_catalog_revision": "sha256:16e3568acdc29d5a796e7690b2a9ebf6ed772c10b8e082ba10c772aa0cb8e26c",
+    "preview_frames_revision": "sha256:16e3568acdc29d5a796e7690b2a9ebf6ed772c10b8e082ba10c772aa0cb8e26c",
     "preview_status": "reducer-exported illustrative fixture"
   },
   "files": [
@@ -52,8 +52,8 @@
     },
     {
       "path": "assets/css/app.css",
-      "bytes": 34455,
-      "sha256": "23f9eb683bc0e43d24fa8af6c180c1bc231ae5fd08af829457781be2a375f8bf"
+      "bytes": 34602,
+      "sha256": "d44e7ee931d02f10a312a58b4a58e9d17f63e9d12f9e0994c62335da266bd046"
     },
     {
       "path": "assets/js/app.js",
@@ -217,8 +217,8 @@
     },
     {
       "path": "docs/static-visualizations-integration.md",
-      "bytes": 3190,
-      "sha256": "fff6d9370c2bea641a84fb33c5e25e53abd7b413d6a7a4194ad84cb190323386"
+      "bytes": 2519,
+      "sha256": "91cbf7b51eed561a8dcf6976c463b171e3c7a016bac9ead173f88dc7b4772a2a"
     },
     {
       "path": "experiments/README.md",
@@ -597,18 +597,18 @@
     },
     {
       "path": "lib/tax_web/components/layouts.ex",
-      "bytes": 2083,
-      "sha256": "545efccc3b59afed9f360feb61a026ffe944546812e2c0f97c122b4a8fd3ef50"
+      "bytes": 2084,
+      "sha256": "0c2e86ceace4b6f7fbe6a5d1e19e94d97f1765a2da03454868730fc897c86168"
     },
     {
       "path": "lib/tax_web/controllers/visualization_controller.ex",
-      "bytes": 1543,
-      "sha256": "b3d14b3d6987da2960d3d10b2879ac9e5a74e1cf17d30984157bacff33b36a8c"
+      "bytes": 1570,
+      "sha256": "1f4c6866cab6135055d3ddd3062c9e0c2497b6ab98ac4d248e5093f73efecb65"
     },
     {
       "path": "lib/tax_web/controllers/visualization_html.ex",
-      "bytes": 969,
-      "sha256": "19e39e9775f781ab88c439ddc41c56f48f7c3ff47ec4af9d017976555eada647"
+      "bytes": 962,
+      "sha256": "0c731876727bb302c76fac3cde6c96a057c7b1fb2e617e9ca39ce3d915d25aad"
     },
     {
       "path": "lib/tax_web/endpoint.ex",
@@ -647,18 +647,18 @@
     },
     {
       "path": "preview/atlas.html",
-      "bytes": 4069460,
-      "sha256": "9b1d5fb748ae6542ec64edb5befb2e0ec7ce74e8573a02e24885508d04a9ad53"
+      "bytes": 4069596,
+      "sha256": "35475fc1863b03ae156d49ca148f98af2dd61d2f67a13dbe3a3281e53c397fdc"
     },
     {
       "path": "preview/frames.json",
       "bytes": 29379,
-      "sha256": "b75bd1ebf77a4b9c5c73d12e6d8c9cec3b560f51ae99e2f104efa1a29d497de8"
+      "sha256": "124c9c8d77b5752c65715a2eb0c3a5b9c74cd228a9f0ba7f70fb7cf7a8f4cfaf"
     },
     {
       "path": "preview/index.html",
-      "bytes": 513988,
-      "sha256": "8f1b260adbc4da792ddcb0533a82da24d87cee0051bbd88d72bd393a02ce363e"
+      "bytes": 516099,
+      "sha256": "6a8e56eb2eadb62c39c953d5875973d02bd18f0a78478d254479bd09ba9835b4"
     },
     {
       "path": "priv/catalog/atlas-schema.json",
@@ -667,18 +667,18 @@
     },
     {
       "path": "priv/catalog/atlas.json",
-      "bytes": 5801565,
-      "sha256": "543141dc65143f05c52ce7a31006315e30ec404e09d676aba7ce0581d1e7fd1f"
+      "bytes": 5801554,
+      "sha256": "3a866e5389bf6e193bf3b9b3fdaf14bfdf388e30c5908ecff066a6e80accdce5"
     },
     {
       "path": "priv/catalog/discovery.json",
-      "bytes": 1471249,
-      "sha256": "11b19847013a60f97a7edce929c838798b291cc28b25439c0fe2c0c0f4c71e1f"
+      "bytes": 1481899,
+      "sha256": "ecb37b3bd12532a638382ee63c4580f9b5de5fb16546af25b7bd5b514947bca3"
     },
     {
       "path": "priv/catalog/machinery.json",
       "bytes": 113762,
-      "sha256": "2faa3c954c9cc1d18a1f29c1aca10c0e390710046b421f05478bf618c125a855"
+      "sha256": "f881a365ad5d50d5b83301053392bf97cd6a4202c13829d4eb2792d4216e182f"
     },
     {
       "path": "priv/catalog/rules.json",

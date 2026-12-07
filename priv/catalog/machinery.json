@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
   "project": "tax",
-  "revision": "sha256:fee3432967995fc0b4a7f5183c1805f97ff9ed5c5cb2c064e294a9b0f0350892",
+  "revision": "sha256:16e3568acdc29d5a796e7690b2a9ebf6ed772c10b8e082ba10c772aa0cb8e26c",
   "mechanisms": [
     {
       "id": "admission",

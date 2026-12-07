@@ -90,6 +90,7 @@ h1{font-size:clamp(1.4375rem,2.5vw,2.0625rem)}
 .tax-shell .topbar{top:var(--tax-nav-height)}
 .tax-shell .app-grid{min-height:calc(100vh - 64px - var(--tax-nav-height))}
 .tax-shell .sidebar,.tax-shell .inspector{top:calc(64px + var(--tax-nav-height));height:calc(100vh - 64px - var(--tax-nav-height))}
-@media(max-width:700px){.tax-visualization-note{display:none}.tax-section-nav a{padding:0 9px}.tax-shell .atlas-sidebar,.tax-shell .atlas-inspector{max-height:none}}
-@media(max-width:900px){.tax-shell .inspector{top:auto;height:auto}}
+@media(max-width:700px){.tax-section-nav a{padding:0 9px}.tax-shell .atlas-sidebar,.tax-shell .atlas-inspector{max-height:none}}
+@media(max-width:900px){.tax-visualization-tabs{flex-wrap:wrap}.tax-visualization-note{display:none}.tax-shell .inspector{top:auto;height:auto}}
 @media(max-width:620px){.tax-shell .topbar{top:auto}.tax-shell .sidebar,.tax-shell .inspector{top:auto;height:auto}}
+@media(max-width:520px){.tax-section-nav .tax-section-brand{display:none}.tax-section-nav a{padding:0 6px}}

@@ -12,7 +12,7 @@ defmodule TaxWeb.Layouts do
         true -> :cinema
       end
 
-    assigns = assign(assigns, :section, section)
+    assigns = Map.put(assigns, :section, section)
 
     ~H"""
     <!DOCTYPE html>

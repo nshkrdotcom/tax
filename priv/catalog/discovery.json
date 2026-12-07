@@ -10,7 +10,7 @@
       "missing": [
         "call:Supervisor.which_children/1"
       ],
-      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
+      "revision": "sha256:e042699a451731688e6322dec3ca473bbd2e9b334b88a23bfb381a04a12e28c8",
       "rule_version": "1.0.0",
       "score": 0.5,
       "status": "candidate",
@@ -35,7 +35,7 @@
       ],
       "mechanism": "genserver",
       "missing": [],
-      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
+      "revision": "sha256:e042699a451731688e6322dec3ca473bbd2e9b334b88a23bfb381a04a12e28c8",
       "rule_version": "1.0.0",
       "score": 1.0,
       "status": "candidate",
@@ -54,7 +54,7 @@
       ],
       "mechanism": "genserver",
       "missing": [],
-      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
+      "revision": "sha256:e042699a451731688e6322dec3ca473bbd2e9b334b88a23bfb381a04a12e28c8",
       "rule_version": "1.0.0",
       "score": 1.0,
       "status": "candidate",
@@ -74,7 +74,7 @@
       "missing": [
         "call:Supervisor.start_link/2"
       ],
-      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
+      "revision": "sha256:e042699a451731688e6322dec3ca473bbd2e9b334b88a23bfb381a04a12e28c8",
       "rule_version": "1.0.0",
       "score": 0.5,
       "status": "candidate",
@@ -102,7 +102,7 @@
       ],
       "mechanism": "genserver",
       "missing": [],
-      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
+      "revision": "sha256:e042699a451731688e6322dec3ca473bbd2e9b334b88a23bfb381a04a12e28c8",
       "rule_version": "1.0.0",
       "score": 1.0,
       "status": "candidate",
@@ -123,7 +123,7 @@
       ],
       "mechanism": "genserver",
       "missing": [],
-      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
+      "revision": "sha256:e042699a451731688e6322dec3ca473bbd2e9b334b88a23bfb381a04a12e28c8",
       "rule_version": "1.0.0",
       "score": 1.0,
       "status": "candidate",
@@ -147,7 +147,7 @@
       ],
       "mechanism": "genserver",
       "missing": [],
-      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
+      "revision": "sha256:e042699a451731688e6322dec3ca473bbd2e9b334b88a23bfb381a04a12e28c8",
       "rule_version": "1.0.0",
       "score": 1.0,
       "status": "candidate",
@@ -171,7 +171,7 @@
       ],
       "mechanism": "genserver",
       "missing": [],
-      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
+      "revision": "sha256:e042699a451731688e6322dec3ca473bbd2e9b334b88a23bfb381a04a12e28c8",
       "rule_version": "1.0.0",
       "score": 1.0,
       "status": "candidate",
@@ -198,7 +198,7 @@
       ],
       "mechanism": "delivery",
       "missing": [],
-      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
+      "revision": "sha256:e042699a451731688e6322dec3ca473bbd2e9b334b88a23bfb381a04a12e28c8",
       "rule_version": "1.0.0",
       "score": 1.0,
       "status": "candidate",
@@ -218,7 +218,7 @@
       ],
       "mechanism": "delivery",
       "missing": [],
-      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
+      "revision": "sha256:e042699a451731688e6322dec3ca473bbd2e9b334b88a23bfb381a04a12e28c8",
       "rule_version": "1.0.0",
       "score": 1.0,
       "status": "candidate",
@@ -236,7 +236,7 @@
       ],
       "mechanism": "pubsub",
       "missing": [],
-      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
+      "revision": "sha256:e042699a451731688e6322dec3ca473bbd2e9b334b88a23bfb381a04a12e28c8",
       "rule_version": "1.0.0",
       "score": 1.0,
       "status": "candidate",
@@ -254,7 +254,7 @@
       ],
       "mechanism": "registry",
       "missing": [],
-      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
+      "revision": "sha256:e042699a451731688e6322dec3ca473bbd2e9b334b88a23bfb381a04a12e28c8",
       "rule_version": "1.0.0",
       "score": 1.0,
       "status": "candidate",
@@ -273,7 +273,7 @@
       ],
       "mechanism": "supervisor",
       "missing": [],
-      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
+      "revision": "sha256:e042699a451731688e6322dec3ca473bbd2e9b334b88a23bfb381a04a12e28c8",
       "rule_version": "1.0.0",
       "score": 1.0,
       "status": "candidate",
@@ -292,7 +292,7 @@
       "missing": [
         "call:Task.Supervisor.async_nolink/2"
       ],
-      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
+      "revision": "sha256:e042699a451731688e6322dec3ca473bbd2e9b334b88a23bfb381a04a12e28c8",
       "rule_version": "1.0.0",
       "score": 0.5,
       "status": "candidate",
@@ -312,7 +312,7 @@
       ],
       "mechanism": "genserver",
       "missing": [],
-      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
+      "revision": "sha256:e042699a451731688e6322dec3ca473bbd2e9b334b88a23bfb381a04a12e28c8",
       "rule_version": "1.0.0",
       "score": 1.0,
       "status": "candidate",
@@ -332,7 +332,7 @@
       ],
       "mechanism": "genserver",
       "missing": [],
-      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
+      "revision": "sha256:e042699a451731688e6322dec3ca473bbd2e9b334b88a23bfb381a04a12e28c8",
       "rule_version": "1.0.0",
       "score": 1.0,
       "status": "candidate",
@@ -351,7 +351,7 @@
       "missing": [
         "call:Task.yield/2"
       ],
-      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
+      "revision": "sha256:e042699a451731688e6322dec3ca473bbd2e9b334b88a23bfb381a04a12e28c8",
       "rule_version": "1.0.0",
       "score": 0.5,
       "status": "candidate",
@@ -370,7 +370,7 @@
       "missing": [
         "call:Registry.lookup/2"
       ],
-      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
+      "revision": "sha256:e042699a451731688e6322dec3ca473bbd2e9b334b88a23bfb381a04a12e28c8",
       "rule_version": "1.0.0",
       "score": 0.5,
       "status": "candidate",
@@ -390,7 +390,7 @@
       "missing": [
         "call:Registry.lookup/2"
       ],
-      "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
+      "revision": "sha256:e042699a451731688e6322dec3ca473bbd2e9b334b88a23bfb381a04a12e28c8",
       "rule_version": "1.0.0",
       "score": 0.5,
       "status": "candidate",
@@ -400,7 +400,7 @@
       ]
     }
   ],
-  "catalog_revision": "sha256:fee3432967995fc0b4a7f5183c1805f97ff9ed5c5cb2c064e294a9b0f0350892",
+  "catalog_revision": "sha256:16e3568acdc29d5a796e7690b2a9ebf6ed772c10b8e082ba10c772aa0cb8e26c",
   "diagnostics": [
     {
       "end": 4,
@@ -12173,6 +12173,96 @@
       "file_id": "ba68ad60d13aa0ea1716d35e",
       "message": "use invokes a macro; generated calls and definitions unresolved",
       "start": 2
+    },
+    {
+      "end": 5,
+      "file_id": "ba68ad60d13aa0ea1716d35e",
+      "message": "Dynamic remote call target unresolved",
+      "start": 5
+    },
+    {
+      "end": 13,
+      "file_id": "ba68ad60d13aa0ea1716d35e",
+      "message": "cond scope: branch execution and macro effects unresolved",
+      "start": 8
+    },
+    {
+      "end": 9,
+      "file_id": "ba68ad60d13aa0ea1716d35e",
+      "message": "-> scope: branch execution and macro effects unresolved",
+      "start": 9
+    },
+    {
+      "end": 10,
+      "file_id": "ba68ad60d13aa0ea1716d35e",
+      "message": "-> scope: branch execution and macro effects unresolved",
+      "start": 10
+    },
+    {
+      "end": 11,
+      "file_id": "ba68ad60d13aa0ea1716d35e",
+      "message": "-> scope: branch execution and macro effects unresolved",
+      "start": 11
+    },
+    {
+      "end": 12,
+      "file_id": "ba68ad60d13aa0ea1716d35e",
+      "message": "-> scope: branch execution and macro effects unresolved",
+      "start": 12
+    },
+    {
+      "end": 3,
+      "file_id": "f35e1396d86aa4c6546c27b1",
+      "message": "use invokes a macro; generated calls and definitions unresolved",
+      "start": 3
+    },
+    {
+      "end": 34,
+      "file_id": "f35e1396d86aa4c6546c27b1",
+      "message": "if scope: branch execution and macro effects unresolved",
+      "start": 23
+    },
+    {
+      "end": 27,
+      "file_id": "f35e1396d86aa4c6546c27b1",
+      "message": "Dynamic remote call target unresolved",
+      "start": 27
+    },
+    {
+      "end": 38,
+      "file_id": "f35e1396d86aa4c6546c27b1",
+      "message": "Dynamic remote call target unresolved",
+      "start": 38
+    },
+    {
+      "end": 43,
+      "file_id": "f35e1396d86aa4c6546c27b1",
+      "message": "case scope: branch execution and macro effects unresolved",
+      "start": 40
+    },
+    {
+      "end": 40,
+      "file_id": "f35e1396d86aa4c6546c27b1",
+      "message": "Dynamic remote call target unresolved",
+      "start": 40
+    },
+    {
+      "end": 41,
+      "file_id": "f35e1396d86aa4c6546c27b1",
+      "message": "-> scope: branch execution and macro effects unresolved",
+      "start": 41
+    },
+    {
+      "end": 42,
+      "file_id": "f35e1396d86aa4c6546c27b1",
+      "message": "-> scope: branch execution and macro effects unresolved",
+      "start": 42
+    },
+    {
+      "end": 3,
+      "file_id": "1101db661ff299f8c00e0878",
+      "message": "use invokes a macro; generated calls and definitions unresolved",
+      "start": 3
     },
     {
       "end": 2,
@@ -35816,7 +35906,7 @@
       "file_id": "ba68ad60d13aa0ea1716d35e",
       "id": "9f8fc66302f4c0d6aed0d8c8",
       "provenance": "ast",
-      "sha256": "42646868286b842c454389dd2367bfdd48b7e23e52497edc53bcfc2480902dbf",
+      "sha256": "0c2e86ceace4b6f7fbe6a5d1e19e94d97f1765a2da03454868730fc897c86168",
       "start": 1,
       "symbol_id": "ea6d24418b7ea1eb5a1d54b4"
     },
@@ -35827,7 +35917,7 @@
       "file_id": "ba68ad60d13aa0ea1716d35e",
       "id": "9f3c06813c154da46170bdca",
       "provenance": "ast",
-      "sha256": "42646868286b842c454389dd2367bfdd48b7e23e52497edc53bcfc2480902dbf",
+      "sha256": "0c2e86ceace4b6f7fbe6a5d1e19e94d97f1765a2da03454868730fc897c86168",
       "start": 2,
       "symbol_id": "ea6d24418b7ea1eb5a1d54b4"
     },
@@ -35838,9 +35928,174 @@
       "file_id": "ba68ad60d13aa0ea1716d35e",
       "id": "1af974e1e22f196c1d260f47",
       "provenance": "ast",
-      "sha256": "42646868286b842c454389dd2367bfdd48b7e23e52497edc53bcfc2480902dbf",
+      "sha256": "0c2e86ceace4b6f7fbe6a5d1e19e94d97f1765a2da03454868730fc897c86168",
       "start": 4,
       "symbol_id": "ea6d24418b7ea1eb5a1d54b4"
+    },
+    {
+      "end": 9,
+      "excerpt": "        String.starts_with?(path, \"/atlas\") -> :atlas",
+      "feature": "call:String.starts_with?/2",
+      "file_id": "ba68ad60d13aa0ea1716d35e",
+      "id": "dc77b0ebd5e9db45b11479f2",
+      "provenance": "ast",
+      "sha256": "0c2e86ceace4b6f7fbe6a5d1e19e94d97f1765a2da03454868730fc897c86168",
+      "start": 9,
+      "symbol_id": "ea6d24418b7ea1eb5a1d54b4"
+    },
+    {
+      "end": 10,
+      "excerpt": "        String.starts_with?(path, \"/mechanisms\") -> :workbench",
+      "feature": "call:String.starts_with?/2",
+      "file_id": "ba68ad60d13aa0ea1716d35e",
+      "id": "832c2e60cc369259d1262ac6",
+      "provenance": "ast",
+      "sha256": "0c2e86ceace4b6f7fbe6a5d1e19e94d97f1765a2da03454868730fc897c86168",
+      "start": 10,
+      "symbol_id": "ea6d24418b7ea1eb5a1d54b4"
+    },
+    {
+      "end": 11,
+      "excerpt": "        String.starts_with?(path, \"/visualizations\") -> :machines",
+      "feature": "call:String.starts_with?/2",
+      "file_id": "ba68ad60d13aa0ea1716d35e",
+      "id": "4f23d2dd97ff163b112428ab",
+      "provenance": "ast",
+      "sha256": "0c2e86ceace4b6f7fbe6a5d1e19e94d97f1765a2da03454868730fc897c86168",
+      "start": 11,
+      "symbol_id": "ea6d24418b7ea1eb5a1d54b4"
+    },
+    {
+      "end": 15,
+      "excerpt": "    assigns = Map.put(assigns, :section, section)",
+      "feature": "call:Map.put/3",
+      "file_id": "ba68ad60d13aa0ea1716d35e",
+      "id": "e7505e2bd2992c6eb2600699",
+      "provenance": "ast",
+      "sha256": "0c2e86ceace4b6f7fbe6a5d1e19e94d97f1765a2da03454868730fc897c86168",
+      "start": 15,
+      "symbol_id": "ea6d24418b7ea1eb5a1d54b4"
+    },
+    {
+      "end": 1,
+      "excerpt": "defmodule TaxWeb.VisualizationController do",
+      "feature": "module:TaxWeb.VisualizationController",
+      "file_id": "f35e1396d86aa4c6546c27b1",
+      "id": "6ccbdfa935b7938b3ebaf791",
+      "provenance": "ast",
+      "sha256": "1f4c6866cab6135055d3ddd3062c9e0c2497b6ab98ac4d248e5093f73efecb65",
+      "start": 1,
+      "symbol_id": "9fb0b58222c39f0c9dc5564f"
+    },
+    {
+      "end": 3,
+      "excerpt": "  use Phoenix.Controller, formats: [:html]",
+      "feature": "use:Phoenix.Controller",
+      "file_id": "f35e1396d86aa4c6546c27b1",
+      "id": "11f129f6a6e2a2307985b13c",
+      "provenance": "ast",
+      "sha256": "1f4c6866cab6135055d3ddd3062c9e0c2497b6ab98ac4d248e5093f73efecb65",
+      "start": 3,
+      "symbol_id": "9fb0b58222c39f0c9dc5564f"
+    },
+    {
+      "end": 21,
+      "excerpt": "  def cinema(conn, params) do",
+      "feature": "callback:cinema/2",
+      "file_id": "f35e1396d86aa4c6546c27b1",
+      "id": "0449c3c84faec18e0e9cc65f",
+      "provenance": "ast",
+      "sha256": "1f4c6866cab6135055d3ddd3062c9e0c2497b6ab98ac4d248e5093f73efecb65",
+      "start": 21,
+      "symbol_id": "9fb0b58222c39f0c9dc5564f"
+    },
+    {
+      "end": 26,
+      "excerpt": "    if Enum.any?(\n         ~w(mode lens run epoch pos fixture fixture_pos focus inc),\n         &Map.has_key?(params, &1)\n       ) do",
+      "feature": "call:Enum.any?/2",
+      "file_id": "f35e1396d86aa4c6546c27b1",
+      "id": "bd7b3000fd05b3a9ffb4b1e0",
+      "provenance": "ast",
+      "sha256": "1f4c6866cab6135055d3ddd3062c9e0c2497b6ab98ac4d248e5093f73efecb65",
+      "start": 23,
+      "symbol_id": "9fb0b58222c39f0c9dc5564f"
+    },
+    {
+      "end": 25,
+      "excerpt": "         &Map.has_key?(params, &1)",
+      "feature": "call:Map.has_key?/2",
+      "file_id": "f35e1396d86aa4c6546c27b1",
+      "id": "6b7a4be90cc7d8e281d8dce3",
+      "provenance": "ast",
+      "sha256": "1f4c6866cab6135055d3ddd3062c9e0c2497b6ab98ac4d248e5093f73efecb65",
+      "start": 25,
+      "symbol_id": "9fb0b58222c39f0c9dc5564f"
+    },
+    {
+      "end": 37,
+      "excerpt": "  def machines(conn, params) do",
+      "feature": "callback:machines/2",
+      "file_id": "f35e1396d86aa4c6546c27b1",
+      "id": "4e2de375eb90f402dbfb1bda",
+      "provenance": "ast",
+      "sha256": "1f4c6866cab6135055d3ddd3062c9e0c2497b6ab98ac4d248e5093f73efecb65",
+      "start": 37,
+      "symbol_id": "9fb0b58222c39f0c9dc5564f"
+    },
+    {
+      "end": 38,
+      "excerpt": "    id = Map.get(params, \"machine\", hd(@machines).id)",
+      "feature": "call:Map.get/3",
+      "file_id": "f35e1396d86aa4c6546c27b1",
+      "id": "a7a79605e13b9880eb00f9d5",
+      "provenance": "ast",
+      "sha256": "1f4c6866cab6135055d3ddd3062c9e0c2497b6ab98ac4d248e5093f73efecb65",
+      "start": 38,
+      "symbol_id": "9fb0b58222c39f0c9dc5564f"
+    },
+    {
+      "end": 40,
+      "excerpt": "    case Enum.find(@machines, &(&1.id == id)) do",
+      "feature": "call:Enum.find/2",
+      "file_id": "f35e1396d86aa4c6546c27b1",
+      "id": "fc17d8d65b8539ce90cf602b",
+      "provenance": "ast",
+      "sha256": "1f4c6866cab6135055d3ddd3062c9e0c2497b6ab98ac4d248e5093f73efecb65",
+      "start": 40,
+      "symbol_id": "9fb0b58222c39f0c9dc5564f"
+    },
+    {
+      "end": 1,
+      "excerpt": "defmodule TaxWeb.VisualizationHTML do",
+      "feature": "module:TaxWeb.VisualizationHTML",
+      "file_id": "1101db661ff299f8c00e0878",
+      "id": "fa6de9ad7cc3f6f4309ec68d",
+      "provenance": "ast",
+      "sha256": "0c731876727bb302c76fac3cde6c96a057c7b1fb2e617e9ca39ce3d915d25aad",
+      "start": 1,
+      "symbol_id": "6541f2a7c0bb1153951250a5"
+    },
+    {
+      "end": 3,
+      "excerpt": "  use Phoenix.Component",
+      "feature": "use:Phoenix.Component",
+      "file_id": "1101db661ff299f8c00e0878",
+      "id": "f2cdf9624a190b6bd3165747",
+      "provenance": "ast",
+      "sha256": "0c731876727bb302c76fac3cde6c96a057c7b1fb2e617e9ca39ce3d915d25aad",
+      "start": 3,
+      "symbol_id": "6541f2a7c0bb1153951250a5"
+    },
+    {
+      "end": 5,
+      "excerpt": "  def show(assigns) do",
+      "feature": "callback:show/1",
+      "file_id": "1101db661ff299f8c00e0878",
+      "id": "9da90383cd80cd73da433873",
+      "provenance": "ast",
+      "sha256": "0c731876727bb302c76fac3cde6c96a057c7b1fb2e617e9ca39ce3d915d25aad",
+      "start": 5,
+      "symbol_id": "6541f2a7c0bb1153951250a5"
     },
     {
       "end": 1,
@@ -35849,7 +36104,7 @@
       "file_id": "b19e0cb5e8e64e344a8b2cd5",
       "id": "80cb3274558efe0a856abfd4",
       "provenance": "ast",
-      "sha256": "6c0d6d26b3f102706577c5642604ec33d20cc584ed5df0a6769becd7415cacd6",
+      "sha256": "e04117a472281dcc2ce1d41ac9fdb54d20247f7b2e4e36085f98c881a6e75486",
       "start": 1,
       "symbol_id": "622b2925fdd14dbd2ef658b3"
     },
@@ -35860,7 +36115,7 @@
       "file_id": "b19e0cb5e8e64e344a8b2cd5",
       "id": "4fa4dd5c10627d540d6ecfb2",
       "provenance": "ast",
-      "sha256": "6c0d6d26b3f102706577c5642604ec33d20cc584ed5df0a6769becd7415cacd6",
+      "sha256": "e04117a472281dcc2ce1d41ac9fdb54d20247f7b2e4e36085f98c881a6e75486",
       "start": 2,
       "symbol_id": "622b2925fdd14dbd2ef658b3"
     },
@@ -35871,7 +36126,7 @@
       "file_id": "b19e0cb5e8e64e344a8b2cd5",
       "id": "0bea4fe7d16abcf7f568b317",
       "provenance": "ast",
-      "sha256": "6c0d6d26b3f102706577c5642604ec33d20cc584ed5df0a6769becd7415cacd6",
+      "sha256": "e04117a472281dcc2ce1d41ac9fdb54d20247f7b2e4e36085f98c881a6e75486",
       "start": 18,
       "symbol_id": "622b2925fdd14dbd2ef658b3"
     },
@@ -37950,7 +38205,7 @@
       "file_id": "d15aaa4d3d2c04d6087bb0a3",
       "id": "7abe714aec96fff84adb23b4",
       "provenance": "ast",
-      "sha256": "b056f4806354114785b0470d8bed962c2ce3dbd12012bc977481fdcb71678149",
+      "sha256": "83f089e7604ab5b97768039240f8d73a39209719423b125d0a0eaf8c14e2ece2",
       "start": 1,
       "symbol_id": "4abc9d33336cded03ae459aa"
     },
@@ -37961,7 +38216,7 @@
       "file_id": "d15aaa4d3d2c04d6087bb0a3",
       "id": "7b39541a0bbf2e44f6d2604e",
       "provenance": "ast",
-      "sha256": "b056f4806354114785b0470d8bed962c2ce3dbd12012bc977481fdcb71678149",
+      "sha256": "83f089e7604ab5b97768039240f8d73a39209719423b125d0a0eaf8c14e2ece2",
       "start": 2,
       "symbol_id": "4abc9d33336cded03ae459aa"
     },
@@ -37972,7 +38227,7 @@
       "file_id": "d15aaa4d3d2c04d6087bb0a3",
       "id": "ec6037f2c74647e6f8617801",
       "provenance": "ast",
-      "sha256": "b056f4806354114785b0470d8bed962c2ce3dbd12012bc977481fdcb71678149",
+      "sha256": "83f089e7604ab5b97768039240f8d73a39209719423b125d0a0eaf8c14e2ece2",
       "start": 3,
       "symbol_id": "4abc9d33336cded03ae459aa"
     },
@@ -37983,7 +38238,7 @@
       "file_id": "d15aaa4d3d2c04d6087bb0a3",
       "id": "e2264a77ae1713f13e304c97",
       "provenance": "ast",
-      "sha256": "b056f4806354114785b0470d8bed962c2ce3dbd12012bc977481fdcb71678149",
+      "sha256": "83f089e7604ab5b97768039240f8d73a39209719423b125d0a0eaf8c14e2ece2",
       "start": 9,
       "symbol_id": "4abc9d33336cded03ae459aa"
     }
@@ -38291,15 +38546,27 @@
     },
     {
       "id": "ba68ad60d13aa0ea1716d35e",
-      "lines": 22,
+      "lines": 60,
       "path": "lib/tax_web/components/layouts.ex",
-      "sha256": "42646868286b842c454389dd2367bfdd48b7e23e52497edc53bcfc2480902dbf"
+      "sha256": "0c2e86ceace4b6f7fbe6a5d1e19e94d97f1765a2da03454868730fc897c86168"
+    },
+    {
+      "id": "f35e1396d86aa4c6546c27b1",
+      "lines": 52,
+      "path": "lib/tax_web/controllers/visualization_controller.ex",
+      "sha256": "1f4c6866cab6135055d3ddd3062c9e0c2497b6ab98ac4d248e5093f73efecb65"
+    },
+    {
+      "id": "1101db661ff299f8c00e0878",
+      "lines": 31,
+      "path": "lib/tax_web/controllers/visualization_html.ex",
+      "sha256": "0c731876727bb302c76fac3cde6c96a057c7b1fb2e617e9ca39ce3d915d25aad"
     },
     {
       "id": "b19e0cb5e8e64e344a8b2cd5",
       "lines": 25,
       "path": "lib/tax_web/endpoint.ex",
-      "sha256": "6c0d6d26b3f102706577c5642604ec33d20cc584ed5df0a6769becd7415cacd6"
+      "sha256": "e04117a472281dcc2ce1d41ac9fdb54d20247f7b2e4e36085f98c881a6e75486"
     },
     {
       "id": "52eb8133568777afb003e9c9",
@@ -38321,14 +38588,14 @@
     },
     {
       "id": "d15aaa4d3d2c04d6087bb0a3",
-      "lines": 26,
+      "lines": 28,
       "path": "lib/tax_web/router.ex",
-      "sha256": "b056f4806354114785b0470d8bed962c2ce3dbd12012bc977481fdcb71678149"
+      "sha256": "83f089e7604ab5b97768039240f8d73a39209719423b125d0a0eaf8c14e2ece2"
     }
   ],
   "parser": "ast-v1",
   "project": "tax",
-  "revision": "sha256:ac89c9f0bb97c48cdfdefc030a848d6bc1a1ce6d9c5ad23716cbb5a7861040ab",
+  "revision": "sha256:e042699a451731688e6322dec3ca473bbd2e9b334b88a23bfb381a04a12e28c8",
   "schema_version": "1.0.0",
   "symbols": [
     {
@@ -42943,7 +43210,7 @@
       "start": 1
     },
     {
-      "end": 22,
+      "end": 60,
       "file_id": "ba68ad60d13aa0ea1716d35e",
       "id": "ea6d24418b7ea1eb5a1d54b4",
       "kind": "module",
@@ -42958,6 +43225,67 @@
       "name": "TaxWeb.Layouts.root/1",
       "parent_id": "ea6d24418b7ea1eb5a1d54b4",
       "start": 4
+    },
+    {
+      "end": 56,
+      "file_id": "ba68ad60d13aa0ea1716d35e",
+      "id": "ddbb620a4be62a8439ef1737",
+      "kind": "function",
+      "name": "TaxWeb.Layouts.section_title/1",
+      "parent_id": "ea6d24418b7ea1eb5a1d54b4",
+      "start": 56
+    },
+    {
+      "end": 52,
+      "file_id": "f35e1396d86aa4c6546c27b1",
+      "id": "9fb0b58222c39f0c9dc5564f",
+      "kind": "module",
+      "name": "TaxWeb.VisualizationController",
+      "start": 1
+    },
+    {
+      "end": 21,
+      "file_id": "f35e1396d86aa4c6546c27b1",
+      "id": "1702c5e841abd953d525bcc5",
+      "kind": "function",
+      "name": "TaxWeb.VisualizationController.cinema/2",
+      "parent_id": "9fb0b58222c39f0c9dc5564f",
+      "start": 21
+    },
+    {
+      "end": 37,
+      "file_id": "f35e1396d86aa4c6546c27b1",
+      "id": "c622f4dbf53130d32b51040d",
+      "kind": "function",
+      "name": "TaxWeb.VisualizationController.machines/2",
+      "parent_id": "9fb0b58222c39f0c9dc5564f",
+      "start": 37
+    },
+    {
+      "end": 46,
+      "file_id": "f35e1396d86aa4c6546c27b1",
+      "id": "4240238ca7878d60d6e82cfb",
+      "kind": "function",
+      "name": "TaxWeb.VisualizationController.show/3",
+      "parent_id": "9fb0b58222c39f0c9dc5564f",
+      "start": 46
+    },
+    {
+      "end": 31,
+      "file_id": "1101db661ff299f8c00e0878",
+      "id": "6541f2a7c0bb1153951250a5",
+      "kind": "module",
+      "name": "TaxWeb.VisualizationHTML",
+      "start": 1
+    },
+    {
+      "end": 5,
+      "file_id": "1101db661ff299f8c00e0878",
+      "id": "4ddff760c7e3ce154bede7ad",
+      "kind": "function",
+      "name": "TaxWeb.VisualizationHTML.show/1",
+      "parent_id": "6541f2a7c0bb1153951250a5",
+      "start": 5
     },
     {
       "end": 25,
@@ -43289,7 +43617,7 @@
       "start": 397
     },
     {
-      "end": 26,
+      "end": 28,
       "file_id": "d15aaa4d3d2c04d6087bb0a3",
       "id": "4abc9d33336cded03ae459aa",
       "kind": "module",
