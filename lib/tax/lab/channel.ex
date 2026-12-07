@@ -42,9 +42,9 @@ defmodule Tax.Lab.Channel do
 
   defp public(e), do: %{message_id: e.id, worker_id: e.worker, request: e.request}
 
-  defp report(s, kind, e, parent, edge \\ nil),
+  defp report(s, kind, e, parent, edge \\ nil, extra \\ %{}),
     do:
-      Capture.emit(s.run, "lab.channel", kind, public(e), view(s),
+      Capture.emit(s.run, "lab.channel", kind, Map.merge(public(e), extra), view(s),
         parents: Enum.filter([parent], &is_binary/1),
         edge: edge
       )
@@ -83,7 +83,7 @@ defmodule Tax.Lab.Channel do
   def handle_call({:prepare_restart, _}, _, s), do: {:reply, {:error, :invalid_restart}, s}
   def handle_call({:attach_store, _}, _, s), do: {:reply, {:error, :invalid_restart}, s}
 
-  def handle_call({:rule, run, kind, worker}, _, %{run: run, blocked: false} = s)
+  def handle_call({:rule, run, kind, worker}, {caller, _}, %{run: run, blocked: false} = s)
       when kind in [:hold, :drop] and worker in ["a", "b"] do
     next = %{s | rules: Map.put(s.rules, kind, worker)}
 
@@ -92,7 +92,8 @@ defmodule Tax.Lab.Channel do
       "lab.channel",
       "rule_installed",
       %{rule: kind, worker_id: worker},
-      view(next)
+      view(next),
+      edge: controller_edge(caller)
     )
 
     {:reply, :ok, next}
@@ -100,14 +101,25 @@ defmodule Tax.Lab.Channel do
 
   def handle_call({:rule, _, _, _}, _, s), do: {:reply, {:error, :invalid_rule}, s}
 
-  def handle_call({:release, run, id}, _, %{run: run, blocked: false} = s) do
+  def handle_call({:release, run, id}, {caller, _}, %{run: run, blocked: false} = s) do
     case Map.pop(s.held, id) do
       {nil, _} ->
+        Capture.emit(
+          s.run,
+          "lab.channel",
+          "release_rejected",
+          %{message_id: id, reason: :not_held},
+          view(s),
+          edge: controller_edge(caller)
+        )
+
         {:reply, {:error, :not_held}, s}
 
       {e, held} ->
         next = %{s | held: held}
         event = report(next, "message_released", e, e[:held_event], request_edge(e))
+
+        report(next, "release_command_applied", e, event, controller_edge(caller))
         {:reply, :ok, forward(next, e, event)}
     end
   end
@@ -122,12 +134,13 @@ defmodule Tax.Lab.Channel do
         {:noreply, s}
 
       Map.has_key?(s.pending, e.id) or Map.has_key?(s.held, e.id) ->
-        report(s, "ingress_rejected", e, parent, request_edge(e))
+        report(s, "ingress_rejected", e, parent, request_edge(e), %{reason: :duplicate_message})
         {:noreply, s}
 
       s.blocked or map_size(s.pending) + map_size(s.held) >= 32 or
           (s.rules[:hold] == e.worker and map_size(s.held) >= 8) ->
-        send(e.pid, {:lab_unknown, e.id})
+        reason = if s.blocked, do: :channel_blocked, else: :channel_capacity
+        notify_unknown(s, e, parent, reason)
         {:noreply, s}
 
       true ->
@@ -175,48 +188,74 @@ defmodule Tax.Lab.Channel do
         next = %{s | pending: pending}
 
         received =
-          report(next, "store_result_received", e, parent, "lab.sink:messages:lab.channel")
+          report(next, "store_result_received", e, parent, "lab.sink:messages:lab.channel", %{
+            result_kind: kind,
+            outcome: result
+          })
 
         {:noreply, deliver_result(next, e, kind, result, received || parent)}
     end
   end
 
-  def handle_info({:store_unknown, store, id}, %{store: store} = s) do
+  def handle_info({:store_unknown, store, id, parent}, %{store: store} = s) do
     case Map.pop(s.pending, id) do
       {nil, _} ->
         {:noreply, s}
 
       {e, pending} ->
-        send(e.pid, {:lab_unknown, id})
         next = %{s | pending: pending}
-        report(next, "outcome_unknown", e, nil)
+
+        received =
+          report(next, "store_unknown_received", e, parent, "lab.sink:messages:lab.channel")
+
+        notify_unknown(next, e, received || parent, :store_unknown)
         {:noreply, next}
     end
   end
 
   def handle_info({:DOWN, ref, :process, store, _}, %{monitor: ref, store: store} = s) do
-    for {id, e} <- Map.merge(s.pending, s.held), do: send(e.pid, {:lab_unknown, id})
     next = %{s | blocked: true, pending: %{}, held: %{}}
-    Capture.emit(s.run, "lab.channel", "store_unavailable", %{}, view(next))
+    event = Capture.emit(s.run, "lab.channel", "store_unavailable", %{}, view(next))
+
+    for {_, e} <- Map.merge(s.pending, s.held), do: notify_unknown(next, e, event, :store_down)
     {:noreply, next}
   end
 
   def handle_info(_, s), do: {:noreply, s}
 
+  defp controller_edge(caller) do
+    if caller == Process.whereis(Tax.Lab.Controller), do: "lab.controller:calls:lab.channel"
+  end
+
+  defp reply_edge(%{worker: worker}) when worker in ["a", "b"],
+    do: "lab.channel:messages:lab.worker-#{worker}"
+
+  defp reply_edge(_), do: nil
+
+  defp notify_unknown(s, envelope, parent, reason) do
+    event =
+      report(s, "outcome_unknown", envelope, parent, reply_edge(envelope), %{reason: reason})
+
+    send(envelope.pid, {:lab_unknown, envelope.id, event})
+  end
+
   defp deliver_result(s, envelope, kind, result, parent) do
     if s.rules[:drop] == envelope.worker do
       next = %{s | rules: Map.delete(s.rules, :drop)}
 
-      edge =
-        if envelope.worker in ["a", "b"], do: "lab.channel:messages:lab.worker-#{envelope.worker}"
+      report(next, "message_dropped", envelope, parent, reply_edge(envelope), %{
+        result_kind: kind,
+        outcome: result
+      })
 
-      report(next, "message_dropped", envelope, parent, edge)
       next
     else
-      edge =
-        if envelope.worker in ["a", "b"], do: "lab.channel:messages:lab.worker-#{envelope.worker}"
+      event =
+        report(s, "reply_forwarded", envelope, parent, reply_edge(envelope), %{
+          result_kind: kind,
+          outcome: result
+        })
 
-      event = report(s, "reply_forwarded", envelope, parent, edge)
       send(envelope.pid, {:lab_reply, self(), envelope.id, kind, result, event})
       s
     end

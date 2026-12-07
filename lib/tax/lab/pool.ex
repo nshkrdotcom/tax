@@ -27,6 +27,10 @@ defmodule Tax.Lab.Pool do
       attempts: Enum.map(s.held, fn {id, v} -> %{attempt_id: id, owner_incarnation: v.owner} end)
     }
 
+  defp controller_edge(caller) do
+    if caller == Process.whereis(Tax.Lab.Controller), do: "lab.controller:calls:lab.pool"
+  end
+
   defp release_edge(caller, pid) when caller == pid do
     case Enum.find(["a", "b"], &(Process.whereis(Worker.name(&1)) == caller)) do
       nil -> nil
@@ -34,7 +38,7 @@ defmodule Tax.Lab.Pool do
     end
   end
 
-  defp release_edge(_, _), do: nil
+  defp release_edge(caller, _), do: controller_edge(caller)
 
   defp report(s, kind, fields, opts \\ []),
     do: Capture.emit(s.run, "lab.pool", kind, fields, view(s), opts)
@@ -42,16 +46,16 @@ defmodule Tax.Lab.Pool do
   @impl true
   def handle_call(:snapshot, _, s), do: {:reply, view(s), s}
 
-  def handle_call({:acquire, run, id, pid}, _, %{run: run} = s) do
+  def handle_call({:acquire, run, id, pid}, {caller, _}, %{run: run} = s) do
     cond do
       not Process.alive?(pid) ->
-        {:reply, {:error, :worker_down}, s}
+        reject_acquire(s, caller, id, pid, :worker_down)
 
       Map.has_key?(s.held, id) or Enum.any?(s.held, fn {_, v} -> v.pid == pid end) ->
-        {:reply, {:error, :already_held}, s}
+        reject_acquire(s, caller, id, pid, :already_held)
 
       map_size(s.held) >= s.capacity ->
-        {:reply, {:error, :capacity}, s}
+        reject_acquire(s, caller, id, pid, :capacity)
 
       true ->
         next = %{
@@ -68,7 +72,7 @@ defmodule Tax.Lab.Pool do
           next,
           "permit_acquired",
           %{attempt_id: id, owner_incarnation: Observe.incarnation(pid)},
-          edge: "lab.controller:calls:lab.pool"
+          edge: controller_edge(caller)
         )
 
         {:reply, :ok, next}
@@ -103,19 +107,34 @@ defmodule Tax.Lab.Pool do
 
   def handle_call({:release, _, _, _}, _, s), do: {:reply, {:error, :stale_context}, s}
 
-  def handle_call({:resize, run, value}, _, %{run: run} = s)
+  def handle_call({:resize, run, value}, {caller, _}, %{run: run} = s)
       when is_integer(value) and value in 1..4 do
     if value < map_size(s.held) do
-      report(s, "resize_rejected", %{value: value})
+      report(s, "resize_rejected", %{value: value, reason: :held_exceeds_capacity},
+        edge: controller_edge(caller)
+      )
+
       {:reply, {:error, :held_exceeds_capacity}, s}
     else
       next = %{s | capacity: value}
-      report(next, "capacity_changed", %{value: value})
+      report(next, "capacity_changed", %{value: value}, edge: controller_edge(caller))
       {:reply, :ok, next}
     end
   end
 
   def handle_call({:resize, _, _}, _, s), do: {:reply, {:error, :invalid}, s}
+
+  defp reject_acquire(s, caller, id, pid, reason) do
+    report(
+      s,
+      "permit_rejected",
+      %{attempt_id: id, owner_incarnation: Observe.incarnation(pid), reason: reason},
+      edge: controller_edge(caller)
+    )
+
+    {:reply, {:error, reason}, s}
+  end
+
   @impl true
   def handle_info({:DOWN, ref, :process, pid, _}, s) do
     case Enum.find(s.held, fn {_, v} -> v.ref == ref and v.pid == pid end) do

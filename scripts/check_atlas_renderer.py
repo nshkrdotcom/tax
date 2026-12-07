@@ -36,6 +36,17 @@ def main():
           payload={descriptor:d,context:{mode:'live',route:'lab.authority',lens:'architecture'},source:{},frame}; atlas.update(payload);
         }''', D)
         form = page.locator('#atlas-command-form')
+        # Selecting a scope prepares the existing typed form, never a command.
+        page.evaluate("""()=>{
+          const instances=structuredClone(payload.frame.instances);
+          instances['lab.store'].state.records.job={scope:'job',operation_key:'job',epoch:1,attempt_id:'existing',owner_incarnation:'fixture-lab.worker-a',payload:'X',effect:null};
+          updateFrame({instances});
+        }""")
+        page.locator('#atlas-authority').get_by_role('button', name='job', exact=True).click()
+        page.locator('#atlas-inspector').get_by_role('button', name='Prepare authority transfer to B').click()
+        expect(form.locator('[name=job_id]')).to_have_value('job')
+        expect(form.locator('[name=worker_id]')).to_have_value('b')
+        assert page.evaluate('intents.length') == 0
         form.locator('[name=job_id]').fill('synthetic-job')
         form.locator('[name=worker_id]').select_option('b')
         page.evaluate('updateFrame({frame_seq:1,frame_id:"synthetic:1"})')

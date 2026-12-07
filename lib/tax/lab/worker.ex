@@ -39,10 +39,14 @@ defmodule Tax.Lab.Worker do
         edge: event_edge(kind, data.worker_id)
       )
 
-  defp event_edge("job_admitted", worker), do: "lab.controller:calls:lab.worker-#{worker}"
-  defp event_edge("attempt_reconciled", worker), do: "lab.worker-#{worker}:reads:lab.store"
+  defp event_edge(kind, worker) when kind in ["attempt_reconciled", "reconcile_unresolved"],
+    do: "lab.worker-#{worker}:reads:lab.store"
+
   defp event_edge("request_sent", worker), do: "lab.worker-#{worker}:messages:lab.channel"
-  defp event_edge("reply_observed", worker), do: "lab.channel:messages:lab.worker-#{worker}"
+
+  defp event_edge(kind, worker) when kind in ["reply_observed", "outcome_unknown"],
+    do: "lab.channel:messages:lab.worker-#{worker}"
+
   defp event_edge(_, _), do: nil
 
   @impl true
@@ -60,7 +64,21 @@ defmodule Tax.Lab.Worker do
       when phase in [:idle, :done, :rejected] do
     if record.owner_incarnation == Observe.incarnation(self()) do
       next = %{d | grant: record, message_id: nil, result: nil}
-      report(:admitted, next, "job_admitted", %{attempt_id: record.attempt_id})
+      {caller, _} = from
+
+      edge =
+        if caller == Process.whereis(Tax.Lab.Controller),
+          do: "lab.controller:calls:lab.worker-#{d.worker_id}"
+
+      Capture.emit(
+        d.run_id,
+        "lab.worker-" <> d.worker_id,
+        "job_admitted",
+        %{attempt_id: record.attempt_id},
+        view(:admitted, next),
+        edge: edge
+      )
+
       {:next_state, :admitted, next, [{:reply, from, :ok}]}
     else
       {:keep_state_and_data, [{:reply, from, {:error, :wrong_owner}}]}
@@ -76,7 +94,23 @@ defmodule Tax.Lab.Worker do
       |> Map.take([:scope, :operation_key, :epoch, :attempt_id, :owner_incarnation, :payload])
       |> Map.put(:run_id, d.run_id)
 
-    parent = report(:running, next, "request_sent", %{message_id: id})
+    {caller, _} = from
+
+    edge =
+      if caller == Process.whereis(Tax.Lab.Controller),
+        do: "lab.controller:calls:lab.worker-#{d.worker_id}"
+
+    received =
+      Capture.emit(
+        d.run_id,
+        "lab.worker-" <> d.worker_id,
+        "dispatch_received",
+        %{message_id: id, grant: g},
+        view(:admitted, d),
+        edge: edge
+      )
+
+    parent = report(:running, next, "request_sent", %{message_id: id}, received)
     Channel.submit(%{id: id, pid: self(), worker: d.worker_id, request: request}, parent)
 
     {:next_state, :running, next,
@@ -88,9 +122,9 @@ defmodule Tax.Lab.Worker do
     {:next_state, :unknown, d}
   end
 
-  def handle_event(:info, {:lab_unknown, id}, phase, %{message_id: id} = d)
+  def handle_event(:info, {:lab_unknown, id, parent}, phase, %{message_id: id} = d)
       when phase in [:running, :unknown] do
-    report(:unknown, d, "outcome_unknown", %{message_id: id})
+    report(:unknown, d, "outcome_unknown", %{message_id: id}, parent)
     {:next_state, :unknown, d}
   end
 
@@ -116,8 +150,27 @@ defmodule Tax.Lab.Worker do
           {:next_state, phase, next} = finish(:done, d, effect, "attempt_reconciled", event)
           {:next_state, phase, next, [{:reply, from, :ok}]}
         else
+          report(
+            :unknown,
+            d,
+            "reconcile_unresolved",
+            %{message_id: d.message_id, reason: :nonmatching_effect},
+            event
+          )
+
           {:keep_state_and_data, [{:reply, from, {:error, :still_unknown}}]}
         end
+
+      {nil, event} ->
+        report(
+          :unknown,
+          d,
+          "reconcile_unresolved",
+          %{message_id: d.message_id, reason: :no_effect_at_lookup},
+          event
+        )
+
+        {:keep_state_and_data, [{:reply, from, {:error, :still_unknown}}]}
 
       _ ->
         {:keep_state_and_data, [{:reply, from, {:error, :still_unknown}}]}

@@ -285,6 +285,16 @@ defmodule Tax.Lab.Controller do
   defp readback_allowed?({:error, :still_unknown}, "reconcile"), do: true
   defp readback_allowed?({:error, :stale_or_missing_grant}, "dispatch_granted"), do: true
   defp readback_allowed?({:error, :not_held}, "release_held_request"), do: true
+
+  defp readback_allowed?({:error, :capacity}, name)
+       when name in ["transfer_authority", "retry_authorized"],
+       do: true
+
+  defp readback_allowed?({:error, reason}, "restart_sink")
+       when reason in [:reset_required, :quiescent_barrier_required],
+       do: true
+
+  defp readback_allowed?({:error, :terminal_attempt_required}, "retry_authorized"), do: true
   defp readback_allowed?(_, _), do: false
 
   defp owner_expectation("submit_job", %{"job_id" => job, "payload" => payload}, _, _, :ok),
@@ -299,6 +309,12 @@ defmodule Tax.Lab.Controller do
        when name in ["run_scenario", "cancel_scenario"] do
     %{kind: "script", token: next.script.token, id: next.script.id, status: next.script.status}
   end
+
+  defp owner_expectation("submit_job", %{"job_id" => job}, _, _, {:error, :duplicate_or_full}),
+    do: %{kind: "queue_rejection", job_id: job, count: 1}
+
+  defp owner_expectation("surge_load", %{"count" => count}, _, _, {:error, :queue_full}),
+    do: %{kind: "queue_rejection", count: count}
 
   defp owner_expectation(_, _, _, _, _), do: nil
 
@@ -378,6 +394,66 @@ defmodule Tax.Lab.Controller do
          incarnation_id: Observe.incarnation(pid),
          limitation: "Point observations after rejected intent"
        }}
+    else
+      _ -> :unavailable
+    end
+  end
+
+  defp readback(s, %{status: "rejected", detail: "capacity"}, _, _, _) do
+    pool_pid = monitored_pid(s, Pool)
+
+    with %{run_id: run, capacity: cap, held_count: held} = pool <- Pool.snapshot(pool_pid),
+         true <- run == s.run_id and held >= cap do
+      {:ok, "permit_capacity_observed",
+       %{pool: pool, incarnation_id: Observe.incarnation(pool_pid)}}
+    else
+      _ -> :unavailable
+    end
+  end
+
+  defp readback(s, %{status: "rejected", detail: "terminal_attempt_required"}, _, pid, _) do
+    with %{run_id: run, phase: phase} = worker <- Worker.snapshot(pid),
+         true <- run == s.run_id and phase not in [:done, :rejected] do
+      {:ok, "retry_precondition_observed",
+       %{worker: worker, incarnation_id: Observe.incarnation(pid)}}
+    else
+      _ -> :unavailable
+    end
+  end
+
+  defp readback(
+         s,
+         %{status: "rejected", name: "restart_sink", detail: "reset_required"},
+         _,
+         old,
+         _
+       ) do
+    if s.readiness == "blocked" and is_nil(Process.whereis(Store)) and
+         is_nil(Process.whereis(Channel)) and not Process.alive?(old) do
+      {:ok, "blocked_run_owners_absent",
+       %{
+         previous_incarnation_id: Observe.incarnation(old),
+         store_present: false,
+         channel_present: false,
+         limitation: "Teardown does not establish recovery of old effects; reset required"
+       }}
+    else
+      :unavailable
+    end
+  end
+
+  defp readback(
+         s,
+         %{status: "rejected", name: "restart_sink", detail: "quiescent_barrier_required"},
+         _,
+         _,
+         _
+       ) do
+    with %{run_id: run} = pool <- Pool.snapshot(),
+         %{run_id: ^run} = channel <- Channel.snapshot(),
+         true <- run == s.run_id,
+         true <- pool.held_count > 0 or channel.pending_count > 0 or channel.held != [] do
+      {:ok, "nonquiescent_owners_observed", %{pool: pool, channel: channel}}
     else
       _ -> :unavailable
     end
@@ -728,6 +804,14 @@ defmodule Tax.Lab.Controller do
 
       {:ok, next}
     else
+      report(s, "queue_rejected", %{
+        requested_count: count,
+        reason: "queue_full",
+        queued_count: pending_count(s),
+        job_count: map_size(s.jobs),
+        guard_id: "queue-capacity"
+      })
+
       {{:error, :queue_full}, s}
     end
   end
@@ -833,13 +917,21 @@ defmodule Tax.Lab.Controller do
       "pause_worker" ->
         :ok = :sys.suspend(pid, 500)
         next = %{s | paused: Map.put(s.paused, target, inc)}
-        report(next, "worker_suspended", %{target: target, incarnation_id: inc})
+
+        report(next, "worker_suspended", %{target: target, incarnation_id: inc},
+          edge: "lab.controller:calls:" <> target
+        )
+
         {:ok, next}
 
       "resume_worker" ->
         :ok = :sys.resume(pid, 500)
         next = %{s | paused: Map.delete(s.paused, target)}
-        report(next, "worker_resumed", %{target: target, incarnation_id: inc})
+
+        report(next, "worker_resumed", %{target: target, incarnation_id: inc},
+          edge: "lab.controller:calls:" <> target
+        )
+
         {:ok, next}
 
       "crash_worker" ->
@@ -849,7 +941,11 @@ defmodule Tax.Lab.Controller do
         receive do
           {:DOWN, ^ref, :process, ^pid, _} ->
             next = %{s | paused: Map.delete(s.paused, target)}
-            report(next, "worker_down", %{target: target, incarnation_id: inc})
+
+            report(next, "worker_down", %{target: target, incarnation_id: inc},
+              edge: "lab.controller:calls:" <> target
+            )
+
             {:ok, next}
         after
           500 ->
@@ -868,6 +964,17 @@ defmodule Tax.Lab.Controller do
       report(next, "job_queued", %{job_id: job})
       {:ok, next}
     else
+      reason = if Map.has_key?(s.jobs, job), do: "duplicate_job", else: "queue_full"
+
+      report(s, "queue_rejected", %{
+        job_id: job,
+        requested_count: 1,
+        reason: reason,
+        queued_count: pending_count(s),
+        job_count: map_size(s.jobs),
+        guard_id: "queue-capacity"
+      })
+
       {{:error, :duplicate_or_full}, s}
     end
   end
@@ -987,10 +1094,12 @@ defmodule Tax.Lab.Controller do
   end
 
   defp replace_store(s, old, before) do
-    report(s, "store_restart_expected", %{
-      incarnation_id: Observe.incarnation(old),
-      record_version: before.record_version
-    })
+    report(
+      s,
+      "store_restart_expected",
+      %{incarnation_id: Observe.incarnation(old), record_version: before.record_version},
+      edge: "lab.controller:calls:lab.sink"
+    )
 
     {ref, _} = Enum.find(s.monitors, fn {_, {name, pid}} -> name == Store and pid == old end)
     Process.demonitor(ref, [:flush])
@@ -1006,7 +1115,8 @@ defmodule Tax.Lab.Controller do
     end
 
     replacement = wait_replacement(old, System.monotonic_time(:millisecond) + 1_500)
-    after_state = Store.snapshot() |> Map.drop([:profile, :write_gate])
+    replacement_sample = Store.snapshot(replacement)
+    after_state = Map.drop(replacement_sample, [:profile, :write_gate])
 
     next = %{
       s
@@ -1022,25 +1132,39 @@ defmodule Tax.Lab.Controller do
       :ok = Channel.attach_store(replacement)
       :ok = Store.gate(true)
 
-      report(next, "store_reopened", %{
-        incarnation_id: Observe.incarnation(replacement),
-        record_version: after_state.record_version,
-        independent_match: true,
-        previous_incarnation: Observe.incarnation(old),
-        before: before,
-        after: after_state,
-        file: elem(file, 1)
-      })
+      report(
+        next,
+        "store_reopened",
+        %{
+          incarnation_id: Observe.incarnation(replacement),
+          record_version: after_state.record_version,
+          independent_match: true,
+          previous_incarnation: Observe.incarnation(old),
+          before: before,
+          after: after_state,
+          file: elem(file, 1)
+        },
+        edge: "lab.controller:calls:lab.sink"
+      )
 
       {:ok, next}
     else
-      report(next, "store_replacement_blocked", %{
-        incarnation_id: Observe.incarnation(replacement),
-        record_version: after_state.record_version,
-        previous_version: before.record_version,
-        previous_incarnation: Observe.incarnation(old),
-        profile: s.profile
-      })
+      report(
+        next,
+        "store_replacement_blocked",
+        %{
+          incarnation_id: Observe.incarnation(replacement),
+          record_version: after_state.record_version,
+          previous_version: before.record_version,
+          previous_incarnation: Observe.incarnation(old),
+          profile: s.profile,
+          before: before,
+          after: after_state,
+          write_gate: replacement_sample.write_gate,
+          channel_blocked: Channel.snapshot().blocked
+        },
+        edge: "lab.controller:calls:lab.sink"
+      )
 
       {{:error, :reset_required}, block(next)}
     end
@@ -1288,9 +1412,13 @@ defmodule Tax.Lab.Controller do
 
   def handle_info({:lab_terminal, run, job, attempt, phase}, %{run_id: run} = s) do
     case s.jobs[job] do
-      %{attempt_id: ^attempt} ->
+      %{attempt_id: ^attempt, worker_id: worker} ->
         next = put_in(s.jobs[job].status, to_string(phase))
-        report(next, "job_terminal_reported", %{job_id: job, attempt_id: attempt, phase: phase})
+
+        report(next, "job_terminal_reported", %{job_id: job, attempt_id: attempt, phase: phase},
+          edge: "lab.worker-#{worker}:messages:lab.controller"
+        )
+
         {:noreply, next}
 
       _ ->

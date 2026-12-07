@@ -144,6 +144,19 @@ defmodule Tax.LabTest do
     assert Pool.snapshot().held_count == 0
     assert Store.snapshot().commit_count == 2
     assert map_size(Controller.snapshot().jobs) == 8
+
+    records = Capture.read().records
+
+    assert Enum.any?(records, fn event ->
+             event.kind == "queue_rejected" and event.fields.queued_count == 8 and
+               event.fields.guard_id == "queue-capacity"
+           end)
+
+    for kind <- ["permit_rejected", "resize_rejected"] do
+      assert Enum.any?(records, fn event ->
+               event.kind == kind and event.edge_id == "lab.controller:calls:lab.pool"
+             end)
+    end
   end
 
   test "S07 synced-file replacement survives actual Store process restart" do
@@ -328,10 +341,32 @@ defmodule Tax.LabTest do
     assert :ok = reset()
     script("S01")
     original = Store.snapshot()
-    assert {:error, _} = command("restart_sink", "lab.sink")
+    restart = request("restart_sink", "lab.sink", %{})
+    assert {:error, :reset_required} = Controller.command(restart)
     assert original.commit_count == 1
     refute Process.whereis(Store)
     assert Controller.snapshot().readiness != "ready"
+
+    capture = Capture.read()
+    blocked = Enum.find(capture.records, &(&1.kind == "store_replacement_blocked"))
+    assert blocked.fields.before.commit_count == 1
+    assert blocked.fields.after.commit_count == 0
+    assert blocked.fields.write_gate == "blocked"
+    assert blocked.fields.channel_blocked
+    assert blocked.edge_id == "lab.controller:calls:lab.sink"
+
+    readbacks = Evidence.project(capture, %{}).command_readbacks
+
+    assert Enum.any?(readbacks, fn row ->
+             row.command_id == restart["command_id"] and
+               row.domain_outcome == "blocked_run_owners_absent"
+           end)
+
+    assert Enum.any?(readbacks, fn row ->
+             row.command_id == restart["command_id"] and
+               row.domain_outcome == "store_replacement_blocked" and
+               blocked.event_id in row.evidence_refs
+           end)
   end
 
   test "missing synced record cannot reopen the old namespace" do

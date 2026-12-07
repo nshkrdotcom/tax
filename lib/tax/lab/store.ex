@@ -88,8 +88,20 @@ defmodule Tax.Lab.Store do
     if channel == Process.whereis(Channel) and s.open do
       commit_write(s, channel, envelope, parent)
     else
-      if channel == Process.whereis(Channel),
-        do: send(channel, {:store_unknown, self(), envelope.id})
+      if channel == Process.whereis(Channel) do
+        event =
+          Capture.emit(
+            s.data.run_id,
+            "lab.store",
+            "write_gate_blocked",
+            %{message_id: envelope.id, request: envelope.request, reason: :write_gate_closed},
+            view(s),
+            parents: Enum.filter([parent], &is_binary/1),
+            edge: "lab.channel:writes:lab.sink"
+          )
+
+        send(channel, {:store_unknown, self(), envelope.id, event})
+      end
 
       {:noreply, s}
     end
@@ -140,9 +152,12 @@ defmodule Tax.Lab.Store do
 
   @impl true
   def handle_continue({:activated, from, record}, s) do
-    Capture.emit(s.data.run_id, "lab.store", "authority_activated", record, view(s),
-      edge: "lab.controller:calls:lab.authority"
-    )
+    {caller, _} = from
+
+    edge =
+      if caller == Process.whereis(Tax.Lab.Controller), do: "lab.controller:calls:lab.authority"
+
+    Capture.emit(s.data.run_id, "lab.store", "authority_activated", record, view(s), edge: edge)
 
     GenServer.reply(from, {:ok, record})
     {:noreply, s}
@@ -158,7 +173,8 @@ defmodule Tax.Lab.Store do
           message_id: envelope.id,
           request: envelope.request,
           before: envelope.before,
-          outcome: result
+          outcome: result,
+          guard_id: outcome_guard(kind, result)
         },
         view(s),
         parents: Enum.filter([parent], &is_binary/1),
@@ -168,4 +184,10 @@ defmodule Tax.Lab.Store do
     send(channel, {:store_result, self(), envelope.id, kind, result, event})
     {:noreply, s}
   end
+
+  defp outcome_guard(:write_rejected, :invalid), do: "write-scope"
+  defp outcome_guard(:write_rejected, :stale_authority), do: "exact-authority"
+  defp outcome_guard(:write_rejected, :payload_conflict), do: "matching-payload"
+  defp outcome_guard(:duplicate_reused, _), do: "effect-reuse"
+  defp outcome_guard(_, _), do: nil
 end

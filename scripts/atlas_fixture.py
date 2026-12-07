@@ -41,7 +41,7 @@ def frames():
     for pos, (role, kind, changes, parents, edge) in enumerate(steps, 1):
         base[role]['state'].update(deepcopy(changes))
         events.append(dict(event_id=f'{epoch}:{pos}', capture_pos=pos, role=role, kind=kind,
-                           fields={'illustrative': True}, causal_parents=[f'{epoch}:{p}' for p in parents],
+                           fields={'illustrative': True}, post_state={'phase': base[role]['state'].get('phase')} if role.startswith('lab.worker-') else None, causal_parents=[f'{epoch}:{p}' for p in parents],
                            edge_id=edge, provenance='illustrative'))
         result.append(snapshot(pos))
     return result
@@ -70,6 +70,7 @@ def sequences():
             instance['state'].update(deepcopy(state))
             frame['events'].append(dict(event_id=f'{epoch}:{pos}', capture_pos=pos,
                                         role=role, kind=kind, fields={'illustrative': True, **fields},
+                                        post_state={'phase': instance['state'].get('phase')} if role.startswith('lab.worker-') else None,
                                         causal_parents=[f'{epoch}:{p}' for p in parents],
                                         edge_id=edge[0] if edge else None,
                                         provenance='illustrative'))
@@ -131,6 +132,79 @@ def sequences():
                 'status': 'superseded in illustrative reports', 'event_id': frame['events'][-1]['event_id']})
             frame.setdefault('incarnation_positions', []).append({'role': role, 'incarnation_id': old, 'position': pos-1})
         return update
+    def capacity_walkthrough():
+        # S06: separate jobs and authorities, bounded queue, two held permits.
+        second = {**b, 'scope': 'second', 'operation_key': 'second', 'epoch': 1}
+        second_effect = {**effect, 'operation_key': 'second', 'epoch': 1}
+        second_envelope = {**envelope_b, 'request': second}
+        jobs = {}
+        steps = []
+        def add(role, kind, state, fields, parents=(), edge=None):
+            steps.append((role, kind, deepcopy(state), deepcopy(fields), list(parents), edge))
+            return len(steps)
+        def job_state(job, status, worker=None, attempt=None):
+            jobs[job] = {'job_id': job, 'payload': 'synthetic' if job.startswith('surge-') else 'X', 'status': status,
+                         'worker_id': worker, 'attempt_id': attempt}
+            return {'readiness': 'ready', 'jobs': deepcopy(jobs),
+                    'queue_count': sum(j['status'] == 'queued' for j in jobs.values())}
+        pool_edge = 'lab.controller:calls:lab.pool'
+        add('lab.pool', 'capacity_changed', {'capacity': 1}, {'value': 1}, edge=pool_edge)
+        for job in ['job', 'second'] + [f'surge-{i}' for i in range(1, 7)]:
+            add('lab.controller', 'job_queued', job_state(job, 'queued'), {'job_id': job})
+        add('lab.controller', 'queue_rejected', {'queue_count': 8},
+            {'name': 'submit_job', 'job_id': 'overflow', 'reason': 'queue_full', 'guard_id': 'queue-capacity', 'queued_count': 8}, [len(steps)])
+        add('lab.channel', 'rule_installed', {'rules': {'hold': 'a'}}, {'worker_id': 'a'},
+            edge='lab.controller:calls:lab.channel')
+        for step in grant(a, 'a'):
+            steps.append(step)
+        add('lab.controller', 'job_admitted', job_state('job', 'admitted', 'a', a['attempt_id']), {'job_id': 'job'})
+        steps.extend(request(envelope_a, held=True))
+        held = len(steps)
+        add('lab.pool', 'permit_rejected', {}, {**permit_b, 'reason': 'capacity', 'guard_id': 'pool-capacity'}, [held], pool_edge)
+        add('lab.pool', 'capacity_changed', {'capacity': 2}, {'value': 2}, edge=pool_edge)
+        add('lab.pool', 'permit_acquired', {'held_count': 2, 'attempts': [permit_a, permit_b]}, permit_b, [len(steps)], pool_edge)
+        add('lab.store', 'authority_activated', {'record_version': 2, 'records': {'job': a, 'second': second}}, second,
+            [len(steps)], 'lab.controller:calls:lab.authority')
+        add('lab.worker-b', 'job_admitted', {'phase': 'admitted', 'grant': second}, second,
+            [len(steps)], 'lab.controller:calls:lab.worker-b')
+        add('lab.controller', 'job_admitted', job_state('second', 'admitted', 'b', b['attempt_id']), {'job_id': 'second'})
+        add('lab.pool', 'resize_rejected', {}, {'value': 1, 'reason': 'held_exceeds_capacity', 'guard_id': 'pool-capacity'}, [len(steps)], pool_edge)
+        steps.extend(request(second_envelope))
+        add('lab.store', 'store_received', {}, second_envelope, [len(steps)], 'lab.channel:writes:lab.sink')
+        records = {'job': a, 'second': {**second, 'effect': second_effect}}
+        add('lab.store', 'effect_committed', {'records': records, 'commit_count': 1, 'record_version': 3}, second_envelope, [len(steps)], 'lab.sink:messages:lab.channel')
+        add('lab.channel', 'store_result_received', {'pending': [], 'pending_count': 0}, second_envelope, [len(steps)], 'lab.sink:messages:lab.channel')
+        steps.extend(reply(second_envelope, 'done', second_effect, [permit_a]))
+        add('lab.controller', 'job_terminal_reported', job_state('second', 'done', 'b', b['attempt_id']), {'job_id': 'second'}, [len(steps)], 'lab.worker-b:messages:lab.controller')
+        add('lab.channel', 'message_released', {'held': [], 'pending': [envelope_a], 'pending_count': 1}, envelope_a, [held], 'lab.worker-a:messages:lab.channel')
+        add('lab.store', 'store_received', {}, envelope_a, [len(steps)], 'lab.channel:writes:lab.sink')
+        add('lab.store', 'effect_committed', {'records': {**records, 'job': {**a, 'effect': effect_a}}, 'commit_count': 2, 'record_version': 4}, envelope_a, [len(steps)], 'lab.sink:messages:lab.channel')
+        add('lab.channel', 'store_result_received', {'pending': [], 'pending_count': 0}, envelope_a, [len(steps)], 'lab.sink:messages:lab.channel')
+        steps.extend(reply(envelope_a, 'done', effect_a, []))
+        add('lab.controller', 'job_terminal_reported', job_state('job', 'done', 'a', a['attempt_id']), {'job_id': 'job'}, [len(steps)], 'lab.worker-a:messages:lab.controller')
+        return sequence('capacity', 'Illustrative bounded capacity', steps)
+
+    def volatile_walkthrough():
+        # Contrast S07: the old acknowledged effect is historical, not recovered.
+        committed = {**a, 'effect': effect_a}
+        steps = grant(a, 'a') + request(envelope_a) + write(envelope_a, committed, 'effect_committed', 1, 2) + reply(envelope_a, 'done', effect_a, [])
+        steps += [('lab.store', 'snapshot', {'write_gate': 'blocked'}, {'open': False}, []),
+                  ('lab.channel', 'snapshot', {'blocked': True}, {}, []),
+                  ('lab.controller', 'store_restart_expected', {'readiness': 'ready'}, {'incarnation_id': a['owner_incarnation'].replace('worker-a', 'store'), 'record_version': 2}, [], 'lab.controller:calls:lab.sink')]
+        expected = len(steps)
+        empty = {'profile': 'volatile', 'records': {}, 'record_version': 0, 'commit_count': 0, 'write_gate': 'blocked'}
+        before = {'records': {'job': committed}, 'record_version': 2, 'commit_count': 1}
+        after = {k: empty[k] for k in ('records', 'record_version', 'commit_count')}
+        steps += [('lab.store', 'snapshot', {}, {'profile': 'volatile'}, [expected]),
+                  ('lab.controller', 'store_replacement_blocked', {}, {'previous_incarnation': 'fixture-lab.store', 'incarnation_id': 'fixture-lab.store-replacement', 'profile': 'volatile', 'before': before, 'after': after, 'write_gate': 'blocked', 'channel_blocked': True}, [expected+1], 'lab.controller:calls:lab.sink'),
+                  ('lab.controller', 'run_blocked', {'readiness': 'blocked'}, {'reason': 'Reset required; prior effect not recovered'}, [expected+2])]
+        def torn_down(frame):
+            for role in ('lab.store', 'lab.pool', 'lab.channel', 'lab.worker-a', 'lab.worker-b'):
+                status(role, 'down', reason='Illustrative blocked run teardown')(frame)
+        return sequence('persistence-uncertain', 'Illustrative replacement uncertainty', steps,
+                        {expected: status('lab.store', 'unknown', reason='Illustrative owner unavailable during replacement'),
+                         expected+1: replace_owner('lab.store', empty), expected+3: torn_down})
+
     result = [
         sequence('stale-authority', 'Illustrative stale authority',
             grant(a, 'a') + [('lab.channel', 'rule_installed', {'rules': {'hold': 'a'}}, {}, [])] +
@@ -145,20 +219,8 @@ def sequences():
             reply(envelope_a, 'rejected', 'stale_authority', [])[1:],
             {8: status('lab.worker-a', 'suspended', reason='Illustrative paused worker'),
              26: status('lab.worker-a', 'unknown', {'phase': 'running', 'grant': a, 'message_id': envelope_a['message_id']})}),
-        sequence('capacity', 'Illustrative bounded capacity', [
-            ('lab.pool', 'capacity_changed', {'capacity': 1}, {'value': 1}, []),
-            ('lab.pool', 'permit_acquired', {'held_count': 1, 'attempts': [a]}, {}, [1]),
-            ('lab.controller', 'job_queued', {'queue_count': 1}, {'reason': 'capacity'}, [2]),
-            ('lab.pool', 'permit_released', {'held_count': 0, 'attempts': []}, {}, [2]),
-            ('lab.pool', 'permit_acquired', {'held_count': 1, 'attempts': [b]}, {}, [3, 4]),
-        ]),
-        sequence('persistence-uncertain', 'Illustrative replacement uncertainty', [
-            ('lab.store', 'authority_activated', {'profile': 'volatile', 'record_version': 1,
-                                                  'records': {'job': a}}, {}, []),
-            ('lab.controller', 'store_restart_expected', {'status': 'replacing'}, {}, [1]),
-            ('lab.controller', 'store_replacement_blocked', {'status': 'blocked'},
-             {'reason': 'No supported recovery evidence'}, [2]),
-        ]),
+        capacity_walkthrough(),
+        volatile_walkthrough(),
     ]
 
     committed_a = {**a, 'effect': effect_a}

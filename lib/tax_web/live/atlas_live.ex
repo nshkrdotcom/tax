@@ -98,6 +98,9 @@ defmodule TaxWeb.AtlasLive do
 
   defp route(_, _), do: "not-found"
 
+  defp command_target(%{"target" => %{"logical_id" => id}}) when is_binary(id), do: id
+  defp command_target(_), do: nil
+
   defp bounded(value, max \\ 128)
   defp bounded(value, max) when is_binary(value) and byte_size(value) <= max, do: value
   defp bounded(_, _), do: nil
@@ -168,9 +171,11 @@ defmodule TaxWeb.AtlasLive do
     end
   end
 
-  def handle_event("atlas", %{"action" => "atlas_command", "request" => request}, socket) do
+  def handle_event("atlas", %{"action" => "atlas_command", "request" => request}, socket)
+      when is_map(request) do
     if connected?(socket) and socket.assigns.context.mode == "live" and
-         socket.assigns.context.route != "not-found" and is_nil(socket.assigns.context.inc) do
+         socket.assigns.context.route == command_target(request) and
+         is_nil(socket.assigns.context.inc) do
       {result, command_context} =
         try do
           Controller.command_with_context(request)

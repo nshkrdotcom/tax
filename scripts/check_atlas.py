@@ -74,6 +74,28 @@ for seq in d['fixture_sequences']:
         for event in frame['events']:
             assert set(event['causal_parents']) <= accepted
             accepted.add(event['event_id'])
+# New walkthroughs retain distinct authority records and never recover a
+# volatile effect by borrowing state from the previous incarnation.
+seqs = {s['id']: s['frames'] for s in d['fixture_sequences']}
+capacity = seqs['capacity']
+for frame in capacity:
+    pool = frame['instances']['lab.pool']['state']
+    assert pool['held_count'] <= pool['capacity']
+    controller = frame['instances']['lab.controller']['state'] or {}
+    assert controller.get('queue_count', 0) <= 8
+last = capacity[-1]['instances']
+assert last['lab.pool']['state']['held_count'] == 0
+assert last['lab.store']['state']['commit_count'] == 2
+assert set(last['lab.store']['state']['records']) == {'job', 'second'}
+assert len(last['lab.controller']['state']['jobs']) == 8
+assert {'queue_rejected','permit_rejected','resize_rejected'} <= {e['kind'] for e in capacity[-1]['events']}
+volatile = seqs['persistence-uncertain']
+assert any(f['instances']['lab.store']['state'] and f['instances']['lab.store']['state']['commit_count'] == 1 for f in volatile[:-1])
+replacement = next(f for f in volatile if f['instances']['lab.store']['incarnation_id'].endswith('-replacement'))
+assert replacement['instances']['lab.store']['state']['write_gate'] == 'blocked'
+assert replacement['instances']['lab.store']['state']['commit_count'] == 0
+assert volatile[-1]['instances']['lab.store']['state'] is None
+assert volatile[-1]['instances']['lab.controller']['state']['readiness'] == 'blocked'
 revision=d.pop('descriptor_revision');assert revision=='sha256:'+hashlib.sha256(json.dumps(d,sort_keys=True,ensure_ascii=False).encode()).hexdigest();d['descriptor_revision']=revision
 print(f'Atlas graph integrity: {len(nodes)} nodes, {len(edges)} edges, {len(sources)} exact excerpts, {len(d["coverage"])} mappings')
 with sync_playwright() as p:
@@ -121,6 +143,18 @@ with sync_playwright() as p:
     page.locator('#atlas-lane-filter').select_option('lab.store')
     page.locator('#atlas-event-sort').select_option('newest')
     expect(page.locator('#atlas-timeline tbody tr').first).to_contain_text('effect_committed')
+    page.locator('a[data-nav="lab"]').first.click()
+    page.get_by_role('button', name='Illustrative bounded capacity').click()
+    page.get_by_role('button', name='Last', exact=True).click()
+    page.locator('.atlas-tiles a[data-nav="lab.store"]').first.click()
+    page.locator('#atlas-authority').get_by_role('button', name='second', exact=True).click()
+    expect(page.locator('#atlas-inspector')).to_contain_text('Authority / effect record')
+    expect(page.locator('#atlas-inspector')).to_contain_text('applied:X')
+    page.locator('#atlas-inspector').get_by_role('link', name='Open job record').click()
+    expect(page.locator('#atlas-inspector')).to_contain_text('Job / attempt')
+    expect(page.locator('#atlas-inspector')).to_contain_text('second')
+    page.locator('#atlas-jobs').get_by_role('button', name='Inspect queue guard').click()
+    expect(page.locator('#atlas-inspector')).to_contain_text('queue_rejected')
     page.locator('a[data-nav="templates"]').first.click();expect(page.locator('h1')).to_have_text('Mechanism library');expect(page.locator('.atlas-tiles article')).to_have_count(14)
     page.locator('a[data-nav="app"]').first.click();expect(page.locator('h1')).to_have_text('Tax application')
     for width in (1440,1024,390):

@@ -84,19 +84,23 @@ for id,title in [('build','Build and configuration'),('scripts','Generation / QC
     node('tooling.'+id,title,'Static implementation or review material.','tooling','artifact')
 for card in CAT['mechanisms']:
     node('template.'+card['id'],card['title'],card['description'],'templates','template',files=[s['path'] for s in card['sources']],templates=[card['id']])
-    N[-1]['template_metadata'] = {k: card[k] for k in ('runtime','family','lenses','assumptions','provenance')}
+    N[-1]['template_metadata'] = {k: card[k] for k in ('runtime','family','lenses','assumptions','provenance','laws')}
+    N[-1]['template_metadata']['flow'] = {'initial': card['initial'], 'transitions': [f"{e['source']} → {e['target']}: {e['label']}" for e in card['edges']]}
 
 for a,b,k,l in [
     ('app','web.endpoint','supervises','Endpoint child'),('app','runtime.ledger','supervises','Ledger child'),('app','runtime.registry','supervises','Registry child'),('app','runtime.pubsub','supervises','PubSub child'),('app','runtime.tasks','supervises','Task supervisor child'),('app','observation.journal','supervises','Journal child'),('app','observation.sampler','supervises','Shared sampler child'),('app','lab.controller','supervises','Optional lab supervision boundary'),('web.endpoint','web.session','dependency','Live connection'),('web.session','observation.sampler','reads','Read shared frame'),('observation.sampler','web.session','publishes','Sample notification'),('observation.adapters','observation.journal','writes','Append accepted legacy observation'),('runtime.ledger','core.admission','calls','Pure admission step'),('runtime.ledger','observation.adapters','calls','Heartbeat report'),('runtime.experiments','runtime.tasks','calls','Disposable execution'),('web.workbench','runtime.experiments','calls','Execute bounded fixture'),('web.workbench','knowledge.catalog','reads','Select curated card'),('web.workbench','knowledge.discovery','reads','Candidate review'),('web.renderer','web.session','dependency','Render atlas state'),('knowledge.discovery','knowledge.catalog','reads','Catalog matching'),('knowledge.atlas','knowledge.sources','calls','Resolve source anchors'),('web.session','lab.controller','calls','Validated typed controls'),('lab.controller','lab.runs','calls','Start/stop temporary run'),('lab.controller','lab.pool','calls','Reserve permit'),('lab.controller','lab.authority','calls','Activate exact authority'),('lab.authority','lab.store','same_physical','One owner'),('lab.sink','lab.store','same_physical','One owner'),('lab.store','lab.logic','calls','Atomic transition'),('lab.channel','lab.sink','writes','Forward correlated request'),('lab.sink','lab.channel','messages','Correlated result'),('lab.controller','observation.capture','calls','Reset baseline'),('lab.pool','observation.capture','publishes','Permit observations'),('lab.store','observation.capture','publishes','Activation/effect observations'),('lab.channel','observation.capture','publishes','Envelope observations')]:
     edge(a,b,k,l)
 for worker in ['lab.worker-a','lab.worker-b']:
     edge('lab.run',worker,'supervises','Run worker')
-    edge('lab.controller',worker,'calls','Grant/dispatch')
+    edge('lab.controller',worker,'calls','Grant, dispatch and worker lifecycle control')
+    edge(worker,'lab.controller','messages','Attempt terminal report')
     edge(worker,'lab.channel','messages','Write request')
     edge('lab.channel',worker,'messages','Forward reply')
     edge(worker,'lab.pool','calls','Release permit')
     edge(worker,'lab.store','reads','Reconcile by effect lookup')
     edge(worker,'observation.capture','publishes','Attempt observations')
+edge('lab.controller','lab.channel','calls','Install fault rule / release held request')
+edge('lab.controller','lab.sink','calls','Quiescent Store replacement')
 for child in ['lab.pool','lab.store','lab.channel']:
     edge('lab.run',child,'supervises','Run child')
 edge('lab.runs','lab.run','supervises','Temporary run supervisor')
@@ -155,6 +159,16 @@ for p in paths:
                 for i,line in enumerate(lines):
                     m=re.match(r'^\s*(?:defmodule|defp?|defmacro|defmacrop|class|function|export function)\s+([\w.!?]+)',line)
                     if m: anchors.append((i,m.group(1)))
+                    if p.startswith('lib/tax/lab/') and p.endswith('.ex'):
+                        # Literal emission site, where a kind is passed to report/emit.
+                        # Dynamic kinds retain their explicit function mapping below.
+                        for kind in re.findall(r'"([a-z][a-z0-9_]+)"', line):
+                            if re.search(r'(?:report|Capture\.emit)\(', line) or (line.strip() == f'"{kind}",' and any('Capture.emit(' in x or 'report(' in x for x in lines[max(0, i-5):i])):
+                                if kind not in ('lab', 'a', 'b'):
+                                    anchors.append((i, 'event_' + kind))
+                    if p == 'lib/tax/lab/store_logic.ex':
+                        for expr, symbol in [('r.payload != payload ->', 'guard_matching_payload'), ('r.effect != nil ->', 'guard_effect_reuse'), ('not authorized?(r, epoch, attempt, owner) ->', 'guard_exact_authority'), ('not valid_write?(s, run, scope, key, payload) ->', 'guard_write_scope')]:
+                            if line.strip() == expr: anchors.append((i,symbol))
             seen={}
             for i,sym in anchors:
                 seen[sym]=seen.get(sym,0)+1
@@ -177,17 +191,20 @@ def atlas_anchor(file, *symbols):
     return anchors('lib/tax/atlas/'+file+'.ex', *symbols)
 
 boundary = {
-    'lab.channel:writes:lab.sink': (['request_forwarded','store_received'], lab_anchor('channel','forward') + lab_anchor('store','commit_write')),
-    'lab.sink:messages:lab.channel': (['effect_committed','duplicate_reused','write_rejected','store_result_received'], lab_anchor('store','handle_continue') + lab_anchor('channel','handle_info')),
+    'lab.channel:writes:lab.sink': (['request_forwarded','store_received','write_gate_blocked'], lab_anchor('channel','forward') + lab_anchor('store','commit_write')),
+    'lab.sink:messages:lab.channel': (['effect_committed','duplicate_reused','write_rejected','store_result_received','store_unknown_received'], lab_anchor('store','handle_continue') + lab_anchor('channel','handle_info')),
     'lab.controller:calls:lab.authority': (['authority_activated'], lab_anchor('controller','activate_grant')+lab_anchor('store_logic','activate')),
-    'lab.controller:calls:lab.pool': (['permit_acquired'], lab_anchor('controller','grant')+lab_anchor('pool','handle_call')),
+    'lab.controller:calls:lab.pool': (['permit_acquired','permit_rejected','permit_released','resize_rejected','capacity_changed'], lab_anchor('controller','grant','dispatch_owner','activate_grant','complete_grant')+lab_anchor('pool','handle_call','reject_acquire','controller_edge')),
+    'lab.controller:calls:lab.channel': (['rule_installed','release_command_applied','release_rejected'], lab_anchor('controller','dispatch_owner')+lab_anchor('channel','handle_call','controller_edge')),
+    'lab.controller:calls:lab.sink': (['store_restart_expected','store_reopened','store_replacement_blocked'], lab_anchor('controller','restart_store','replace_store')+lab_anchor('store','handle_call','init')+lab_anchor('channel','handle_call')),
 }
 for w in ('a','b'):
     boundary[f'lab.worker-{w}:messages:lab.channel'] = (['request_sent','channel_received','message_held','message_released','ingress_rejected'],lab_anchor('worker','handle_event')+lab_anchor('channel','handle_cast'))
-    boundary[f'lab.channel:messages:lab.worker-{w}'] = (['reply_forwarded','message_dropped','reply_observed'],lab_anchor('channel','handle_info')+lab_anchor('worker','handle_event','matching_reply?'))
-    boundary[f'lab.controller:calls:lab.worker-{w}'] = (['job_admitted'], lab_anchor('controller','complete_grant')+lab_anchor('worker','handle_event'))
+    boundary[f'lab.channel:messages:lab.worker-{w}'] = (['reply_forwarded','message_dropped','reply_observed','outcome_unknown'],lab_anchor('channel','handle_info','deliver_result','notify_unknown')+lab_anchor('worker','handle_event','matching_reply?'))
+    boundary[f'lab.controller:calls:lab.worker-{w}'] = (['job_admitted','dispatch_received','worker_suspended','worker_resumed','worker_down'], lab_anchor('controller','complete_grant','worker_command','worker_control')+lab_anchor('worker','handle_event'))
     boundary[f'lab.worker-{w}:calls:lab.pool'] = (['permit_released'], lab_anchor('worker','finish')+lab_anchor('pool','handle_call','release_edge'))
-    boundary[f'lab.worker-{w}:reads:lab.store'] = (['effect_lookup','attempt_reconciled'], lab_anchor('worker','handle_event','finish')+lab_anchor('store','handle_call','lookup_edge'))
+    boundary[f'lab.worker-{w}:messages:lab.controller'] = (['job_terminal_reported'],lab_anchor('worker','finish')+lab_anchor('controller','handle_info'))
+    boundary[f'lab.worker-{w}:reads:lab.store'] = (['effect_lookup','attempt_reconciled','reconcile_unresolved'], lab_anchor('worker','handle_event','finish')+lab_anchor('store','handle_call','lookup_edge'))
 for e in E:
     a,b=e['from']['node'],e['to']['node']
     if e['id'] in boundary:
@@ -213,14 +230,19 @@ for c in C:
 
 EVENTS={}
 for role, file, entries in [
-    ('lab.controller','controller',{'run_ready':'do_dispatch','run_blocked':'block','command_accepted':'record_command','command_acknowledged':'record_command','command_owner_observed':'observe_command','command_observed':'observe_command','command_requested':'record_command','command_rejected':'record_command','command_intent_rejected':'reject_intent','command_unknown':'record_command','job_queued':'queue','job_admitted':'complete_grant','job_terminal_reported':'handle_info','scenario_started':'do_dispatch','scenario_cancelled':'do_dispatch','scenario_completed':'advance','scenario_step_observed':'advance','scenario_failed':'scenario_failed','worker_suspended':'worker_control','worker_resumed':'worker_control','worker_down':'worker_control','worker_restarted':'handle_info','store_restart_expected':'replace_store','store_reopened':'replace_store','store_replacement_blocked':'replace_store'}),
-    ('lab.pool','pool',{'permit_acquired':'handle_call','permit_released':'handle_call','resize_rejected':'handle_call','capacity_changed':'handle_call'}),
-    ('lab.store','store',{'authority_activated':'handle_continue','effect_lookup':'handle_call','store_received':'commit_write','effect_committed':'handle_continue','duplicate_reused':'handle_continue','write_rejected':'handle_continue'}),
-    ('lab.channel','channel',{'rule_installed':'handle_call','channel_received':'handle_cast','message_held':'handle_cast','ingress_rejected':'handle_cast','message_released':'handle_call','request_forwarded':'forward','store_result_received':'handle_info','reply_forwarded':'handle_info','message_dropped':'handle_info','outcome_unknown':'handle_info','store_unavailable':'handle_info'}),
-    *[(f'lab.worker-{w}','worker',{'job_admitted':'handle_event','request_sent':'handle_event','attempt_timeout':'handle_event','outcome_unknown':'handle_event','reply_observed':'finish','attempt_reconciled':'finish','worker_restarted':'handle_event'}) for w in ('a','b')]
+    ('lab.controller','controller',{'run_ready':'do_dispatch','run_blocked':'block','command_accepted':'record_command','command_acknowledged':'record_command','command_owner_observed':'observe_command','command_observed':'observe_command','command_requested':'record_command','command_rejected':'record_command','command_intent_rejected':'reject_intent','command_unknown':'record_command','job_queued':'queue','queue_rejected':'queue','job_admitted':'complete_grant','job_terminal_reported':'handle_info','scenario_started':'do_dispatch','scenario_cancelled':'do_dispatch','scenario_completed':'advance','scenario_step_observed':'advance','scenario_failed':'scenario_failed','worker_suspended':'worker_control','worker_resumed':'worker_control','worker_down':'worker_control','worker_restarted':'handle_info','store_restart_expected':'replace_store','store_reopened':'replace_store','store_replacement_blocked':'replace_store'}),
+    ('lab.pool','pool',{'permit_acquired':'handle_call','permit_rejected':'reject_acquire','permit_released':'handle_call','resize_rejected':'handle_call','capacity_changed':'handle_call'}),
+    ('lab.store','store',{'authority_activated':'handle_continue','effect_lookup':'handle_call','store_received':'commit_write','write_gate_blocked':'handle_info','effect_committed':'handle_continue','duplicate_reused':'handle_continue','write_rejected':'handle_continue'}),
+    ('lab.channel','channel',{'rule_installed':'handle_call','channel_received':'receive_envelope','message_held':'receive_envelope','ingress_rejected':'handle_cast','message_released':'handle_call','release_command_applied':'handle_call','release_rejected':'handle_call','request_forwarded':'forward','store_result_received':'handle_info','store_unknown_received':'handle_info','reply_forwarded':'deliver_result','message_dropped':'deliver_result','outcome_unknown':'notify_unknown','store_unavailable':'handle_info'}),
+    *[(f'lab.worker-{w}','worker',{'job_admitted':'handle_event','dispatch_received':'handle_event','request_sent':'handle_event','attempt_timeout':'handle_event','outcome_unknown':'handle_event','reply_observed':'finish','attempt_reconciled':'finish','reconcile_unresolved':'handle_event','worker_restarted':'handle_event'}) for w in ('a','b')]
 ]:
-    EVENTS[role]={kind:{'source_refs':lab_anchor(file,symbol),'owner_role':role} for kind,symbol in {**entries,'snapshot':'view'}.items()}
+    EVENTS[role]={kind:{'source_refs':lab_anchor(file,'event_'+kind) or lab_anchor(file,symbol),'owner_role':role} for kind,symbol in {**entries,'snapshot':'view'}.items()}
 LAW_LABELS = ['Capacity and unique permits','Monotonic activation','Exact commit authority','At most one effect','Matching worker evidence','Conflict preserves record','Supported persistence']
+for e in E:
+    if e['id'] in boundary:
+        roles = {byid[e[side]['node']]['physical_id'] for side in ('from','to')}
+        refs = [ref for role in roles if role in EVENTS for kind in e['observable_events'] for ref in EVENTS[role].get(kind, {}).get('source_refs', [])]
+        e['source_refs'] = sorted(set(e['source_refs'] + refs))
 LAWS=[dict(id=f'L{i+1}',title=label,scope='Selected run / epoch / prefix',method='Scoped boundary and point predicates',source_refs=atlas_anchor('evidence','check')+lab_anchor(file,*symbols)) for i,(label,file,symbols) in enumerate(zip(LAW_LABELS,['pool','store_logic','store_logic','store_logic','worker','store_logic','storage'],[('handle_call',),('activate',),('commit','authorized?'),('commit',),('matching_reply?','finish'),('commit',),('write','read')]))]
 # Widgets are associated with concrete renderer functions, owner bindings and explicit dispositions.
 widget_symbols={1:'render',2:'render',3:'search',4:'nav',5:'tree',6:'metricStrip',7:'render',8:'graph',9:'graph',10:'graph',11:'detail',12:'graph',13:'inspector',14:'instanceRows',15:'roleWidgets',16:'roleWidgets',17:'sourceCard',18:'sources',19:'realizationPanel',20:'detail',21:'detail',22:'timeline',23:'timeline',24:'timeline',25:'roleWidgets',26:'lawPanel',27:'metricStrip',28:'history',29:'roleWidgets',30:'roleWidgets',31:'roleWidgets',32:'roleWidgets',33:'controls',34:'roleWidgets',35:'controls',36:'controls',37:'timeline',38:'roleWidgets',39:'candidateReview',40:'coverage',41:'timeline',42:'render',43:'roleWidgets',44:'instanceRows',45:'roleWidgets'}
@@ -272,14 +294,18 @@ for candidate in discovery['candidates']:
     for ref in row['source_refs']:
         ASSOCIATIONS.append(dict(subject_kind='candidate', subject_id=row['id'], anchor_id=ref, relation='matched AST evidence'))
 GUARDS=[]
-for id, file, symbols in [('exact-authority','store_logic',('authorized?',)),
+for id, file, symbols in [('exact-authority','store_logic',('guard_exact_authority','authorized?')),
+                           ('matching-payload','store_logic',('guard_matching_payload',)),
+                           ('effect-reuse','store_logic',('guard_effect_reuse',)),
+                           ('pool-capacity','pool',('event_permit_rejected','event_resize_rejected','reject_acquire','handle_call')),
+                           ('queue-capacity','controller',('queue','event_queue_rejected')),
                            ('activation-epoch','store_logic',('current_epoch?',)),
-                           ('write-scope','store_logic',('valid_write?',)),
+                           ('write-scope','store_logic',('guard_write_scope','valid_write?')),
                            ('matching-reply','worker',('matching_reply?',)),
                            ('command-context','controller',('validate_request',)),
                            ('secondary-incarnation','controller',('secondary_target',))]:
     refs=lab_anchor(file,*symbols)
-    targets = ['lab.worker-a', 'lab.worker-b'] if file == 'worker' else ['lab.controller'] if file == 'controller' else ['lab.store', 'lab.authority', 'lab.sink']
+    targets = ['lab.worker-a', 'lab.worker-b'] if file == 'worker' else ['lab.controller'] if file == 'controller' else ['lab.pool'] if file == 'pool' else ['lab.store', 'lab.authority', 'lab.sink']
     GUARDS.append(dict(id=id, source_refs=refs, targets=targets))
     for ref in refs:
         ASSOCIATIONS.append(dict(subject_kind='guard',subject_id=id,anchor_id=ref,relation='guard implementation'))

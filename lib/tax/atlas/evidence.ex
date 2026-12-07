@@ -63,6 +63,7 @@ defmodule Tax.Atlas.Evidence do
           incarnation_positions: prefix.incarnation_positions,
           command_readbacks:
             command_readbacks(prefix, instances, context) ++
+              command_owner_outcomes(prefix.events, context) ++
               command_event_outcomes(prefix.events, context),
           evidence: sample_evidence(instances, prefix, context, position),
           edge_activity:
@@ -136,6 +137,26 @@ defmodule Tax.Atlas.Evidence do
     end)
   end
 
+  # Readbacks are recorded after acknowledgement and are scoped to the
+  # exact command. They are not inferred from the command status string.
+  defp command_owner_outcomes(events, scope) do
+    events
+    |> Enum.filter(&(&1.kind == "command_owner_observed"))
+    |> Enum.take(-32)
+    |> Enum.map(fn event ->
+      %{
+        command_id: event.command_id,
+        domain_outcome: event.fields.domain_outcome,
+        scope: scope,
+        evidence_kind: "independent_owner_readback",
+        observed_at_ms: event.observed_at_ms,
+        subject_incarnation_id: event.fields.observation[:incarnation_id],
+        evidence_refs: [event.event_id],
+        observation: event.fields.observation
+      }
+    end)
+  end
+
   # A command's immediate readback can precede the domain result. Join only
   # matching attempt AND message identities after that command's acceptance.
   # Reuse can legitimately return an effect created by a different attempt.
@@ -159,6 +180,15 @@ defmodule Tax.Atlas.Evidence do
          %{message_id: message}} ->
           release_command_events(events, command, message, scope)
 
+        {%{fields: %{name: "restart_sink", target_incarnation_id: old}} = command,
+         "blocked_run_owners_absent", %{previous_incarnation_id: old}} ->
+          events
+          |> Enum.filter(fn e ->
+            e.capture_pos > command.capture_pos and e.capture_pos < event.capture_pos and
+              e.kind == "store_replacement_blocked" and e.fields[:previous_incarnation] == old
+          end)
+          |> Enum.map(&command_event_outcome(command, &1, scope))
+
         _ ->
           []
       end
@@ -180,7 +210,8 @@ defmodule Tax.Atlas.Evidence do
           "reply_observed",
           "attempt_reconciled",
           "attempt_timeout",
-          "outcome_unknown"
+          "outcome_unknown",
+          "reconcile_unresolved"
         ]
     end)
     |> Enum.map(&command_event_outcome(command, &1, scope))
@@ -209,9 +240,24 @@ defmodule Tax.Atlas.Evidence do
       command_id: command.command_id,
       domain_outcome: event.kind,
       scope: scope,
+      evidence_kind: "correlated_owner_report",
       observed_at_ms: event.observed_at_ms,
       subject_incarnation_id: event.incarnation_id,
       evidence_refs: [command.event_id, event.event_id],
+      observation:
+        Map.take(event.fields, [
+          :outcome,
+          :reason,
+          :guard_id,
+          :result_kind,
+          :previous_incarnation,
+          :incarnation_id,
+          :record_version,
+          :previous_version,
+          :profile,
+          :write_gate,
+          :channel_blocked
+        ]),
       expectation: %{
         attempt_id: event[:attempt_id],
         message_id: event[:message_id],
@@ -246,18 +292,37 @@ defmodule Tax.Atlas.Evidence do
         expectation_matches?(command[:owner_expectation], state) do
       %{
         command_id: command.command_id,
-        domain_outcome: "controller_state_observed",
+        domain_outcome:
+          if(command.owner_expectation.kind == "queue_rejection",
+            do: "queue_rejection_condition_observed",
+            else: "controller_state_observed"
+          ),
         scope: scope,
+        evidence_kind: "independent_point_sample",
         observed_at_ms: at,
         subject_incarnation_id: inc,
         evidence_refs: ["sample:lab.controller:#{inc}:#{at}"],
-        expectation: command.owner_expectation
+        expectation: command.owner_expectation,
+        observation:
+          if(command.owner_expectation.kind == "queue_rejection",
+            do: %{
+              job_count: map_size(state.jobs),
+              queued_count: Enum.count(state.jobs, fn {_, j} -> j.status == "queued" end)
+            }
+          )
       }
     end
   end
 
   defp expectation_matches?(%{kind: "jobs", jobs: jobs}, state) when jobs != [],
     do: Enum.all?(jobs, fn job -> get_in(state, [:jobs, job.job_id, :payload]) == job.payload end)
+
+  defp expectation_matches?(%{kind: "queue_rejection", count: count} = expected, state) do
+    queued = Enum.count(state.jobs, fn {_, job} -> job.status == "queued" end)
+
+    Map.has_key?(state.jobs, expected[:job_id]) or map_size(state.jobs) + count > 32 or
+      queued + count > 8
+  end
 
   defp expectation_matches?(%{kind: "script", token: token, id: id, status: status}, state) do
     case state.script do
