@@ -11,12 +11,15 @@ defmodule TaxWeb.AtlasLive do
 
   @impl true
   def mount(_params, _session, socket) do
+    session_id = Observe.run_id()
+
     if connected?(socket) do
-      Registry.register(Tax.Registry, {:atlas_session, Observe.run_id()}, nil)
+      Registry.register(Tax.Registry, {:atlas_session, session_id}, %{route: "app", mode: "live"})
     end
 
     {:ok,
      assign(socket,
+       session_id: session_id,
        context: %{mode: "live", route: "app", lens: "architecture"},
        latest: latest(),
        initial_payload: nil,
@@ -38,8 +41,19 @@ defmodule TaxWeb.AtlasLive do
       run: bounded(params["run"]),
       epoch: bounded(params["epoch"]),
       pos: position(params["pos"]),
+      fixture: bounded(params["fixture"]),
+      fixture_pos: position(params["fixture_pos"]),
       focus: bounded(params["focus"], 512)
     }
+
+    if connected?(socket) do
+      Registry.update_value(Tax.Registry, {:atlas_session, socket.assigns.session_id}, fn _ ->
+        %{
+          route: if(String.starts_with?(route, "source:"), do: "source", else: route),
+          mode: ctx.mode
+        }
+      end)
+    end
 
     socket =
       assign(socket,
@@ -292,6 +306,8 @@ defmodule TaxWeb.AtlasLive do
           laws: evidence.laws,
           owner_reports: evidence.owner_reports,
           evidence: evidence.evidence,
+          command_readbacks: evidence.command_readbacks,
+          lifecycle: historical.lifecycle,
           independent_samples: historical.independent_samples,
           edge_activity: evidence.edge_activity,
           capture: %{

@@ -453,6 +453,11 @@ defmodule Tax.LabTest do
            ]
 
     refute Jason.encode!(Capture.read()) =~ "not-retained"
+
+    # The bounded visible history is not the deduplication horizon.
+    for _ <- 1..33, do: assert(:ok = command("set_capacity", "lab.pool", %{"value" => 1}))
+    refute Enum.any?(Controller.snapshot().commands, &(&1.command_id == request["command_id"]))
+    assert {:error, :duplicate_command} = Controller.command(request)
   end
 
   test "real held request can commit after timeout without releasing its permit early" do
@@ -543,7 +548,12 @@ defmodule Tax.LabTest do
     assert record.status == "observed"
     assert record.domain_outcome == "capacity_observed"
     capture = Capture.read()
-    observed = Enum.find(capture.records, &(&1.kind == "command_owner_observed"))
+
+    observed =
+      Enum.find(capture.records, fn event ->
+        event.kind == "command_owner_observed" and event.fields.command_id == record.command_id
+      end)
+
     assert observed.fields.observation.pool.capacity == 1
     assert observed.event_id in record.evidence_refs
     assert Store.snapshot().commit_count == 0

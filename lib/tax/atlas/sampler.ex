@@ -22,6 +22,8 @@ defmodule Tax.Atlas.Sampler do
        seq: 0,
        frame: nil,
        history: %{},
+       previous_instances: %{},
+       retired_instances: [],
        source: SourceLinks.metadata(),
        waiters: %{}
      }, {:continue, :sample}}
@@ -52,13 +54,19 @@ defmodule Tax.Atlas.Sampler do
     instances = scope_samples(instances, run)
     capture = capture_for(run)
     journal = Self.safe(fn -> Journal.atlas_snapshot() end)
-    retain_independent_samples(before, capture, instances)
     now = System.system_time(:millisecond)
-
+    instances = mark_stale(instances, now)
+    retain_independent_samples(before, capture, instances)
     history = update_history(instances, s.history)
     metrics = metric_samples(history)
+    retired = retired_instances(s, instances, now)
     page = if capture, do: Capture.page(capture, capture.head, capture.head)
-    evidence = Evidence.project(capture, instances)
+
+    stable_prefix =
+      before && capture && before.run_id == capture.run_id &&
+        before.epoch == capture.epoch && before.head == capture.head
+
+    evidence = Evidence.project(capture, if(stable_prefix, do: instances, else: %{}))
     seq = s.seq + 1
 
     frame = %{
@@ -80,6 +88,13 @@ defmodule Tax.Atlas.Sampler do
         journal_epoch: capture && capture.epoch
       },
       instances: instances,
+      sample_scope: %{
+        retained_prefix_matched: !!stable_prefix,
+        observed_before: before && Map.take(before, [:run_id, :epoch, :head]),
+        observed_after: capture && Map.take(capture, [:run_id, :epoch, :head])
+      },
+      retired_instances: retired,
+      lifecycle: evidence.lifecycle,
       metrics: metrics,
       aggregates: %{
         mapped: physical_totals(instances),
@@ -95,6 +110,7 @@ defmodule Tax.Atlas.Sampler do
       laws: evidence.laws,
       owner_reports: evidence.owner_reports,
       evidence: evidence.evidence,
+      command_readbacks: evidence.command_readbacks,
       edge_activity: evidence.edge_activity,
       legacy_events: if(journal, do: journal.events, else: []),
       capture: capture_summary(capture),
@@ -115,7 +131,16 @@ defmodule Tax.Atlas.Sampler do
     # explicitly grants another credit. No per-client sample queue is retained.
     Enum.each(s.waiters, fn {pid, ticket} -> send(pid, {:atlas_sample, ticket}) end)
     Process.send_after(self(), :sample, @interval)
-    %{s | seq: seq, frame: frame, history: history, waiters: %{}}
+
+    %{
+      s
+      | seq: seq,
+        frame: frame,
+        history: history,
+        previous_instances: instances,
+        retired_instances: retired,
+        waiters: %{}
+    }
   end
 
   defp live_cursor(nil), do: %{pos: nil, head_pos: nil, event_id: nil, follow: true}
@@ -171,8 +196,20 @@ defmodule Tax.Atlas.Sampler do
          %{
            sample
            | state: nil,
+             metrics: %{},
              quality: %{status: "unavailable", reason: "Run changed during probe"}
          }}
+      else
+        {id, sample}
+      end
+    end)
+  end
+
+  defp mark_stale(instances, now) do
+    Map.new(instances, fn {id, sample} ->
+      if now - sample.sample_at_ms > 2_000 and sample.quality.status == "fresh" do
+        {id,
+         %{sample | quality: %{status: "stale", reason: "Point sample older than two seconds"}}}
       else
         {id, sample}
       end
@@ -184,7 +221,7 @@ defmodule Tax.Atlas.Sampler do
       instances
       |> Map.values()
       |> Enum.filter(&is_binary(&1.incarnation_id))
-      |> Enum.uniq_by(&{&1.physical_instance_id, &1.incarnation_id})
+      |> Enum.uniq_by(& &1.incarnation_id)
 
     %{
       mapped_processes: Enum.count(owners, &(&1.runtime_status in ["running", "suspended"])),
@@ -213,9 +250,45 @@ defmodule Tax.Atlas.Sampler do
         |> Enum.reject(&is_nil/1)
         |> Enum.uniq()
 
-      {group["id"],
-       physical_totals(Map.take(instances, ids)) |> Map.put(:declared_physical_roles, length(ids))}
+      members =
+        Map.filter(instances, fn {id, sample} ->
+          id in ids or Enum.any?(Map.get(sample, :logical_parents, []), &(&1 in ids))
+        end)
+
+      {group["id"], physical_totals(members) |> Map.put(:declared_physical_roles, length(ids))}
     end)
+  end
+
+  # A missing point is not proof of termination. Keep a bounded previous-owner
+  # index, scoped to this sampler stream; no stale state is promoted to live.
+  defp retired_instances(s, instances, now) do
+    current = instances |> Map.values() |> MapSet.new(& &1.incarnation_id)
+
+    removed =
+      s.previous_instances
+      |> Enum.filter(fn {_, old} ->
+        is_binary(old.incarnation_id) and not MapSet.member?(current, old.incarnation_id)
+      end)
+      |> Enum.map(fn {id, old} ->
+        old
+        |> Map.take([
+          :physical_id,
+          :physical_instance_id,
+          :logical_parents,
+          :incarnation_id,
+          :sample_at_ms
+        ])
+        |> Map.merge(%{
+          id: id,
+          no_longer_sampled_at_ms: now,
+          status: "not in current bounded sample"
+        })
+      end)
+
+    (removed ++ s.retired_instances)
+    |> Enum.reject(&MapSet.member?(current, &1.incarnation_id))
+    |> Enum.uniq_by(& &1.incarnation_id)
+    |> Enum.take(64)
   end
 
   defp update_history(instances, old_history) do
@@ -231,11 +304,11 @@ defmodule Tax.Atlas.Sampler do
                   %{
                     timestamp_ms: i.sample_at_ms,
                     value: value,
-                    quality: "observed",
+                    quality: i.quality.status,
                     sample_id: "sample:#{id}:#{i.incarnation_id}:#{i.sample_at_ms}"
                   }
                 ],
-              -60
+              if(String.starts_with?(id, "dynamic:"), do: -12, else: -60)
             )
 
           {key, samples}

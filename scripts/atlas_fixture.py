@@ -79,7 +79,7 @@ def sequences():
          'owner_incarnation': 'fixture-lab.worker-a', 'payload': 'X', 'effect': None}
     b = {**a, 'epoch': 2, 'attempt_id': 'fixture-b', 'owner_incarnation': 'fixture-lab.worker-b'}
     effect = {**b, 'result': 'applied:X'}
-    return [
+    result = [
         sequence('stale-authority', 'Illustrative stale authority', [
             ('lab.store', 'authority_activated', {'record_version': 1, 'records': {'job': a}}, {}, []),
             ('lab.store', 'authority_activated', {'record_version': 2, 'records': {'job': b}}, {}, [1]),
@@ -102,3 +102,59 @@ def sequences():
              {'reason': 'No supported recovery evidence'}, [2]),
         ]),
     ]
+
+    # Deliberately authored unavailable states; no live process, timestamps,
+    # source verification or law results are invented by these examples.
+    def case(id, title, role, kind, state, fields, change):
+        row = sequence(id, title, [(role, kind, state, fields, [])])
+        change(row['frames'][-1])
+        result.append(row)
+
+    def stale(f):
+        f['instances']['lab.pool']['quality'] = {'status': 'stale', 'reason': 'Illustrative aged observation'}
+        f['quality']['status'] = 'Illustrative stale sample: do not treat as current'
+
+    def gap(f):
+        f['events'][-1].update(producer_gap={'from': 2, 'to': 4}, missing_parents=['illustrative-missing-parent'])
+        f['capture'].update(gap_count=1, missing_parent_count=1, collector_loss=True, first_loss_after_pos=0,
+                            losses=[{'after_pos': 0, 'reason': 'illustrative producer loss', 'local_seq': 2}])
+
+    def replacement(f):
+        old = f['instances']['lab.worker-a']['incarnation_id']
+        f['instances']['lab.worker-a'].update(incarnation_id=old + '-replacement', state=None)
+        f['lifecycle'] = [{'role': 'lab.worker-a', 'incarnation_id': old, 'position': 1,
+                          'status': 'superseded in illustrative reports', 'event_id': f['events'][-1]['event_id']}]
+        f['quality']['status'] = 'Illustrative reset boundary; earlier owner cannot be selected as current'
+
+    def suspended(f):
+        f['instances']['lab.worker-a'].update(runtime_status='suspended', state=None,
+            quality={'status': 'unavailable', 'reason': 'Illustrative suspended probe'})
+
+    def unavailable(f):
+        f['instances']['lab.worker-b'].update(runtime_status='unknown', state=None, metrics={},
+            quality={'status': 'unavailable', 'reason': 'Illustrative missing owner probe'})
+
+    def invalid_source(f):
+        f['quality']['status'] = 'Illustrative invalid source mapping; no exact link inferred'
+        f['events'][-1]['source_anchor_ids'] = ['fixture-unmapped-anchor']
+
+    def disconnected(f):
+        f['quality']['status'] = 'Illustrative disconnect: no fresh data and no command retry'
+        f['instances'] = {}
+
+    def alias(f):
+        f['quality']['status'] = 'Illustrative Store / Authority / Sink alias: one physical owner'
+
+    case('stale-sample', 'Illustrative stale sample', 'lab.pool', 'snapshot', {}, {}, stale)
+    case('producer-gap', 'Illustrative missing evidence', 'lab.channel', 'outcome_unknown', {}, {}, gap)
+    case('reset-boundary', 'Illustrative reset and replacement', 'lab.controller', 'run_ready', {}, {}, replacement)
+    case('store-alias', 'Illustrative one physical Store owner', 'lab.store', 'authority_activated',
+         {'record_version': 1, 'records': {'job': a}}, {}, alias)
+    case('rejected-command', 'Illustrative rejected capacity change', 'lab.controller', 'command_rejected',
+         {'commands': [{'command_id': 'fixture-command', 'name': 'set_capacity', 'status': 'rejected',
+                        'detail': 'Illustrative below held capacity', 'evidence_refs': []}]}, {}, lambda f: None)
+    case('suspended-worker', 'Illustrative suspended worker', 'lab.worker-a', 'snapshot', {}, {}, suspended)
+    case('unavailable-probe', 'Illustrative unavailable probe', 'lab.worker-b', 'snapshot', {}, {}, unavailable)
+    case('invalid-source', 'Illustrative invalid source link', 'lab.controller', 'command_requested', {}, {}, invalid_source)
+    case('disconnect', 'Illustrative disconnected observation', 'lab.controller', 'snapshot', {}, {}, disconnected)
+    return result

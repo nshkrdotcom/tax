@@ -36,6 +36,7 @@ defmodule Tax.Lab.Controller do
        readiness: "reset_required",
        jobs: %{},
        commands: [],
+       command_ids: MapSet.new(),
        rejections: [],
        paused: %{},
        monitors: %{},
@@ -50,7 +51,8 @@ defmodule Tax.Lab.Controller do
     |> Map.put(
       :script,
       if(s.script,
-        do: Map.take(s.script, [:id, :status, :step, :total, :expected, :observed, :reason])
+        do:
+          Map.take(s.script, [:id, :token, :status, :step, :total, :expected, :observed, :reason])
       )
     )
   end
@@ -148,6 +150,9 @@ defmodule Tax.Lab.Controller do
       duplicate_command?(s, id) ->
         {:error, :duplicate_command}
 
+      name != "reset_lab" and MapSet.size(s.command_ids) >= 2_048 ->
+        {:error, :command_history_full}
+
       not valid_args?(args, capability["args"]) ->
         {:error, :invalid_arguments}
 
@@ -167,7 +172,7 @@ defmodule Tax.Lab.Controller do
   end
 
   defp valid_command_id?(id), do: String.valid?(id) and not String.contains?(id, <<0>>)
-  defp duplicate_command?(s, id), do: Enum.any?(s.commands, &(&1.command_id == id))
+  defp duplicate_command?(s, id), do: MapSet.member?(s.command_ids, id)
 
   # Resolve the secondary physical owner before the first permit or Store mutation.
   defp secondary_target("transfer_authority", %{"worker_id" => worker}, request) do
@@ -212,6 +217,8 @@ defmodule Tax.Lab.Controller do
       command_id: id,
       name: name,
       target: target,
+      target_incarnation_id: Observe.incarnation(pid),
+      args: args,
       run_id: s.run_id,
       requested_at_ms: System.system_time(:millisecond)
     }
@@ -237,6 +244,7 @@ defmodule Tax.Lab.Controller do
         status: status,
         detail: detail,
         resulting_run_id: next.run_id,
+        owner_expectation: owner_expectation(name, args, s, next, outcome),
         acknowledged_at_ms: System.system_time(:millisecond),
         evidence_refs:
           if(s.run_id == next.run_id,
@@ -245,7 +253,11 @@ defmodule Tax.Lab.Controller do
           )
       })
 
-    next = %{next | commands: Enum.take([record | next.commands], 32)}
+    next = %{
+      next
+      | commands: Enum.take([record | next.commands], 32),
+        command_ids: MapSet.put(next.command_ids, id)
+    }
 
     ack =
       report(next, "command_" <> status, record,
@@ -253,14 +265,37 @@ defmodule Tax.Lab.Controller do
       )
 
     next =
-      if outcome == :ok do
-        observe_command(next, record, args, pid, secondary, ack)
-      else
-        next
+      cond do
+        outcome == :ok ->
+          observe_command(next, record, args, pid, secondary, ack)
+
+        outcome == {:error, :held_exceeds_capacity} and name == "set_capacity" ->
+          observe_command(next, record, args, pid, secondary, ack)
+
+        true ->
+          next
       end
 
     {outcome, next}
   end
+
+  # The sampler, not this callback, later reads Controller-owned commands.
+  # Retain a bounded identity expectation so a later sample can match the
+  # specific accepted operation instead of treating arbitrary state as its result.
+  defp owner_expectation("submit_job", %{"job_id" => job, "payload" => payload}, _, _, :ok),
+    do: %{kind: "jobs", jobs: [%{job_id: job, payload: payload}]}
+
+  defp owner_expectation("surge_load", _, before, after_state, :ok) do
+    jobs = Map.drop(after_state.jobs, Map.keys(before.jobs))
+    %{kind: "jobs", jobs: Enum.map(Map.values(jobs), &Map.take(&1, [:job_id, :payload]))}
+  end
+
+  defp owner_expectation(name, _, _, next, :ok)
+       when name in ["run_scenario", "cancel_scenario"] do
+    %{kind: "script", token: next.script.token, id: next.script.id, status: next.script.status}
+  end
+
+  defp owner_expectation(_, _, _, _, _), do: nil
 
   # Independent read-back of the actual owner is distinct from the command
   # acknowledgement. This does not assert a write or any later domain effect.
@@ -282,7 +317,7 @@ defmodule Tax.Lab.Controller do
         if is_binary(event) do
           observed =
             Map.merge(record, %{
-              status: "observed",
+              status: if(record.status == "rejected", do: "rejected", else: "observed"),
               domain_outcome: domain,
               observed_at_ms: System.system_time(:millisecond),
               evidence_refs: record.evidence_refs ++ Enum.filter([ack, event], &is_binary/1)
@@ -304,6 +339,10 @@ defmodule Tax.Lab.Controller do
 
   defp command_observation(s, "set_capacity", %{"value" => value}, pid, _) do
     case Pool.snapshot(pid) do
+      %{run_id: run, held_count: held} = pool when run == s.run_id and held > value ->
+        {:ok, "capacity_rejection_observed",
+         %{pool: pool, requested_capacity: value, incarnation_id: Observe.incarnation(pid)}}
+
       %{run_id: run, capacity: ^value} = pool when run == s.run_id ->
         {:ok, "capacity_observed", %{pool: pool, incarnation_id: Observe.incarnation(pid)}}
 
@@ -335,6 +374,118 @@ defmodule Tax.Lab.Controller do
          pool: pool,
          worker_incarnation: owner,
          worker_phase: local.phase
+       }}
+    else
+      _ -> :unavailable
+    end
+  end
+
+  defp command_observation(s, name, %{"worker_id" => worker}, pid, _)
+       when name in ["hold_next_request", "drop_next_reply"] do
+    rule = if name == "hold_next_request", do: :hold, else: :drop
+
+    with true <- pid == Process.whereis(Channel),
+         %{run_id: run, rules: rules} <- Channel.snapshot(pid),
+         true <- run == s.run_id and rules[rule] == worker do
+      {:ok, "rule_observed",
+       %{rule: rule, worker_id: worker, incarnation_id: Observe.incarnation(pid)}}
+    else
+      _ -> :unavailable
+    end
+  end
+
+  defp command_observation(s, "release_held_request", %{"message_id" => id}, pid, _) do
+    with true <- pid == Process.whereis(Channel),
+         %{run_id: run, held: held, pending: pending} <- Channel.snapshot(pid),
+         true <- run == s.run_id and not Enum.any?(held, &(&1.message_id == id)) do
+      {:ok, "no_longer_held_observed",
+       %{
+         message_id: id,
+         still_pending: Enum.any?(pending, &(&1.message_id == id)),
+         incarnation_id: Observe.incarnation(pid),
+         limitation: "Not proof of Store delivery"
+       }}
+    else
+      _ -> :unavailable
+    end
+  end
+
+  defp command_observation(s, name, %{"job_id" => job}, pid, _)
+       when name in ["dispatch_granted", "retry_authorized", "reconcile"] do
+    with %{run_id: run, grant: %{scope: ^job, attempt_id: attempt} = grant} = local <-
+           Worker.snapshot(pid),
+         true <- run == s.run_id and get_in(s.jobs, [job, :attempt_id]) == attempt,
+         true <- local.phase in [:running, :unknown, :done, :rejected],
+         true <- name != "reconcile" or local.phase == :done do
+      {:ok, "worker_state_observed",
+       %{
+         worker: Map.take(local, [:phase, :message_id, :result]),
+         grant: grant,
+         incarnation_id: Observe.incarnation(pid),
+         limitation: "Worker belief, not independent effect proof"
+       }}
+    else
+      _ -> :unavailable
+    end
+  end
+
+  defp command_observation(_s, name, _, pid, _)
+       when name in ["pause_worker", "resume_worker"] do
+    case Tax.Atlas.Self.system_status(pid) do
+      status when status in [:running, :suspended] ->
+        if (name == "pause_worker" and status == :suspended) or
+             (name == "resume_worker" and status == :running) do
+          {:ok, "runtime_status_observed",
+           %{status: status, incarnation_id: Observe.incarnation(pid)}}
+        else
+          :unavailable
+        end
+
+      _ ->
+        :unavailable
+    end
+  end
+
+  defp command_observation(_s, "crash_worker", _, pid, _) do
+    if Process.alive?(pid),
+      do: :unavailable,
+      else: {:ok, "old_owner_absent", %{incarnation_id: Observe.incarnation(pid), alive: false}}
+  end
+
+  defp command_observation(s, "reset_lab", _, _, _) do
+    with true <- critical_alive?(s),
+         %{run_id: run, write_gate: "open", record_version: 0, commit_count: 0} <-
+           Store.snapshot(),
+         %{run_id: ^run, held_count: 0} <- Pool.snapshot(),
+         %{run_id: ^run, pending_count: 0, held: [], blocked: false} <- Channel.snapshot(),
+         %{run_id: ^run, status: "recording", epoch: epoch} <- Capture.head(),
+         true <- run == s.run_id do
+      {:ok, "fresh_owners_observed",
+       %{
+         run_id: run,
+         epoch: epoch,
+         run_incarnation: Observe.incarnation(s.run_pid),
+         store_incarnation: Observe.incarnation(Process.whereis(Store))
+       }}
+    else
+      _ -> :unavailable
+    end
+  end
+
+  defp command_observation(s, "restart_sink", _, old, _) do
+    replacement = Process.whereis(Store)
+
+    with true <- is_pid(replacement) and replacement != old and critical_alive?(s),
+         %{run_id: run, write_gate: "open", profile: "synced-file"} = store <-
+           Store.snapshot(replacement),
+         true <- run == s.run_id,
+         {:ok, file} <- Storage.read(s.storage, run),
+         true <- Map.drop(store, [:profile, :write_gate]) == file do
+      {:ok, "replacement_readback_observed",
+       %{
+         incarnation_id: Observe.incarnation(replacement),
+         previous_incarnation_id: Observe.incarnation(old),
+         record_version: store.record_version
        }}
     else
       _ -> :unavailable
@@ -472,6 +623,7 @@ defmodule Tax.Lab.Controller do
           jobs: %{},
           paused: %{},
           commands: [],
+          command_ids: MapSet.new(),
           rejections: [],
           monitors: monitors,
           profile: profile,
@@ -817,6 +969,7 @@ defmodule Tax.Lab.Controller do
         incarnation_id: Observe.incarnation(replacement),
         record_version: after_state.record_version,
         previous_version: before.record_version,
+        previous_incarnation: Observe.incarnation(old),
         profile: s.profile
       })
 
@@ -862,9 +1015,7 @@ defmodule Tax.Lab.Controller do
   end
 
   defp block(s) do
-    report(s, "run_blocked", %{reason: "critical owner lost; in-flight outcome may be unknown"})
-
-    %{
+    next = %{
       stop_run(s)
       | readiness: "blocked",
         script:
@@ -873,6 +1024,10 @@ defmodule Tax.Lab.Controller do
             else: s.script
           )
     }
+
+    report(next, "run_blocked", %{reason: "critical owner lost; in-flight outcome may be unknown"})
+
+    next
   end
 
   defp schedule(s, delay),

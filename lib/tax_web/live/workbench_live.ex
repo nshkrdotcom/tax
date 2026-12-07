@@ -27,7 +27,11 @@ defmodule TaxWeb.WorkbenchLive do
       )
 
     if connected?(socket) do
-      Registry.register(Tax.Registry, {:workbench_session, socket.assigns.live_id}, nil)
+      Registry.register(Tax.Registry, {:workbench_session, socket.assigns.live_id}, %{
+        mechanism: card["id"],
+        mode: "model"
+      })
+
       Process.send_after(self(), :poll, 1_000)
     end
 
@@ -254,10 +258,16 @@ defmodule TaxWeb.WorkbenchLive do
         run_observation: empty_observation()
       )
 
+    registration = %{
+      mechanism: socket.assigns.session.card["id"],
+      owner_session: socket.assigns.live_id,
+      mode: mode
+    }
+
     try do
       task =
         RunWorker.start(self(), fn ->
-          Registry.register(Tax.Registry, {:workbench_run, run}, nil)
+          Registry.register(Tax.Registry, {:workbench_run, run}, registration)
           fun.(run)
         end)
 
@@ -369,7 +379,19 @@ defmodule TaxWeb.WorkbenchLive do
   defp empty_observation, do: %{epoch: nil, head: 0, retained: 0, evicted: 0, events: []}
 
   defp publish(socket) do
-    if connected?(socket), do: push_event(socket, "tax:state", view(socket.assigns)), else: socket
+    if connected?(socket) do
+      Registry.update_value(Tax.Registry, {:workbench_session, socket.assigns.live_id}, fn _ ->
+        %{
+          mechanism: socket.assigns.session.card["id"],
+          mode: socket.assigns.mode,
+          run_id: socket.assigns.run
+        }
+      end)
+
+      push_event(socket, "tax:state", view(socket.assigns))
+    else
+      socket
+    end
   end
 
   defp view(a),

@@ -421,6 +421,7 @@ defmodule Tax.Atlas.Capture do
         causal_parents: known,
         missing_parents: missing,
         producer_gap: gap,
+        declared_boundary: declared_boundary(event.edge_id),
         provenance: "observed"
       })
 
@@ -442,6 +443,25 @@ defmodule Tax.Atlas.Capture do
       }
 
       {:reply, event.event_id, trim_samples(next)}
+    end
+  end
+
+  defp declared_boundary(nil), do: nil
+
+  defp declared_boundary(id) do
+    case Enum.find(Descriptor.document()["edges"], &(&1["id"] == id)) do
+      nil ->
+        nil
+
+      edge ->
+        Map.new([{"from", edge["from"]}, {"to", edge["to"]}], fn {side, endpoint} ->
+          {side,
+           %{
+             logical_id: endpoint["node"],
+             port: endpoint["port"],
+             physical_id: Descriptor.node(endpoint["node"])["physical_id"]
+           }}
+        end)
     end
   end
 
@@ -511,6 +531,7 @@ defmodule Tax.Atlas.Capture do
       {:ok,
        %{
          states: states,
+         lifecycle: lifecycle_history(baseline, prefix),
          events: prefix,
          pos: pos,
          head: head,
@@ -523,6 +544,66 @@ defmodule Tax.Atlas.Capture do
   end
 
   def frame_at(_, _, _, _), do: {:error, :history_unavailable}
+
+  # A retained lifecycle is a report, not a new process probe. The selected
+  # prefix is the only input, including when an old incarnation is selected.
+  defp lifecycle_history(baseline, events) do
+    initial =
+      Enum.map(baseline, fn {role, sample} ->
+        %{
+          role: role,
+          incarnation_id: sample.incarnation_id,
+          position: 0,
+          status: "reset baseline",
+          event_id: nil
+        }
+      end)
+
+    {_, rows} =
+      Enum.reduce(events, {{baseline, MapSet.new()}, initial}, fn e, {acc, rows} ->
+        {before, _} = acc
+        next = e |> fold(acc) |> lifecycle(e)
+        {after_states, _} = next
+
+        changes =
+          Enum.flat_map(after_states, fn {role, sample} ->
+            old = before[role]
+
+            if is_nil(old) or old.incarnation_id != sample.incarnation_id or
+                 Map.get(old, :runtime_status) != Map.get(sample, :runtime_status) do
+              prior =
+                if old && old.incarnation_id != sample.incarnation_id,
+                  do: [
+                    %{
+                      role: role,
+                      incarnation_id: old.incarnation_id,
+                      position: e.capture_pos,
+                      event_id: e.event_id,
+                      status: "superseded in retained reports"
+                    }
+                  ],
+                  else: []
+
+              prior ++
+                [
+                  %{
+                    role: role,
+                    incarnation_id: sample.incarnation_id,
+                    position: e.capture_pos,
+                    event_id: e.event_id,
+                    status: Map.get(sample, :runtime_status, "owner report")
+                  }
+                ]
+            else
+              []
+            end
+          end)
+
+        {next, Enum.take(rows ++ changes, -128)}
+      end)
+
+    rows
+  end
 
   @doc "Independent metric points retained at or before the selected prefix."
   def metric_history(capture, pos) do
@@ -575,8 +656,15 @@ defmodule Tax.Atlas.Capture do
   defp accepted_prefix?(records, run, epoch, pos) do
     length(records) == pos and
       Enum.all?(Enum.with_index(records, 1), fn
-        {%{run_id: ^run, journal_epoch: ^epoch, capture_pos: index, event_id: id}, index} ->
-          id == epoch <> ":" <> Integer.to_string(index)
+        {%{
+           run_id: ^run,
+           journal_epoch: ^epoch,
+           capture_pos: index,
+           event_id: id,
+           context: context
+         }, index} ->
+          id == epoch <> ":" <> Integer.to_string(index) and
+            valid_context?(context, run) and context[:journal_epoch] == epoch
 
         _ ->
           false
@@ -634,6 +722,24 @@ defmodule Tax.Atlas.Capture do
       incarnation_id: inc,
       event_id: e.event_id,
       runtime_status: "unknown"
+    }
+
+    {Map.put(states, "lab.store", sample), MapSet.put(retired, {"lab.store", previous})}
+  end
+
+  defp lifecycle(
+         {states, retired},
+         %{
+           role: "lab.controller",
+           kind: "store_replacement_blocked",
+           fields: %{incarnation_id: inc, previous_incarnation: previous}
+         } = e
+       ) do
+    sample = %{
+      state: nil,
+      incarnation_id: inc,
+      event_id: e.event_id,
+      runtime_status: "replacement blocked; state unavailable"
     }
 
     {Map.put(states, "lab.store", sample), MapSet.put(retired, {"lab.store", previous})}

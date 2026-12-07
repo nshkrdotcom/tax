@@ -111,8 +111,15 @@ defmodule Tax.AtlasTest do
     assert {:ok, initial} = Capture.frame_at(capture, run, capture.epoch, 0)
     assert initial.events == []
     assert initial.states["lab.store"].state.count == 0
+    assert Enum.all?(initial.lifecycle, &(&1.position == 0))
     assert {:ok, after_effect} = Capture.frame_at(capture, run, capture.epoch, 1)
     assert after_effect.states["lab.store"].state.count == 1
+
+    assert Enum.any?(
+             after_effect.lifecycle,
+             &(&1.incarnation_id == "baseline" and &1.position == 1)
+           )
+
     assert {:error, :history_unavailable} = Capture.frame_at(capture, run, "other", 1)
     for i <- 2..513, do: Capture.emit(run, "lab.store", "snapshot", %{i: i}, %{count: 1})
     capped = Capture.read()

@@ -22,7 +22,9 @@ defmodule Tax.Atlas.Evidence do
         end),
       owner_reports: %{},
       evidence: [],
-      edge_activity: []
+      edge_activity: [],
+      command_readbacks: [],
+      lifecycle: []
     }
 
   def project(capture, instances, position) do
@@ -33,7 +35,16 @@ defmodule Tax.Atlas.Evidence do
         # Replay ignores supplied live samples, using only separately retained
         # matching independent point observations at this exact position.
         instances = if is_nil(position), do: instances, else: prefix.independent_samples
-        context = %{run_id: capture.run_id, journal_epoch: capture.epoch, position: pos}
+
+        context = %{
+          vm_id: Tax.Runtime.Observe.vm_id(),
+          descriptor_revision: Tax.Atlas.Descriptor.revision(),
+          catalog_revision: Tax.Knowledge.Catalog.revision(),
+          run_id: capture.run_id,
+          journal_epoch: capture.epoch,
+          position: pos
+        }
+
         complete = complete?(capture, prefix.events, pos)
 
         laws =
@@ -45,6 +56,8 @@ defmodule Tax.Atlas.Evidence do
         %{
           laws: laws,
           owner_reports: prefix.states,
+          lifecycle: prefix.lifecycle,
+          command_readbacks: command_readbacks(prefix, instances, context),
           evidence:
             instances
             |> Enum.filter(fn {role, sample} ->
@@ -55,6 +68,14 @@ defmodule Tax.Atlas.Evidence do
               %{
                 id: "sample:#{role}:#{sample.incarnation_id}:#{sample.sample_at_ms}",
                 subject: role,
+                subject_ref: %{
+                  logical_id: role,
+                  physical_instance_id: sample.physical_instance_id,
+                  incarnation_id: sample.incarnation_id
+                },
+                observer: "shared read-only sampler",
+                kind: "owner_snapshot",
+                scope_keys: Map.take(sample.state, [:run_id, :record_version, :worker_id]),
                 incarnation_id: sample.incarnation_id,
                 observed_at_ms: sample.sample_at_ms,
                 record_version: if(is_map(sample.state), do: sample.state[:record_version]),
@@ -64,20 +85,97 @@ defmodule Tax.Atlas.Evidence do
                     else: "retained_independent_sample"
                   ),
                 quality: sample.quality,
-                scope: context
+                scope: context,
+                matches_retained_state:
+                  get_in(prefix.states, [role, :incarnation_id]) == sample.incarnation_id and
+                    get_in(prefix.states, [role, :state]) == sample.state
               }
             end),
           edge_activity:
             prefix.events
             |> Enum.filter(&is_binary(&1.edge_id))
             |> Enum.take(-64)
-            |> Enum.map(&Map.take(&1, [:edge_id, :event_id, :kind, :capture_pos, :fields]))
+            |> Enum.map(
+              &Map.take(&1, [
+                :edge_id,
+                :event_id,
+                :kind,
+                :capture_pos,
+                :fields,
+                :producer_ref,
+                :subject_ref,
+                :observer_ref,
+                :message_id,
+                :correlation_id,
+                :authority_scope,
+                :job_id,
+                :attempt_id,
+                :epoch,
+                :operation_key,
+                :observed_at_ms
+              ])
+            )
         }
 
       _ ->
         project(nil, instances)
     end
   end
+
+  # Controller's independently sampled state confirms its own queue/script
+  # transitions. A later phase may satisfy the same accepted start, but a
+  # different script token or run may never satisfy an old command.
+  defp command_readbacks(prefix, instances, scope) do
+    case instances["lab.controller"] do
+      %{
+        state: %{run_id: run, commands: commands} = state,
+        incarnation_id: inc,
+        quality: %{status: "fresh"},
+        sample_at_ms: at
+      }
+      when run == prefix.run_id ->
+        commands
+        |> Enum.filter(fn c ->
+          c[:resulting_run_id] == run and c[:target_incarnation_id] == inc
+        end)
+        |> Enum.flat_map(fn c ->
+          if expectation_matches?(c[:owner_expectation], state) do
+            [
+              %{
+                command_id: c.command_id,
+                domain_outcome: "controller_state_observed",
+                scope: scope,
+                observed_at_ms: at,
+                subject_incarnation_id: inc,
+                evidence_refs: ["sample:lab.controller:#{inc}:#{at}"],
+                expectation: c.owner_expectation
+              }
+            ]
+          else
+            []
+          end
+        end)
+
+      _ ->
+        []
+    end
+  end
+
+  defp expectation_matches?(%{kind: "jobs", jobs: jobs}, state) when jobs != [],
+    do: Enum.all?(jobs, fn job -> get_in(state, [:jobs, job.job_id, :payload]) == job.payload end)
+
+  defp expectation_matches?(%{kind: "script", token: token, id: id, status: status}, state) do
+    case state.script do
+      %{token: ^token, id: ^id, status: current} ->
+        current == status or
+          (status == "running" and current in ["completed", "failed", "cancelled"])
+
+      _ ->
+        false
+    end
+  end
+
+  defp expectation_matches?(_, _), do: false
 
   defp complete?(capture, events, pos) do
     quality = Capture.prefix_quality(capture, events, pos)
@@ -94,6 +192,7 @@ defmodule Tax.Atlas.Evidence do
       scope: scope,
       status: status,
       evidence_refs: refs,
+      subjects: law_subjects(id),
       method: "Scoped point predicate or retained boundary check",
       assumptions: [
         "Selected run and capture epoch only",
@@ -102,15 +201,21 @@ defmodule Tax.Atlas.Evidence do
       explanation: explanation
     }
 
+  defp law_subjects("L1"), do: ["lab.pool"]
+  defp law_subjects("L5"), do: ["lab.worker-a", "lab.worker-b", "lab.store", "lab.channel"]
+  defp law_subjects("L7"), do: ["lab.store", "lab.controller"]
+  defp law_subjects(_), do: ["lab.store"]
+
   defp observation(prefix, instances, role) do
     case instances[role] do
       %{state: state, incarnation_id: inc, quality: %{status: "fresh"}} = sample
       when is_map(state) ->
         if state[:run_id] == prefix_run(prefix) and is_binary(inc) and
+             get_in(prefix.states, [role, :incarnation_id]) == inc and
              is_integer(sample.sample_at_ms),
            do:
              {state, ["sample:#{role}:#{inc}:#{sample.sample_at_ms}"], "Independent point sample"},
-           else: {nil, [], "Independent sample has another run"}
+           else: {nil, [], "Independent sample does not match the selected run and incarnation"}
 
       _ ->
         if(map_size(instances) == 0,

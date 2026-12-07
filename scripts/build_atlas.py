@@ -44,7 +44,7 @@ for id, title, summary in [
     ('templates', 'Mechanism library', 'Existing educational workbench templates, not running instances.')]:
     node(id, title, summary, kind='subsystem')
 role('web.endpoint', 'Endpoint', 'Local Phoenix listener and endpoint supervisor.', 'web', 'lib/tax_web/endpoint.ex')
-role('web.session', 'Connected sessions and runs', 'Bounded registered atlas and workbench sessions, disposable tasks.', 'web', 'lib/tax_web/live/atlas_live.ex', runtime='aggregate')
+role('web.session', 'Connected sessions and runs', 'Bounded registered atlas and workbench sessions, disposable tasks.', 'web', 'lib/tax_web/live/atlas_live.ex', runtime='aggregate', templates=['liveview','registry'])
 node('web.workbench', 'Workbench', 'Original per-card model and disposable experiments.', 'web', 'library', files=['lib/tax_web/live/workbench_live.ex'], templates=['liveview'])
 node('web.renderer', 'Renderer / routing', 'Atlas and legacy presentation; code-only.', 'web', 'library', files=['lib/tax_web/router.ex', 'lib/tax_web/components/layouts.ex', 'assets/js/atlas/entry.mjs', 'assets/js/app.js', 'assets/js/workbench.mjs', 'assets/css/app.css', 'lib/tax/atlas/transport.ex'])
 role('runtime.ledger', 'Shared Ledger', 'Serialized actual admission state.', 'runtime', 'lib/tax/runtime/ledger.ex', templates=['admission','genserver'])
@@ -71,8 +71,12 @@ for id,title,file,summary in [
     ('channel','Channel','channel.ex','Explicit asynchronous delivery, hold and reply suppression.'),
     ('worker-a','Worker A','worker.ex','Actual local attempt state machine.'),
     ('worker-b','Worker B','worker.ex','Actual local attempt state machine.')]:
-    role('lab.'+id,title,summary,'lab','lib/tax/lab/'+file)
-role('lab.run', 'Active run tree', 'Actual temporary supervisor child, when a run exists.', 'lab', 'lib/tax/lab/supervisor.ex')
+    templates = {'controller':['admission','genserver'], 'runs':['supervisor'],
+                 'pool':['admission','genserver'], 'store':['fence','genserver'],
+                 'channel':['delivery','genserver'], 'worker-a':['fence','delivery'],
+                 'worker-b':['fence','delivery']}
+    role('lab.'+id,title,summary,'lab','lib/tax/lab/'+file,templates=templates[id])
+role('lab.run', 'Active run tree', 'Actual temporary supervisor child, when a run exists.', 'lab', 'lib/tax/lab/supervisor.ex', templates=['supervisor'])
 role('lab.authority','Authority','Activation at Store is the fencing boundary.','lab','lib/tax/lab/store.ex',physical='lab.store',templates=['fence'])
 role('lab.sink','Sink','Same physical Store; authoritative effect record.','lab','lib/tax/lab/store.ex',physical='lab.store',templates=['fence','delivery'])
 node('lab.logic','Store transition kernel','Pure exact-epoch, attempt and payload guards.','lab','library',files=['lib/tax/lab/store_logic.ex','lib/tax/lab/storage.ex','lib/tax/lab/scenarios.ex'])
@@ -80,6 +84,7 @@ for id,title in [('build','Build and configuration'),('scripts','Generation / QC
     node('tooling.'+id,title,'Static implementation or review material.','tooling','artifact')
 for card in CAT['mechanisms']:
     node('template.'+card['id'],card['title'],card['description'],'templates','template',files=[s['path'] for s in card['sources']],templates=[card['id']])
+    N[-1]['template_metadata'] = {k: card[k] for k in ('runtime','family','lenses','assumptions','provenance')}
 
 for a,b,k,l in [
     ('app','web.endpoint','supervises','Endpoint child'),('app','runtime.ledger','supervises','Ledger child'),('app','runtime.registry','supervises','Registry child'),('app','runtime.pubsub','supervises','PubSub child'),('app','runtime.tasks','supervises','Task supervisor child'),('app','observation.journal','supervises','Journal child'),('app','observation.sampler','supervises','Shared sampler child'),('app','lab.controller','supervises','Optional lab supervision boundary'),('web.endpoint','web.session','dependency','Live connection'),('web.session','observation.sampler','reads','Read shared frame'),('observation.sampler','web.session','publishes','Sample notification'),('observation.adapters','observation.journal','writes','Append accepted legacy observation'),('runtime.ledger','core.admission','calls','Pure admission step'),('runtime.ledger','observation.adapters','calls','Heartbeat report'),('runtime.experiments','runtime.tasks','calls','Disposable execution'),('web.workbench','runtime.experiments','calls','Execute bounded fixture'),('web.workbench','knowledge.catalog','reads','Select curated card'),('web.workbench','knowledge.discovery','reads','Candidate review'),('web.renderer','web.session','dependency','Render atlas state'),('knowledge.discovery','knowledge.catalog','reads','Catalog matching'),('knowledge.atlas','knowledge.sources','calls','Resolve source anchors'),('web.session','lab.controller','calls','Validated typed controls'),('lab.controller','lab.runs','calls','Start/stop temporary run'),('lab.controller','lab.pool','calls','Reserve permit'),('lab.controller','lab.authority','calls','Activate exact authority'),('lab.authority','lab.store','same_physical','One owner'),('lab.sink','lab.store','same_physical','One owner'),('lab.store','lab.logic','calls','Atomic transition'),('lab.channel','lab.sink','writes','Forward correlated request'),('lab.sink','lab.channel','messages','Correlated result'),('lab.controller','observation.capture','calls','Reset baseline'),('lab.pool','observation.capture','publishes','Permit observations'),('lab.store','observation.capture','publishes','Activation/effect observations'),('lab.channel','observation.capture','publishes','Envelope observations')]:
@@ -214,7 +219,7 @@ for role, file, entries in [
 LAW_LABELS = ['Capacity and unique permits','Monotonic activation','Exact commit authority','At most one effect','Matching worker evidence','Conflict preserves record','Supported persistence']
 LAWS=[dict(id=f'L{i+1}',title=label,scope='Selected run / epoch / prefix',method='Scoped boundary and point predicates',source_refs=atlas_anchor('evidence','check')+lab_anchor(file,*symbols)) for i,(label,file,symbols) in enumerate(zip(LAW_LABELS,['pool','store_logic','store_logic','store_logic','worker','store_logic','storage'],[('handle_call',),('activate',),('commit','authorized?'),('commit',),('matching_reply?','finish'),('commit',),('write','read')]))]
 # Widgets are associated with concrete renderer functions, owner bindings and explicit dispositions.
-widget_symbols={1:'render',2:'render',3:'search',4:'nav',5:'tree',6:'metricStrip',7:'render',8:'graph',9:'graph',10:'graph',11:'detail',12:'graph',13:'inspector',14:'detail',15:'roleWidgets',16:'roleWidgets',17:'sourceCard',18:'sources',19:'render',20:'detail',21:'detail',22:'timeline',23:'timeline',24:'timeline',25:'roleWidgets',26:'lawPanel',27:'metricStrip',28:'history',29:'roleWidgets',30:'roleWidgets',31:'roleWidgets',32:'roleWidgets',33:'controls',34:'roleWidgets',35:'controls',36:'controls',37:'timeline',38:'roleWidgets',39:'sourcePage',40:'coverage',41:'timeline',42:'render',43:'roleWidgets',44:'roleWidgets',45:'roleWidgets'}
+widget_symbols={1:'render',2:'render',3:'search',4:'nav',5:'tree',6:'metricStrip',7:'render',8:'graph',9:'graph',10:'graph',11:'detail',12:'graph',13:'inspector',14:'instanceRows',15:'roleWidgets',16:'roleWidgets',17:'sourceCard',18:'sources',19:'realizationPanel',20:'detail',21:'detail',22:'timeline',23:'timeline',24:'timeline',25:'roleWidgets',26:'lawPanel',27:'metricStrip',28:'history',29:'roleWidgets',30:'roleWidgets',31:'roleWidgets',32:'roleWidgets',33:'controls',34:'roleWidgets',35:'controls',36:'controls',37:'timeline',38:'roleWidgets',39:'candidateReview',40:'coverage',41:'timeline',42:'render',43:'roleWidgets',44:'instanceRows',45:'roleWidgets'}
 WIDGETS=[]
 for num,symbol in widget_symbols.items():
     refs=anchors('assets/js/atlas/entry.mjs',symbol)
@@ -257,6 +262,7 @@ for candidate in discovery['candidates']:
                revision=discovery['revision'], parser=discovery['parser'],
                source_status='matching bytes' if matches else 'stale or missing source',
                status=candidate['status'], score=candidate['score'], missing=candidate['missing'],
+               matched=candidate.get('matched', []), contradictions=candidate.get('contradictions', []),
                unresolved=candidate['unresolved'], source_refs=sorted(set(refs)))
     CANDIDATES.append(row)
     for ref in row['source_refs']:
@@ -275,7 +281,7 @@ for id, file, symbols in [('exact-authority','store_logic',('authorized?',)),
 physical=[]
 for id in sorted({n['physical_id'] for n in N if n['physical_id']}):
     members=[n for n in N if n['physical_id']==id]
-    physical.append(dict(id=id,adapter_key=id,logical_ids=[n['id'] for n in members],runtime_kind=members[0]['runtime_kind'],dynamic=False,metric_defs=[{'id':'memory','unit':'bytes','kind':'gauge'},{'id':'message_queue_len','unit':'messages','kind':'gauge'},{'id':'reductions','unit':'reductions','kind':'counter'}],coverage='bounded sample'))
+    physical.append(dict(id=id,adapter_key=id,logical_ids=[n['id'] for n in members],runtime_kind=members[0]['runtime_kind'],dynamic=id in ('web.session','runtime.tasks'),metric_defs=[{'id':'memory','unit':'bytes','kind':'gauge'},{'id':'message_queue_len','unit':'messages','kind':'gauge'},{'id':'reductions','unit':'reductions','kind':'counter'}],coverage='bounded sample'))
 for parent in N:
     children=[n for n in N if n['parent_id']==parent['id']]
     for i,n in enumerate(children): n['layout']={'x':20+(i%3)*260,'y':30+(i//3)*110,'w':230,'h':82}

@@ -3,7 +3,7 @@ defmodule Tax.Lab.Channel do
   use GenServer
   alias Tax.Atlas.Capture
   def start_link(run), do: GenServer.start_link(__MODULE__, run, name: __MODULE__)
-  def snapshot, do: GenServer.call(__MODULE__, :snapshot, 250)
+  def snapshot(channel \\ __MODULE__), do: GenServer.call(channel, :snapshot, 250)
 
   def rule(channel, run, kind, worker),
     do: GenServer.call(channel, {:rule, run, kind, worker}, 500)
