@@ -101,3 +101,14 @@ and command observations, contextual navigation and realization links, and
 additional illustrative cases. The 00090 handoff records the current host
 checks and remaining product behavior. The manifest records the regenerated
 catalog, AST index, reducer exports, and atlas revisions.
+
+## 00100 implementation candidate
+
+The 00100 working tree extends observed Lab boundaries, retained incarnation
+positions, command outcome joins and readbacks, contextual graph selection and
+source navigation, and authored walkthroughs. Its Python-only atlas artifacts
+are regenerated from the current inputs. The genuine 00090 machinery catalog,
+AST discovery, reducer export and legacy preview are preserved; they are not
+current implementation exports. The manifest records this mismatch. Run full
+regeneration and host checks with the locked BEAM toolchain before treating
+these paths as verified. See the separate 00100 handoff for results and limits.

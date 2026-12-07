@@ -95,6 +95,7 @@ for worker in ['lab.worker-a','lab.worker-b']:
     edge(worker,'lab.channel','messages','Write request')
     edge('lab.channel',worker,'messages','Forward reply')
     edge(worker,'lab.pool','calls','Release permit')
+    edge(worker,'lab.store','reads','Reconcile by effect lookup')
     edge(worker,'observation.capture','publishes','Attempt observations')
 for child in ['lab.pool','lab.store','lab.channel']:
     edge('lab.run',child,'supervises','Run child')
@@ -177,13 +178,16 @@ def atlas_anchor(file, *symbols):
 
 boundary = {
     'lab.channel:writes:lab.sink': (['request_forwarded','store_received'], lab_anchor('channel','forward') + lab_anchor('store','commit_write')),
-    'lab.sink:messages:lab.channel': (['effect_committed','duplicate_reused','write_rejected'], lab_anchor('store','handle_continue') + lab_anchor('channel','handle_info')),
+    'lab.sink:messages:lab.channel': (['effect_committed','duplicate_reused','write_rejected','store_result_received'], lab_anchor('store','handle_continue') + lab_anchor('channel','handle_info')),
     'lab.controller:calls:lab.authority': (['authority_activated'], lab_anchor('controller','activate_grant')+lab_anchor('store_logic','activate')),
     'lab.controller:calls:lab.pool': (['permit_acquired'], lab_anchor('controller','grant')+lab_anchor('pool','handle_call')),
 }
 for w in ('a','b'):
-    boundary[f'lab.worker-{w}:messages:lab.channel'] = (['request_sent','channel_received'],lab_anchor('worker','handle_event')+lab_anchor('channel','handle_cast'))
+    boundary[f'lab.worker-{w}:messages:lab.channel'] = (['request_sent','channel_received','message_held','message_released','ingress_rejected'],lab_anchor('worker','handle_event')+lab_anchor('channel','handle_cast'))
     boundary[f'lab.channel:messages:lab.worker-{w}'] = (['reply_forwarded','message_dropped','reply_observed'],lab_anchor('channel','handle_info')+lab_anchor('worker','handle_event','matching_reply?'))
+    boundary[f'lab.controller:calls:lab.worker-{w}'] = (['job_admitted'], lab_anchor('controller','complete_grant')+lab_anchor('worker','handle_event'))
+    boundary[f'lab.worker-{w}:calls:lab.pool'] = (['permit_released'], lab_anchor('worker','finish')+lab_anchor('pool','handle_call','release_edge'))
+    boundary[f'lab.worker-{w}:reads:lab.store'] = (['effect_lookup','attempt_reconciled'], lab_anchor('worker','handle_event','finish')+lab_anchor('store','handle_call','lookup_edge'))
 for e in E:
     a,b=e['from']['node'],e['to']['node']
     if e['id'] in boundary:
@@ -212,7 +216,7 @@ for role, file, entries in [
     ('lab.controller','controller',{'run_ready':'do_dispatch','run_blocked':'block','command_accepted':'record_command','command_acknowledged':'record_command','command_owner_observed':'observe_command','command_observed':'observe_command','command_requested':'record_command','command_rejected':'record_command','command_intent_rejected':'reject_intent','command_unknown':'record_command','job_queued':'queue','job_admitted':'complete_grant','job_terminal_reported':'handle_info','scenario_started':'do_dispatch','scenario_cancelled':'do_dispatch','scenario_completed':'advance','scenario_step_observed':'advance','scenario_failed':'scenario_failed','worker_suspended':'worker_control','worker_resumed':'worker_control','worker_down':'worker_control','worker_restarted':'handle_info','store_restart_expected':'replace_store','store_reopened':'replace_store','store_replacement_blocked':'replace_store'}),
     ('lab.pool','pool',{'permit_acquired':'handle_call','permit_released':'handle_call','resize_rejected':'handle_call','capacity_changed':'handle_call'}),
     ('lab.store','store',{'authority_activated':'handle_continue','effect_lookup':'handle_call','store_received':'commit_write','effect_committed':'handle_continue','duplicate_reused':'handle_continue','write_rejected':'handle_continue'}),
-    ('lab.channel','channel',{'rule_installed':'handle_call','channel_received':'handle_cast','message_held':'handle_cast','ingress_rejected':'handle_cast','message_released':'handle_call','request_forwarded':'forward','reply_forwarded':'handle_info','message_dropped':'handle_info','outcome_unknown':'handle_info','store_unavailable':'handle_info'}),
+    ('lab.channel','channel',{'rule_installed':'handle_call','channel_received':'handle_cast','message_held':'handle_cast','ingress_rejected':'handle_cast','message_released':'handle_call','request_forwarded':'forward','store_result_received':'handle_info','reply_forwarded':'handle_info','message_dropped':'handle_info','outcome_unknown':'handle_info','store_unavailable':'handle_info'}),
     *[(f'lab.worker-{w}','worker',{'job_admitted':'handle_event','request_sent':'handle_event','attempt_timeout':'handle_event','outcome_unknown':'handle_event','reply_observed':'finish','attempt_reconciled':'finish','worker_restarted':'handle_event'}) for w in ('a','b')]
 ]:
     EVENTS[role]={kind:{'source_refs':lab_anchor(file,symbol),'owner_role':role} for kind,symbol in {**entries,'snapshot':'view'}.items()}
@@ -275,7 +279,8 @@ for id, file, symbols in [('exact-authority','store_logic',('authorized?',)),
                            ('command-context','controller',('validate_request',)),
                            ('secondary-incarnation','controller',('secondary_target',))]:
     refs=lab_anchor(file,*symbols)
-    GUARDS.append(dict(id=id, source_refs=refs))
+    targets = ['lab.worker-a', 'lab.worker-b'] if file == 'worker' else ['lab.controller'] if file == 'controller' else ['lab.store', 'lab.authority', 'lab.sink']
+    GUARDS.append(dict(id=id, source_refs=refs, targets=targets))
     for ref in refs:
         ASSOCIATIONS.append(dict(subject_kind='guard',subject_id=id,anchor_id=ref,relation='guard implementation'))
 physical=[]

@@ -532,6 +532,7 @@ defmodule Tax.Atlas.Capture do
        %{
          states: states,
          lifecycle: lifecycle_history(baseline, prefix),
+         incarnation_positions: incarnation_positions(baseline, prefix, capture),
          events: prefix,
          pos: pos,
          head: head,
@@ -544,6 +545,61 @@ defmodule Tax.Atlas.Capture do
   end
 
   def frame_at(_, _, _, _), do: {:error, :history_unavailable}
+
+  # Remember the last position at which each incarnation was the folded owner.
+  # A replacement event must not become the previous owner's state.
+  defp incarnation_positions(baseline, events, capture) do
+    initial = owner_positions(baseline, 0, %{})
+
+    {_, positions} =
+      Enum.reduce(events, {{baseline, MapSet.new()}, initial}, fn event, {acc, positions} ->
+        next = event |> fold(acc) |> lifecycle(event)
+        {states, _} = next
+        {next, owner_positions(states, event.capture_pos, positions)}
+      end)
+
+    pos = length(events)
+
+    capture
+    |> Map.get(:independent_samples, [])
+    |> Enum.filter(&(&1.position <= pos))
+    |> Enum.sort_by(& &1.position)
+    |> Enum.reduce(positions, &sample_positions/2)
+    |> Map.values()
+    |> Enum.sort_by(& &1.position, :desc)
+    |> Enum.take(128)
+  end
+
+  defp owner_positions(states, position, positions) do
+    Enum.reduce(states, positions, fn {role, sample}, acc ->
+      if is_binary(sample.incarnation_id) do
+        key = {role, sample.incarnation_id}
+        prior = Map.get(acc, key, %{})
+
+        row = %{
+          role: role,
+          incarnation_id: sample.incarnation_id,
+          position: position,
+          evidence_position:
+            if(is_map(sample.state), do: position, else: prior[:evidence_position])
+        }
+
+        Map.put(acc, key, row)
+      else
+        acc
+      end
+    end)
+  end
+
+  defp sample_positions(entry, positions) do
+    Enum.reduce(entry.instances, positions, fn {role, sample}, acc ->
+      key = {role, sample.incarnation_id}
+
+      if Map.has_key?(acc, key),
+        do: Map.update!(acc, key, &Map.put(&1, :sample_position, entry.position)),
+        else: acc
+    end)
+  end
 
   # A retained lifecycle is a report, not a new process probe. The selected
   # prefix is the only input, including when an old incarnation is selected.

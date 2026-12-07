@@ -112,12 +112,26 @@ defmodule Tax.AtlasTest do
     assert initial.events == []
     assert initial.states["lab.store"].state.count == 0
     assert Enum.all?(initial.lifecycle, &(&1.position == 0))
+
+    assert [%{incarnation_id: "baseline", position: 0, evidence_position: 0}] =
+             initial.incarnation_positions
+
     assert {:ok, after_effect} = Capture.frame_at(capture, run, capture.epoch, 1)
     assert after_effect.states["lab.store"].state.count == 1
 
     assert Enum.any?(
              after_effect.lifecycle,
              &(&1.incarnation_id == "baseline" and &1.position == 1)
+           )
+
+    assert Enum.any?(
+             after_effect.incarnation_positions,
+             &(&1.incarnation_id == "baseline" and &1.position == 0)
+           )
+
+    assert Enum.any?(
+             after_effect.incarnation_positions,
+             &(&1.incarnation_id == Observe.incarnation(self()) and &1.position == 1)
            )
 
     assert {:error, :history_unavailable} = Capture.frame_at(capture, run, "other", 1)

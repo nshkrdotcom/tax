@@ -2,7 +2,7 @@ defmodule Tax.Lab.Store do
   @moduledoc "Single local owner for authority and effect. A restarted owner begins write-blocked."
   use GenServer
   alias Tax.Atlas.Capture
-  alias Tax.Lab.{Channel, Storage, StoreLogic}
+  alias Tax.Lab.{Channel, Storage, StoreLogic, Worker}
   def start_link(config), do: GenServer.start_link(__MODULE__, config, name: __MODULE__)
   def snapshot(store \\ __MODULE__), do: GenServer.call(store, :snapshot, 250)
 
@@ -30,13 +30,20 @@ defmodule Tax.Lab.Store do
     do:
       Map.merge(s.data, %{profile: s.profile, write_gate: if(s.open, do: "open", else: "blocked")})
 
+  defp lookup_edge(caller) do
+    case Enum.find(["a", "b"], &(Process.whereis(Worker.name(&1)) == caller)) do
+      nil -> nil
+      worker -> "lab.worker-#{worker}:reads:lab.store"
+    end
+  end
+
   defp persist(%{profile: "volatile"}, _), do: :ok
   defp persist(%{file: file}, data), do: Storage.write(file, data)
   @impl true
   def handle_call(:snapshot, _, s), do: {:reply, view(s), s}
   def handle_call({:lookup, job}, _, s), do: {:reply, get_in(s.data, [:records, job, :effect]), s}
 
-  def handle_call({:lookup_evidence, run, job}, _, %{data: %{run_id: run}} = s) do
+  def handle_call({:lookup_evidence, run, job}, {caller, _}, %{data: %{run_id: run}} = s) do
     effect = get_in(s.data, [:records, job, :effect])
 
     event =
@@ -45,7 +52,8 @@ defmodule Tax.Lab.Store do
         "lab.store",
         "effect_lookup",
         %{scope: job, effect: effect},
-        view(s)
+        view(s),
+        edge: lookup_edge(caller)
       )
 
     {:reply, {effect, event}, s}

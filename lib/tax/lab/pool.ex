@@ -3,6 +3,7 @@ defmodule Tax.Lab.Pool do
   use GenServer
   alias Tax.Atlas.Capture
   alias Tax.Runtime.Observe
+  alias Tax.Lab.Worker
   def start_link(run), do: GenServer.start_link(__MODULE__, run, name: __MODULE__)
   def snapshot(pool \\ __MODULE__), do: GenServer.call(pool, :snapshot, 250)
 
@@ -25,6 +26,15 @@ defmodule Tax.Lab.Pool do
       held_count: map_size(s.held),
       attempts: Enum.map(s.held, fn {id, v} -> %{attempt_id: id, owner_incarnation: v.owner} end)
     }
+
+  defp release_edge(caller, pid) when caller == pid do
+    case Enum.find(["a", "b"], &(Process.whereis(Worker.name(&1)) == caller)) do
+      nil -> nil
+      worker -> "lab.worker-#{worker}:calls:lab.pool"
+    end
+  end
+
+  defp release_edge(_, _), do: nil
 
   defp report(s, kind, fields, opts \\ []),
     do: Capture.emit(s.run, "lab.pool", kind, fields, view(s), opts)
@@ -67,17 +77,22 @@ defmodule Tax.Lab.Pool do
 
   def handle_call({:acquire, _, _, _}, _, s), do: {:reply, {:error, :stale_context}, s}
 
-  def handle_call({:release, run, id, pid}, _, %{run: run} = s) do
+  def handle_call({:release, run, id, pid}, {caller, _}, %{run: run} = s) do
     case s.held[id] do
       %{pid: ^pid, ref: ref} ->
         Process.demonitor(ref, [:flush])
         next = %{s | held: Map.delete(s.held, id)}
 
-        report(next, "permit_released", %{
-          attempt_id: id,
-          owner_incarnation: Observe.incarnation(pid),
-          reason: "explicit_release"
-        })
+        report(
+          next,
+          "permit_released",
+          %{
+            attempt_id: id,
+            owner_incarnation: Observe.incarnation(pid),
+            reason: "explicit_release"
+          },
+          edge: release_edge(caller, pid)
+        )
 
         {:reply, :ok, next}
 

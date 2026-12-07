@@ -39,6 +39,8 @@ defmodule Tax.Lab.Worker do
         edge: event_edge(kind, data.worker_id)
       )
 
+  defp event_edge("job_admitted", worker), do: "lab.controller:calls:lab.worker-#{worker}"
+  defp event_edge("attempt_reconciled", worker), do: "lab.worker-#{worker}:reads:lab.store"
   defp event_edge("request_sent", worker), do: "lab.worker-#{worker}:messages:lab.channel"
   defp event_edge("reply_observed", worker), do: "lab.channel:messages:lab.worker-#{worker}"
   defp event_edge(_, _), do: nil

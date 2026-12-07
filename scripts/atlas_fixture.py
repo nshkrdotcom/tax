@@ -51,7 +51,7 @@ def sequences():
     """Independent authored prefixes, not simulations or law evidence."""
     original = frames()
 
-    def sequence(id, title, steps):
+    def sequence(id, title, steps, changes=None):
         frame = deepcopy(original[0])
         epoch = 'fixture-' + id + '-epoch'
         run = 'fixture-' + id + '-run'
@@ -62,15 +62,19 @@ def sequences():
             if instance['state'] is not None:
                 instance['state']['run_id'] = run
         result = [deepcopy(frame)]
-        for pos, (role, kind, state, fields, parents) in enumerate(steps, 1):
-            instance = frame['instances'][role]
+        for pos, step in enumerate(steps, 1):
+            role, kind, state, fields, parents, *edge = step
+            instance = frame['instances'].setdefault(role, deepcopy(original[0]['instances'][role]))
             if instance['state'] is None:
                 instance['state'] = {'run_id': run}
             instance['state'].update(deepcopy(state))
             frame['events'].append(dict(event_id=f'{epoch}:{pos}', capture_pos=pos,
                                         role=role, kind=kind, fields={'illustrative': True, **fields},
                                         causal_parents=[f'{epoch}:{p}' for p in parents],
+                                        edge_id=edge[0] if edge else None,
                                         provenance='illustrative'))
+            if changes and pos in changes:
+                changes[pos](frame)
             frame.update(frame_id=f'{id}:{pos}', frame_seq=pos, cursor={'pos': pos})
             result.append(deepcopy(frame))
         return dict(id=id, title=title, frames=result)
@@ -78,15 +82,69 @@ def sequences():
     a = {'scope': 'job', 'operation_key': 'job', 'epoch': 1, 'attempt_id': 'fixture-a',
          'owner_incarnation': 'fixture-lab.worker-a', 'payload': 'X', 'effect': None}
     b = {**a, 'epoch': 2, 'attempt_id': 'fixture-b', 'owner_incarnation': 'fixture-lab.worker-b'}
-    effect = {**b, 'result': 'applied:X'}
+    effect = {k: b[k] for k in ('operation_key', 'payload', 'epoch', 'attempt_id', 'owner_incarnation')}
+    effect['result'] = 'applied:X'
+    effect_a = {**effect, 'epoch': 1, 'attempt_id': a['attempt_id'], 'owner_incarnation': a['owner_incarnation']}
+    permit_a = {k: a[k] for k in ('attempt_id', 'owner_incarnation')}
+    permit_b = {k: b[k] for k in ('attempt_id', 'owner_incarnation')}
+    envelope_a = {'message_id': 'fixture-m-a', 'worker_id': 'a', 'request': a}
+    envelope_b = {'message_id': 'fixture-m-b', 'worker_id': 'b', 'request': b}
+    def grant(record, worker, previous=()):
+        permit = {k: record[k] for k in ('attempt_id', 'owner_incarnation')}
+        return [('lab.pool', 'permit_acquired', {'held_count': len(previous)+1, 'attempts': [*previous, permit]}, permit, [], 'lab.controller:calls:lab.pool'),
+                ('lab.store', 'authority_activated', {'record_version': record['epoch'] + (1 if record.get('effect') else 0), 'records': {'job': record}}, record, [], 'lab.controller:calls:lab.authority'),
+                ('lab.worker-'+worker, 'job_admitted', {'phase': 'admitted', 'grant': record}, record, [], 'lab.controller:calls:lab.worker-'+worker)]
+    def request(envelope, held=False):
+        w = envelope['worker_id']
+        return [('lab.worker-'+w, 'request_sent', {'phase': 'running', 'message_id': envelope['message_id']}, envelope, [], 'lab.worker-'+w+':messages:lab.channel'),
+                ('lab.channel', 'channel_received', {}, envelope, [], 'lab.worker-'+w+':messages:lab.channel'),
+                ('lab.channel', 'message_held' if held else 'request_forwarded',
+                 {'held': [envelope], 'rules': {}} if held else {'pending': [envelope], 'pending_count': 1}, envelope, [],
+                 'lab.worker-'+w+':messages:lab.channel' if held else 'lab.channel:writes:lab.sink')]
+    def write(envelope, record, outcome, count, version):
+        return [('lab.store', 'store_received', {}, envelope, [], 'lab.channel:writes:lab.sink'),
+                ('lab.store', outcome, {'records': {'job': record}, 'commit_count': count, 'record_version': version}, envelope, [], 'lab.sink:messages:lab.channel'),
+                ('lab.channel', 'store_result_received', {'pending': [], 'pending_count': 0}, envelope, [], 'lab.sink:messages:lab.channel')]
+    def reply(envelope, outcome, result, held):
+        w = envelope['worker_id']
+        return [('lab.channel', 'reply_forwarded', {}, envelope, [], 'lab.channel:messages:lab.worker-'+w),
+                ('lab.worker-'+w, 'reply_observed', {'phase': outcome, 'result': result}, envelope, [], 'lab.channel:messages:lab.worker-'+w),
+                ('lab.pool', 'permit_released', {'held_count': len(held), 'attempts': held}, envelope, [], 'lab.worker-'+w+':calls:lab.pool')]
+    def status(role, runtime, state=None, reason=None):
+        def update(frame):
+            instance = frame['instances'][role]
+            instance['runtime_status'] = runtime
+            if state is not None:
+                instance['state'] = {'run_id': frame['context']['run_id'], **deepcopy(state)}
+                instance['quality'] = {'status': 'illustrative'}
+            if reason:
+                instance['quality'] = {'status': 'unavailable', 'reason': reason}
+                instance['state'] = None
+        return update
+    def replace_owner(role, state):
+        def update(frame):
+            instance = frame['instances'][role]
+            old = instance['incarnation_id']
+            pos = len(frame['events'])
+            instance.update(incarnation_id=old+'-replacement', state={'run_id': frame['context']['run_id'], **state}, runtime_status='unknown', quality={'status': 'illustrative'})
+            frame.setdefault('lifecycle', []).append({'role': role, 'incarnation_id': old, 'position': pos,
+                'status': 'superseded in illustrative reports', 'event_id': frame['events'][-1]['event_id']})
+            frame.setdefault('incarnation_positions', []).append({'role': role, 'incarnation_id': old, 'position': pos-1})
+        return update
     result = [
-        sequence('stale-authority', 'Illustrative stale authority', [
-            ('lab.store', 'authority_activated', {'record_version': 1, 'records': {'job': a}}, {}, []),
-            ('lab.store', 'authority_activated', {'record_version': 2, 'records': {'job': b}}, {}, [1]),
-            ('lab.store', 'write_rejected', {}, {'request': a, 'reason': 'stale_authority'}, [2]),
-            ('lab.store', 'effect_committed', {'record_version': 3, 'commit_count': 1,
-                                               'records': {'job': {**b, 'effect': effect}}}, {'request': b}, [2]),
-        ]),
+        sequence('stale-authority', 'Illustrative stale authority',
+            grant(a, 'a') + [('lab.channel', 'rule_installed', {'rules': {'hold': 'a'}}, {}, [])] +
+            request(envelope_a, held=True) + [('lab.controller', 'worker_suspended', {}, {'target': 'lab.worker-a'}, [])] +
+            grant(b, 'b', [permit_a]) +
+            [('lab.channel', 'message_released', {'held': [], 'pending': [envelope_a], 'pending_count': 1}, envelope_a, [], 'lab.worker-a:messages:lab.channel')] +
+            write(envelope_a, b, 'write_rejected', 0, 2) +
+            [('lab.channel', 'reply_forwarded', {}, {**envelope_a, 'outcome': 'stale_authority'}, [], 'lab.channel:messages:lab.worker-a')] +
+            request(envelope_b) + write(envelope_b, {**b, 'effect': effect}, 'effect_committed', 1, 3) +
+            reply(envelope_b, 'done', effect, [permit_a]) +
+            [('lab.controller', 'worker_resumed', {}, {'target': 'lab.worker-a'}, [])] +
+            reply(envelope_a, 'rejected', 'stale_authority', [])[1:],
+            {8: status('lab.worker-a', 'suspended', reason='Illustrative paused worker'),
+             26: status('lab.worker-a', 'unknown', {'phase': 'running', 'grant': a, 'message_id': envelope_a['message_id']})}),
         sequence('capacity', 'Illustrative bounded capacity', [
             ('lab.pool', 'capacity_changed', {'capacity': 1}, {'value': 1}, []),
             ('lab.pool', 'permit_acquired', {'held_count': 1, 'attempts': [a]}, {}, [1]),
@@ -102,6 +160,40 @@ def sequences():
              {'reason': 'No supported recovery evidence'}, [2]),
         ]),
     ]
+
+    committed_a = {**a, 'effect': effect_a}
+    committed_b = {**b, 'effect': effect_a}
+    result.extend([
+        sequence('clean-job', 'Illustrative clean job',
+            [('lab.controller', 'job_queued', {'jobs': {'job': {'job_id': 'job', 'payload': 'X', 'status': 'queued'}}}, {}, [])] +
+            grant(a, 'a') + request(envelope_a) + write(envelope_a, committed_a, 'effect_committed', 1, 2) +
+            reply(envelope_a, 'done', effect_a, []) +
+            [('lab.controller', 'job_terminal_reported', {'jobs': {'job': {'job_id': 'job', 'status': 'done', 'attempt_id': a['attempt_id'], 'worker_id': 'a', 'payload': 'X'}}}, {}, [])]),
+        sequence('duplicate-reuse', 'Illustrative lost reply, reuse and reconciliation',
+            grant(a, 'a') + [('lab.channel', 'rule_installed', {'rules': {'drop': 'a'}}, {}, [])] +
+            request(envelope_a) + write(envelope_a, committed_a, 'effect_committed', 1, 2) +
+            [('lab.channel', 'message_dropped', {'rules': {}}, envelope_a, [], 'lab.channel:messages:lab.worker-a'),
+             ('lab.worker-a', 'attempt_timeout', {'phase': 'unknown'}, envelope_a, [])] +
+            grant(committed_b, 'b', [permit_a]) + request(envelope_b) +
+            write(envelope_b, committed_b, 'duplicate_reused', 1, 3) + reply(envelope_b, 'done', effect_a, [permit_a]) +
+            [('lab.store', 'effect_lookup', {}, {'scope': 'job', 'effect': effect_a}, [], 'lab.worker-a:reads:lab.store'),
+             ('lab.worker-a', 'attempt_reconciled', {'phase': 'done', 'result': effect_a}, envelope_a, [], 'lab.worker-a:reads:lab.store'),
+             ('lab.pool', 'permit_released', {'held_count': 0, 'attempts': []}, permit_a, [], 'lab.worker-a:calls:lab.pool')]),
+        sequence('conflicting-requests', 'Illustrative conflict rejection',
+            grant(a, 'a') + request(envelope_a) + write(envelope_a, committed_a, 'effect_committed', 1, 2) +
+            reply(envelope_a, 'done', effect_a, []) +
+            [('lab.store', 'write_rejected', {}, {'request': {**a, 'payload': 'Y'}, 'reason': 'payload_conflict'}, []),
+             ('lab.store', 'write_rejected', {}, {'request': {**a, 'epoch': 2}, 'reason': 'stale_authority'}, []),
+             ('lab.store', 'write_rejected', {}, {'request': {**a, 'attempt_id': 'wrong'}, 'reason': 'stale_authority'}, [])]),
+        sequence('synced-replacement', 'Illustrative synced-file replacement',
+            [('lab.store', 'snapshot', {'profile': 'synced-file'}, {}, [])] + grant(a, 'a') + request(envelope_a) +
+            write(envelope_a, committed_a, 'effect_committed', 1, 2) + reply(envelope_a, 'done', effect_a, []) +
+            [('lab.controller', 'store_restart_expected', {}, {'quiescent': True}, []),
+             ('lab.controller', 'store_reopened', {}, {'same_record_version': 2}, []),
+             ('lab.store', 'effect_lookup', {}, {'scope': 'job', 'effect': effect_a}, [])],
+            {14: status('lab.store', 'unknown', reason='Illustrative owner unavailable during replacement'),
+             15: replace_owner('lab.store', {'profile': 'synced-file', 'records': {'job': committed_a}, 'record_version': 2, 'commit_count': 1, 'write_gate': 'open'})}),
+    ])
 
     # Deliberately authored unavailable states; no live process, timestamps,
     # source verification or law results are invented by these examples.
@@ -142,19 +234,61 @@ def sequences():
         f['quality']['status'] = 'Illustrative disconnect: no fresh data and no command retry'
         f['instances'] = {}
 
+    def reconnect_example(f):
+        f['instances'] = deepcopy(frames()[0]['instances'])
+        for instance in f['instances'].values():
+            if instance['state'] is not None:
+                instance['state']['run_id'] = f['context']['run_id']
+        f['quality']['status'] = 'Illustrative resnapshot after reconnect; no command resend'
+
+    def reset_example(f):
+        # The walkthrough's own epoch is stable; the depicted old run is discarded.
+        for role, instance in frames()[0]['instances'].items():
+            replace_owner(role, instance['state'] or {})(f)
+            current = f['instances'][role]
+            if current['state']:
+                current['state']['run_id'] = f['context']['run_id']
+        f['quality']['status'] = 'Illustrative new run baseline; old command context unavailable'
+
     def alias(f):
         f['quality']['status'] = 'Illustrative Store / Authority / Sink alias: one physical owner'
 
     case('stale-sample', 'Illustrative stale sample', 'lab.pool', 'snapshot', {}, {}, stale)
     case('producer-gap', 'Illustrative missing evidence', 'lab.channel', 'outcome_unknown', {}, {}, gap)
-    case('reset-boundary', 'Illustrative reset and replacement', 'lab.controller', 'run_ready', {}, {}, replacement)
+    result.append(sequence('reset-boundary', 'Illustrative reset and replacement',
+        grant(a, 'a') + request(envelope_a, held=True) +
+        [('lab.controller', 'worker_suspended', {}, {'target': 'lab.worker-a'}, []),
+         ('lab.controller', 'run_ready', {'jobs': {}, 'commands': []}, {'reset': True}, []),
+         ('lab.controller', 'command_intent_rejected', {}, {'reason': 'stale_context', 'old_run': True}, [])],
+        {7: status('lab.worker-a', 'suspended', reason='Illustrative paused worker'),
+         8: reset_example}))
     case('store-alias', 'Illustrative one physical Store owner', 'lab.store', 'authority_activated',
          {'record_version': 1, 'records': {'job': a}}, {}, alias)
-    case('rejected-command', 'Illustrative rejected capacity change', 'lab.controller', 'command_rejected',
-         {'commands': [{'command_id': 'fixture-command', 'name': 'set_capacity', 'status': 'rejected',
-                        'detail': 'Illustrative below held capacity', 'evidence_refs': []}]}, {}, lambda f: None)
-    case('suspended-worker', 'Illustrative suspended worker', 'lab.worker-a', 'snapshot', {}, {}, suspended)
-    case('unavailable-probe', 'Illustrative unavailable probe', 'lab.worker-b', 'snapshot', {}, {}, unavailable)
+    result.append(sequence('rejected-command', 'Illustrative rejected capacity change',
+        [('lab.pool', 'permit_acquired', {'held_count': 2, 'attempts': [permit_a, permit_b]}, {}, []),
+         ('lab.controller', 'command_requested', {'commands': [{'command_id': 'fixture-command', 'name': 'set_capacity', 'status': 'requested'}]}, {'value': 1}, []),
+         ('lab.pool', 'resize_rejected', {}, {'value': 1, 'held_count': 2}, []),
+         ('lab.controller', 'command_rejected', {'commands': [{'command_id': 'fixture-command', 'name': 'set_capacity', 'status': 'rejected', 'detail': 'Illustrative below held capacity', 'evidence_refs': []}]}, {}, []),
+         ('lab.pool', 'permit_released', {'held_count': 1, 'attempts': [permit_b]}, {}, []),
+         ('lab.pool', 'capacity_changed', {'capacity': 1}, {'value': 1}, [])]))
+    result.append(sequence('suspended-worker', 'Illustrative suspended worker',
+        grant(a, 'a') + request(envelope_a) +
+        [('lab.controller', 'worker_suspended', {}, {'target': 'lab.worker-a'}, []),
+         ('lab.worker-a', 'snapshot', {}, {'probe_unavailable': True}, []),
+         ('lab.controller', 'worker_resumed', {}, {'target': 'lab.worker-a'}, []),
+         ('lab.controller', 'worker_down', {}, {'target': 'lab.worker-a'}, []),
+         ('lab.pool', 'permit_released', {'held_count': 0, 'attempts': []}, {'reason': 'owner_down'}, []),
+         ('lab.worker-a', 'worker_restarted', {}, {}, [])],
+        {7: suspended, 8: suspended, 9: status('lab.worker-a', 'unknown', {'phase': 'running', 'grant': a}),
+         10: status('lab.worker-a', 'down', reason='Illustrative DOWN report'),
+         12: replace_owner('lab.worker-a', {'phase': 'idle', 'grant': None, 'result': None})}))
+    result.append(sequence('unavailable-probe', 'Illustrative unavailable probe',
+        [('lab.worker-b', 'snapshot', {}, {'probe': 'unavailable'}, []),
+         ('lab.worker-b', 'snapshot', {'phase': 'idle'}, {'probe': 'returned'}, [])],
+        {1: unavailable, 2: status('lab.worker-b', 'unknown', {'phase': 'idle', 'grant': None})}))
     case('invalid-source', 'Illustrative invalid source link', 'lab.controller', 'command_requested', {}, {}, invalid_source)
-    case('disconnect', 'Illustrative disconnected observation', 'lab.controller', 'snapshot', {}, {}, disconnected)
+    result.append(sequence('disconnect', 'Illustrative disconnected observation',
+        [('lab.controller', 'snapshot', {}, {'transport': 'disconnected'}, []),
+         ('lab.controller', 'snapshot', {}, {'transport': 'reconnected', 'resend': False}, [])],
+        {1: disconnected, 2: reconnect_example}))
     return result

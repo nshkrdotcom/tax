@@ -26,7 +26,8 @@ defmodule Tax.Atlas.Evidence do
       evidence: [],
       edge_activity: [],
       command_readbacks: [],
-      lifecycle: []
+      lifecycle: [],
+      incarnation_positions: []
     }
 
   def project(capture, instances, position) do
@@ -59,7 +60,10 @@ defmodule Tax.Atlas.Evidence do
           laws: laws,
           owner_reports: prefix.states,
           lifecycle: prefix.lifecycle,
-          command_readbacks: command_readbacks(prefix, instances, context),
+          incarnation_positions: prefix.incarnation_positions,
+          command_readbacks:
+            command_readbacks(prefix, instances, context) ++
+              command_event_outcomes(prefix.events, context),
           evidence: sample_evidence(instances, prefix, context, position),
           edge_activity:
             prefix.events
@@ -68,6 +72,11 @@ defmodule Tax.Atlas.Evidence do
             |> Enum.map(
               &Map.take(&1, [
                 :edge_id,
+                :declared_boundary,
+                :role,
+                :causal_parents,
+                :missing_parents,
+                :source_anchor_ids,
                 :event_id,
                 :kind,
                 :capture_pos,
@@ -125,6 +134,90 @@ defmodule Tax.Atlas.Evidence do
             get_in(prefix.states, [role, :state]) == sample.state
       }
     end)
+  end
+
+  # A command's immediate readback can precede the domain result. Join only
+  # matching attempt AND message identities after that command's acceptance.
+  # Reuse can legitimately return an effect created by a different attempt.
+  defp command_event_outcomes(events, scope) do
+    accepted =
+      events
+      |> Enum.filter(&(&1.kind == "command_accepted" and is_binary(&1[:command_id])))
+      |> Map.new(&{&1.command_id, &1})
+
+    events
+    |> Enum.filter(&(&1.kind == "command_owner_observed"))
+    |> Enum.flat_map(fn event ->
+      case {accepted[event[:command_id]], event.fields[:domain_outcome],
+            event.fields[:observation]} do
+        {%{fields: %{name: name}} = command, "worker_state_observed",
+         %{grant: %{attempt_id: attempt}, worker: %{message_id: message}, incarnation_id: inc}}
+        when name in ["dispatch_granted", "retry_authorized", "reconcile"] and is_binary(message) ->
+          matching_command_events(events, command, attempt, message, inc, scope)
+
+        {%{fields: %{name: "release_held_request"}} = command, "no_longer_held_observed",
+         %{message_id: message}} ->
+          release_command_events(events, command, message, scope)
+
+        _ ->
+          []
+      end
+    end)
+    |> Enum.take(-64)
+  end
+
+  defp matching_command_events(events, command, attempt, message, inc, scope) do
+    events
+    |> Enum.filter(fn event ->
+      event.capture_pos > command.capture_pos and event[:attempt_id] == attempt and
+        event[:message_id] == message and
+        (event.role == "lab.store" or event.role == "lab.channel" or event.incarnation_id == inc) and
+        event.kind in [
+          "effect_committed",
+          "duplicate_reused",
+          "write_rejected",
+          "message_dropped",
+          "reply_observed",
+          "attempt_reconciled",
+          "attempt_timeout",
+          "outcome_unknown"
+        ]
+    end)
+    |> Enum.map(&command_event_outcome(command, &1, scope))
+  end
+
+  defp release_command_events(events, command, message, scope) do
+    events
+    |> Enum.filter(fn event ->
+      event.capture_pos > command.capture_pos and event[:message_id] == message and
+        event.role in ["lab.channel", "lab.store"] and
+        event.kind in [
+          "message_released",
+          "request_forwarded",
+          "store_received",
+          "effect_committed",
+          "duplicate_reused",
+          "write_rejected",
+          "store_result_received"
+        ]
+    end)
+    |> Enum.map(&command_event_outcome(command, &1, scope))
+  end
+
+  defp command_event_outcome(command, event, scope) do
+    %{
+      command_id: command.command_id,
+      domain_outcome: event.kind,
+      scope: scope,
+      observed_at_ms: event.observed_at_ms,
+      subject_incarnation_id: event.incarnation_id,
+      evidence_refs: [command.event_id, event.event_id],
+      expectation: %{
+        attempt_id: event[:attempt_id],
+        message_id: event[:message_id],
+        role: event.role
+      }
+    }
   end
 
   # Controller's independently sampled state confirms its own queue/script

@@ -92,6 +92,7 @@ defmodule Tax.Atlas.Sampler do
       },
       retired_instances: retired,
       lifecycle: evidence.lifecycle,
+      incarnation_positions: evidence.incarnation_positions,
       metrics: metrics,
       aggregates: %{
         mapped: physical_totals(instances),
@@ -296,7 +297,8 @@ defmodule Tax.Atlas.Sampler do
         |> Map.merge(%{
           id: id,
           no_longer_sampled_at_ms: now,
-          status: "not in current bounded sample"
+          status: "not in current bounded sample",
+          last_sample: if(not String.starts_with?(id, "lab."), do: bounded_prior_sample(old))
         })
       end)
 
@@ -304,6 +306,12 @@ defmodule Tax.Atlas.Sampler do
     |> Enum.reject(&MapSet.member?(current, &1.incarnation_id))
     |> Enum.uniq_by(& &1.incarnation_id)
     |> Enum.take(64)
+  end
+
+  defp bounded_prior_sample(old) do
+    sample = Map.take(old, [:state, :metrics, :quality, :runtime_status, :sample_at_ms])
+
+    if byte_size(Jason.encode!(sample)) <= 2_048, do: sample
   end
 
   defp update_history(instances, old_history) do

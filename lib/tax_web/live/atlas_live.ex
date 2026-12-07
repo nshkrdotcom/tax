@@ -2,7 +2,7 @@ defmodule TaxWeb.AtlasLive do
   @moduledoc "Read-only atlas navigation and explicitly scoped laboratory commands."
   use Phoenix.LiveView, layout: false
   alias Tax.Atlas.{Capture, Descriptor, Evidence, Sampler, Self, Transport}
-  alias Tax.Knowledge.Catalog
+  alias Tax.Knowledge.{Catalog, Discovery}
   alias Tax.Lab.Controller
   alias Tax.Runtime.Observe
 
@@ -24,6 +24,7 @@ defmodule TaxWeb.AtlasLive do
        latest: latest(),
        initial_payload: nil,
        delivery_credit: nil,
+       reviews: %{},
        view_seq: 0
      )}
   end
@@ -43,7 +44,8 @@ defmodule TaxWeb.AtlasLive do
       pos: position(params["pos"]),
       fixture: bounded(params["fixture"]),
       fixture_pos: position(params["fixture_pos"]),
-      focus: bounded(params["focus"], 512)
+      focus: bounded(params["focus"], 512),
+      inc: bounded(params["inc"])
     }
 
     if connected?(socket) do
@@ -144,9 +146,31 @@ defmodule TaxWeb.AtlasLive do
     {:reply, payload(socket.assigns, true), socket}
   end
 
+  def handle_event("atlas", %{"action" => "review_candidate", "review" => review}, socket)
+      when is_map(review) do
+    candidate =
+      Enum.find(Descriptor.document()["discovery_candidates"], &(&1["id"] == review["id"]))
+
+    if connected?(socket) and socket.assigns.context.mode == "live" and
+         socket.assigns.context.route == "knowledge.discovery" and
+         is_map(candidate) and candidate["source_status"] == "matching bytes" and
+         Map.get(socket.assigns.latest.source.files, candidate["path"]) == "committed" do
+      case Discovery.review(socket.assigns.reviews, review) do
+        {:ok, reviews} ->
+          {:reply, %{ok: true, reviews: reviews}, assign(socket, reviews: reviews)}
+
+        {:error, reason} ->
+          {:reply, %{ok: false, message: reason}, socket}
+      end
+    else
+      {:reply, %{ok: false, message: "Live discovery with matching committed source required"},
+       socket}
+    end
+  end
+
   def handle_event("atlas", %{"action" => "atlas_command", "request" => request}, socket) do
     if connected?(socket) and socket.assigns.context.mode == "live" and
-         socket.assigns.context.route != "not-found" do
+         socket.assigns.context.route != "not-found" and is_nil(socket.assigns.context.inc) do
       {result, command_context} =
         try do
           Controller.command_with_context(request)
@@ -262,7 +286,8 @@ defmodule TaxWeb.AtlasLive do
       context: ctx,
       frame: frame,
       source: a.latest.source,
-      view_seq: a.view_seq
+      view_seq: a.view_seq,
+      reviews: a.reviews
     }
 
     if descriptor?, do: Map.put(data, :descriptor, Descriptor.document()), else: data
@@ -308,6 +333,7 @@ defmodule TaxWeb.AtlasLive do
           evidence: evidence.evidence,
           command_readbacks: evidence.command_readbacks,
           lifecycle: historical.lifecycle,
+          incarnation_positions: historical.incarnation_positions,
           independent_samples: historical.independent_samples,
           edge_activity: evidence.edge_activity,
           capture: %{

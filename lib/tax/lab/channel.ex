@@ -107,7 +107,7 @@ defmodule Tax.Lab.Channel do
 
       {e, held} ->
         next = %{s | held: held}
-        event = report(next, "message_released", e, e[:held_event])
+        event = report(next, "message_released", e, e[:held_event], request_edge(e))
         {:reply, :ok, forward(next, e, event)}
     end
   end
@@ -122,7 +122,7 @@ defmodule Tax.Lab.Channel do
         {:noreply, s}
 
       Map.has_key?(s.pending, e.id) or Map.has_key?(s.held, e.id) ->
-        report(s, "ingress_rejected", e, parent)
+        report(s, "ingress_rejected", e, parent, request_edge(e))
         {:noreply, s}
 
       s.blocked or map_size(s.pending) + map_size(s.held) >= 32 or
@@ -135,10 +135,13 @@ defmodule Tax.Lab.Channel do
     end
   end
 
-  defp receive_envelope(s, envelope, parent) do
-    edge =
-      if envelope.worker in ["a", "b"], do: "lab.worker-#{envelope.worker}:messages:lab.channel"
+  defp request_edge(%{worker: worker}) when worker in ["a", "b"],
+    do: "lab.worker-#{worker}:messages:lab.channel"
 
+  defp request_edge(_), do: nil
+
+  defp receive_envelope(s, envelope, parent) do
+    edge = request_edge(envelope)
     event = report(s, "channel_received", envelope, parent, edge)
 
     if s.rules[:hold] == envelope.worker do
@@ -148,7 +151,7 @@ defmodule Tax.Lab.Channel do
           rules: Map.delete(s.rules, :hold)
       }
 
-      held_event = report(next, "message_held", envelope, event)
+      held_event = report(next, "message_held", envelope, event, edge)
       put_in(next.held[envelope.id][:held_event], held_event)
     else
       forward(s, envelope, event)
@@ -169,7 +172,12 @@ defmodule Tax.Lab.Channel do
         {:noreply, s}
 
       {e, pending} ->
-        {:noreply, deliver_result(%{s | pending: pending}, e, kind, result, parent)}
+        next = %{s | pending: pending}
+
+        received =
+          report(next, "store_result_received", e, parent, "lab.sink:messages:lab.channel")
+
+        {:noreply, deliver_result(next, e, kind, result, received || parent)}
     end
   end
 

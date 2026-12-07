@@ -282,6 +282,9 @@ defmodule Tax.Lab.Controller do
   # specific accepted operation instead of treating arbitrary state as its result.
   defp readback_allowed?(:ok, _), do: true
   defp readback_allowed?({:error, :held_exceeds_capacity}, "set_capacity"), do: true
+  defp readback_allowed?({:error, :still_unknown}, "reconcile"), do: true
+  defp readback_allowed?({:error, :stale_or_missing_grant}, "dispatch_granted"), do: true
+  defp readback_allowed?({:error, :not_held}, "release_held_request"), do: true
   defp readback_allowed?(_, _), do: false
 
   defp owner_expectation("submit_job", %{"job_id" => job, "payload" => payload}, _, _, :ok),
@@ -302,7 +305,7 @@ defmodule Tax.Lab.Controller do
   # Independent read-back of the actual owner is distinct from the command
   # acknowledgement. This does not assert a write or any later domain effect.
   defp observe_command(s, record, args, pid, secondary, ack) do
-    case command_observation(s, record.name, args, pid, secondary) do
+    case readback(s, record, args, pid, secondary) do
       {:ok, domain, observation} ->
         event =
           report(
@@ -338,6 +341,50 @@ defmodule Tax.Lab.Controller do
   catch
     :exit, _ -> s
   end
+
+  defp readback(s, %{status: "rejected", name: "release_held_request"}, args, pid, _) do
+    case command_observation(s, "release_held_request", args, pid, nil) do
+      {:ok, _, observation} -> {:ok, "held_request_absence_observed", observation}
+      other -> other
+    end
+  end
+
+  defp readback(s, %{status: "rejected", name: "reconcile"}, %{"job_id" => job}, pid, _) do
+    case Worker.snapshot(pid) do
+      %{run_id: run, phase: :unknown, grant: %{scope: ^job}} = worker when run == s.run_id ->
+        {:ok, "uncertainty_still_observed",
+         %{
+           worker: worker,
+           incarnation_id: Observe.incarnation(pid),
+           limitation: "Not effect absence"
+         }}
+
+      _ ->
+        :unavailable
+    end
+  end
+
+  defp readback(s, %{status: "rejected", name: "dispatch_granted"}, %{"job_id" => job}, pid, _) do
+    store_pid = monitored_pid(s, Store)
+
+    with %{run_id: run} = worker <- Worker.snapshot(pid),
+         %{run_id: ^run} = store <- Store.snapshot(store_pid),
+         true <- run == s.run_id do
+      {:ok, "dispatch_precondition_readback",
+       %{
+         worker: worker,
+         authority: store.records[job],
+         store_incarnation: Observe.incarnation(store_pid),
+         incarnation_id: Observe.incarnation(pid),
+         limitation: "Point observations after rejected intent"
+       }}
+    else
+      _ -> :unavailable
+    end
+  end
+
+  defp readback(s, record, args, pid, secondary),
+    do: command_observation(s, record.name, args, pid, secondary)
 
   defp command_observation(s, "set_capacity", %{"value" => value}, pid, _) do
     case Pool.snapshot(pid) do
@@ -416,7 +463,8 @@ defmodule Tax.Lab.Controller do
        when name in ["dispatch_granted", "retry_authorized", "reconcile"] do
     with %{run_id: run, grant: %{scope: ^job, attempt_id: attempt} = grant} = local <-
            Worker.snapshot(pid),
-         true <- run == s.run_id and get_in(s.jobs, [job, :attempt_id]) == attempt,
+         true <- run == s.run_id and grant.owner_incarnation == Observe.incarnation(pid),
+         true <- name == "reconcile" or get_in(s.jobs, [job, :attempt_id]) == attempt,
          true <- local.phase in [:running, :unknown, :done, :rejected],
          true <- name != "reconcile" or local.phase == :done do
       {:ok, "worker_state_observed",
@@ -424,7 +472,9 @@ defmodule Tax.Lab.Controller do
          worker: Map.take(local, [:phase, :message_id, :result]),
          grant: grant,
          incarnation_id: Observe.incarnation(pid),
-         limitation: "Worker belief, not independent effect proof"
+         effect_readback: effect_readback(s, job, grant, local.phase),
+         limitation:
+           "Worker belief is not effect proof; only a matching Store readback is independent"
        }}
     else
       _ -> :unavailable
@@ -495,6 +545,23 @@ defmodule Tax.Lab.Controller do
   end
 
   defp command_observation(_, _, _, _, _), do: :unavailable
+
+  defp effect_readback(s, job, grant, :done) do
+    store = monitored_pid(s, Store)
+
+    with %{run_id: run, records: records, record_version: version} <- Store.snapshot(store),
+         true <- run == s.run_id,
+         %{effect: effect} when is_map(effect) <- records[job],
+         true <- Worker.matching_reply?(:duplicate_reused, effect, grant) do
+      %{effect: effect, record_version: version, incarnation_id: Observe.incarnation(store)}
+    else
+      _ -> nil
+    end
+  catch
+    :exit, _ -> nil
+  end
+
+  defp effect_readback(_, _, _, _), do: nil
 
   defp command_ack(:ok),
     do: {"acknowledged", "accepted operation completed; inspect owner evidence"}
